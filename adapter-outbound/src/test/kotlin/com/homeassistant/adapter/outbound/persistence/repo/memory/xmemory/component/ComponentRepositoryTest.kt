@@ -7,7 +7,10 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeC
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentExtractionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentTable
+import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.domain.memory.xmemory.component.Component
 import com.homeassistant.domain.identity.UserId
@@ -40,13 +43,16 @@ class ComponentRepositoryTest {
     @Test
     fun `access conditions select the Components the domain access rules select`() = withDatabase { db, _ ->
         val repository = ComponentRepositoryImpl(db)
+        val household = HouseholdId("household-1")
+        listOf(CREATOR, UserId("b")).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(household, it, 0)) }
+        val creatorHousehold = setOf(CREATOR, UserId("b"))
         val accesses = listOf(AccessControl.PUBLIC, ab, AccessControl.restricted(listOf(UserId("a"))))
         val stored = accesses.mapIndexed { index, access ->
             repository.save(EpisodeComponents(createEpisode(db, "e$index", access), listOf("fact $index"))).single()
         }
 
-        listOf("a", "b", "c").map(::UserId).forEach { user ->
-            assertEquals(stored.filter { it.isVisibleTo(user) }, repository.findVisibleTo(user))
+        listOf(CREATOR, UserId("a"), UserId("b"), UserId("c")).forEach { user ->
+            assertEquals(stored.filter { it.isVisibleTo(user, creatorHousehold) }, repository.findVisibleTo(user))
         }
         accesses.forEach { access ->
             assertEquals(stored.filter { it.access.covers(access) }, repository.findCovering(access))
@@ -89,7 +95,7 @@ class ComponentRepositoryTest {
             SourceDescriptor("test", name), listOf(SourceRecordDraft(name, "source-$name")), SUBMITTER, access,
         )).newRecords.single()
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(
-            UserId("creator"),
+            CREATOR,
             listOf(EpisodeProposal("title", "fact-$name", listOf(record.id))),
             listOf(record.id),
         )).single().id
@@ -106,3 +112,4 @@ class ComponentRepositoryTest {
 }
 
 private val SUBMITTER = UserId("submitter")
+private val CREATOR = UserId("creator")

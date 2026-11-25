@@ -14,8 +14,10 @@ class ComponentTest {
     fun `a component is read by whoever can read its source episode`() {
         val component = Component(1, "홍승민은 임신기간 단축근로를 한다", 10, ab)
 
-        assertTrue(component.isVisibleTo(UserId("a")))
-        assertFalse(component.isVisibleTo(UserId("c")))
+        val household = setOf(UserId("owner"), UserId("c"))
+
+        assertTrue(component.isVisibleTo(UserId("a"), household))
+        assertFalse(component.isVisibleTo(UserId("c"), household))
     }
 
     @Test

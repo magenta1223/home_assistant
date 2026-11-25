@@ -247,7 +247,7 @@ class XMemoryUpdateServiceTest {
         }
         private val componentRepository = object : ComponentRepository {
             override fun findCovering(access: AccessControl) = components.filter { it.access.covers(access) }
-            override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId) }
+            override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents) = extraction.statements.map {
                 Component(components.size + 1, it, extraction.episodeId, AccessControl.PUBLIC).also(components::add)

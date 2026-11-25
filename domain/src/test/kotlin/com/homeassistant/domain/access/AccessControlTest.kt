@@ -8,19 +8,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AccessControlTest {
+    private val ownerHousehold = setOf(UserId("owner"), UserId("member-1"))
+
     @Test
-    fun `public is visible to every requester`() {
-        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("member-1")))
-        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("member-2")))
+    fun `household access is visible to the owner's household only`() {
+        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("owner"), ownerHousehold))
+        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("member-1"), ownerHousehold))
+        assertFalse(AccessControl.PUBLIC.isVisibleTo(UserId("member-2"), ownerHousehold))
+    }
+
+    @Test
+    fun `household access of an owner in no household is visible to the owner alone`() {
+        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("owner"), setOf(UserId("owner"))))
+        assertFalse(AccessControl.PUBLIC.isVisibleTo(UserId("member-1"), setOf(UserId("owner"))))
     }
 
     @Test
     fun `restricted access is visible only to selected users`() {
         val access = AccessControl.restricted(listOf(UserId("member-1"), UserId("member-2")))
 
-        assertTrue(access.isVisibleTo(UserId("member-1")))
-        assertTrue(access.isVisibleTo(UserId("member-2")))
-        assertFalse(access.isVisibleTo(UserId("member-3")))
+        assertTrue(access.isVisibleTo(UserId("member-1"), ownerHousehold))
+        assertTrue(access.isVisibleTo(UserId("member-2"), ownerHousehold))
+        assertFalse(access.isVisibleTo(UserId("member-3"), ownerHousehold))
+        assertFalse(access.isVisibleTo(UserId("owner"), ownerHousehold))
     }
 
     @Test

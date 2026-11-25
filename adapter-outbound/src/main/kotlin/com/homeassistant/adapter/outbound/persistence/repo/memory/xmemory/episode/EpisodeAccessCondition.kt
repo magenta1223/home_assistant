@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
+import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.access.Visibility
 import com.homeassistant.domain.identity.UserId
@@ -9,14 +10,15 @@ import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.or
 
 /** The [AccessControl] rules as conditions on [EpisodeTable], so access is decided by the query instead of after it. */
 internal object EpisodeAccessCondition {
-    /** Episodes [userId] can read, as [AccessControl.isVisibleTo]. */
+    /** Episodes [userId] can read, as [AccessControl.isVisibleTo] with the creator's household read now. */
     fun visibleTo(userId: UserId): Op<Boolean> =
-        public() or (EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
+        sharedWithHouseholdOf(userId) or (EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
             .where { EpisodeViewerTable.userId eq userId.value })
 
     /** Episodes everyone who can read [access] can also read, as [AccessControl.covers]. */
@@ -26,6 +28,10 @@ internal object EpisodeAccessCondition {
     }
 
     private fun public(): Op<Boolean> = EpisodeTable.visibility eq Visibility.PUBLIC.name
+
+    /** PUBLIC episodes created by [userId] or by a member of their household. */
+    private fun sharedWithHouseholdOf(userId: UserId): Op<Boolean> =
+        public() and HouseholdCondition.inHouseholdIncluding(EpisodeTable.createdByUserId, userId)
 
     private fun viewedByAll(userIds: Set<String>) = EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
         .where { EpisodeViewerTable.userId inList userIds }

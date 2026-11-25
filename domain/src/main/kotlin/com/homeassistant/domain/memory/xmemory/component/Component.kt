@@ -19,5 +19,7 @@ data class Component(
         require(sourceEpisodeId > 0) { "source episode id must be positive" }
     }
 
-    fun isVisibleTo(requester: UserId): Boolean = access.isVisibleTo(requester)
+    /** True when [requester] may read it; [ownerHousehold] is the household of its source episode's creator, as [AccessControl.isVisibleTo]. */
+    fun isVisibleTo(requester: UserId, ownerHousehold: Set<UserId>): Boolean =
+        access.isVisibleTo(requester, ownerHousehold)
 }

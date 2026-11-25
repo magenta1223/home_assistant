@@ -118,7 +118,7 @@ class ComponentSearcherTest {
 
         private val reader = object : ComponentRepository {
             override fun findCovering(access: AccessControl) = byId.values.filter { it.access.covers(access) }
-            override fun findVisibleTo(userId: UserId) = byId.values.filter { it.isVisibleTo(userId) }
+            override fun findVisibleTo(userId: UserId) = byId.values.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("search never places Components")
             override fun save(extraction: EpisodeComponents) = error("search never saves Components")
         }
@@ -143,7 +143,7 @@ class ComponentSearcherTest {
                 object : GroupRepository {
                     override fun findSnapshot() = error("search never reads the snapshot")
                     override fun findVisibleTo(userId: UserId) = groups.mapNotNull { stored ->
-                        val visible = stored.group.componentIds.filter { byId.getValue(it).isVisibleTo(userId) }.toSet()
+                        val visible = stored.group.componentIds.filter { byId.getValue(it).isVisibleTo(userId, ownerHousehold = setOf(userId)) }.toSet()
                         if (visible.isEmpty()) null else stored.copy(group = Group(stored.group.id, visible))
                     }
                     override fun save(change: GroupChange) = error("search never saves Groups")
@@ -151,7 +151,7 @@ class ComponentSearcherTest {
                 embeddings,
                 object : EpisodeRepository {
                     override fun findVisibleTo(userId: UserId) = byId.values
-                        .filter { it.isVisibleTo(userId) }
+                        .filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
                         .map { it.sourceEpisodeId }
                         .distinct()
                         .filter { visible == null || it in visible!! }

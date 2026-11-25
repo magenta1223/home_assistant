@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.identity.UserRegistry
@@ -20,6 +21,7 @@ import io.ktor.server.routing.routing
 
 fun Application.configureRoutes(
     sourceImport: SourceImport,
+    knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
     httpApiKeys: Map<String, UserId> = emptyMap(),
     users: UserRegistry = UserRegistry.NONE,
     authentication: UserAuthentication = UserAuthentication.NONE,
@@ -42,7 +44,7 @@ fun Application.configureRoutes(
         publicLoginRoutes(authentication)
         authenticate(*HTTP_AUTHENTICATION_NAMES) {
             sessionStatusRoute()
-            knowledgeInjectionRoutes(sourceImport, users)
+            knowledgeInjectionRoutes(sourceImport, knowledgeAudience)
             chatRoutes(chat)
             financeImportRoutes(importFinanceTransactions)
             financeSpendingRoutes(findMonthlySpending)

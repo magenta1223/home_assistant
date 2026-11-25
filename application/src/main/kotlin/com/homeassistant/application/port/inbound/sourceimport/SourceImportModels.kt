@@ -43,7 +43,7 @@ class SourceImportUnavailableException(
 
 class InvalidAllowedUsersException(
     val userIds: Set<String>,
-) : RuntimeException("allowed users contain unknown or unauthorized users")
+) : RuntimeException("allowed users contain users outside the household")
 
 class SourceAccessConflictException(
     val sourceName: String,

@@ -5,12 +5,12 @@ import com.homeassistant.adapter.inbound.text.PlainTextSourceParser
 import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
 import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUsersException
+import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
 import com.homeassistant.domain.identity.UserId
@@ -34,11 +34,16 @@ import java.util.Base64
 
 internal fun Route.knowledgeInjectionRoutes(
     sourceImport: SourceImport,
-    users: UserRegistry,
+    audience: KnowledgeAudience,
 ) {
     get(AppConfig.ROUTE_KNOWLEDGE_USERS) {
-        val registered = withContext(Dispatchers.IO) { users.list() }
-        call.respond(KnowledgeUsersResponse(registered.map { KnowledgeUserResponse(it.userId.value, it.displayName) }))
+        val principal = call.principal<HttpUserPrincipal>()
+        if (principal == null) {
+            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
+            return@get
+        }
+        val users = withContext(Dispatchers.IO) { audience.audienceOf(principal.userId) }
+        call.respond(KnowledgeUsersResponse(users.map { KnowledgeUserResponse(it.userId.value, it.displayName) }))
     }
 
     post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {

@@ -2,7 +2,14 @@ package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
+import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.identity.UserRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.identity.RegisteredUser
+import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
+import com.homeassistant.feature.identity.port.outbound.PasswordHash
+import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeExtractionQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -52,6 +59,29 @@ class SourceImportIntegrationTest {
         assertFailsWith<InvalidAllowedUsersException> { submission(db).submit(request) }
 
         assertEquals(1, resubmit(db, request).newRecords.size)
+    }
+
+    @Test
+    fun `a household member may read the submission, someone outside the household may not`() = withDatabase { db ->
+        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, USER_ID, 0))
+        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, OTHER_USER_ID, 0))
+
+        submission(db).submit(request("member", AccessControl.restricted(listOf(USER_ID, OTHER_USER_ID))))
+        val rejected = assertFailsWith<InvalidAllowedUsersException> {
+            submission(db).submit(request("outsider", AccessControl.restricted(listOf(OUTSIDER.userId))))
+        }
+
+        assertEquals(setOf(OUTSIDER.userId.value), rejected.userIds)
+    }
+
+    @Test
+    fun `the audience is the submitter's household, or the submitter alone when in none`() = withDatabase { db ->
+        assertEquals(listOf(USER), submission(db).audienceOf(USER_ID))
+
+        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, USER_ID, 0))
+        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, OTHER_USER_ID, 0))
+
+        assertEquals(listOf(USER, OTHER_USER), submission(db).audienceOf(USER_ID))
     }
 
     @Test
@@ -135,6 +165,7 @@ class SourceImportIntegrationTest {
         sourceRecords = SourceRecordRepositoryImpl(db),
         jobs = SourceImportJobQueueRepository(db),
         accessPolicy = { it == USER_ID || it == OTHER_USER_ID },
+        household = HouseholdRepositoryImpl(db),
     )
 
     private fun worker(
@@ -175,12 +206,20 @@ class SourceImportIntegrationTest {
 
     private fun withDatabase(block: suspend (SqliteDatabases) -> Unit) = runBlocking {
         val path = Files.createTempFile("source-import", ".db")
-        try { block(DatabaseFactory.init(path.toString())) }
+        try {
+            val db = DatabaseFactory.init(path.toString())
+            listOf(USER, OTHER_USER, OUTSIDER).forEach { UserRepositoryImpl(db).save(UserRegistration(it, PasswordHash("hash"))) }
+            block(db)
+        }
         finally { Files.deleteIfExists(path) }
     }
 
     private companion object {
         val USER_ID = UserId("member-1")
         val OTHER_USER_ID = UserId("member-2")
+        val USER = RegisteredUser(USER_ID, "김동훈")
+        val OTHER_USER = RegisteredUser(OTHER_USER_ID, "홍승민")
+        val OUTSIDER = RegisteredUser(UserId("member-3"), "이웃")
+        val HOME = HouseholdId("household-1")
     }
 }

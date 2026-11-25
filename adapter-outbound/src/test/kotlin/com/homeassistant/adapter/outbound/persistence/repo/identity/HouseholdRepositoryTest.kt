@@ -35,6 +35,15 @@ class HouseholdRepositoryTest {
     }
 
     @Test
+    fun `the household including a user is its members, or the user alone when in none`() = withStores { stores ->
+        stores.households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 1))
+        stores.households.save(HouseholdMembership(HOME, DONGHOON.userId, 2))
+
+        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.householdMembers.findHouseholdIncluding(SEUNGMIN.userId))
+        assertEquals(listOf(GUEST), stores.householdMembers.findHouseholdIncluding(GUEST.userId))
+    }
+
+    @Test
     fun `saving a membership in another household moves the user`() = withStores { stores ->
         val households = stores.households
         households.save(HouseholdMembership(OTHER_HOME, DONGHOON.userId, 1))

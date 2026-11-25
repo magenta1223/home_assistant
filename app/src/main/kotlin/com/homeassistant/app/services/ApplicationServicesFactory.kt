@@ -28,6 +28,7 @@ object ApplicationServicesFactory {
         val finance = FinanceModule(repositories)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
+            knowledgeAudience = sourceImport.sourceImport,
             chat = chat.chat,
             users = identity.users,
             authentication = identity.authentication,

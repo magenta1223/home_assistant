@@ -12,7 +12,7 @@ import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation
-import org.jetbrains.exposed.sql.JoinType
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
@@ -24,7 +24,7 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
-/** Households for forming them by invitation and for sharing finances among their members. */
+/** Households for forming them by invitation and for sharing finances and knowledge among their members. */
 internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : HouseholdRepository, HouseholdMembers {
 
     override fun findHouseholdOf(userId: UserId): HouseholdId? = db.read {
@@ -35,13 +35,11 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
     }
 
     override fun findMembersOf(userId: UserId): List<RegisteredUser> = db.read {
-        val householdOfUser = HouseholdMemberTable.select(HouseholdMemberTable.householdId)
-            .where { HouseholdMemberTable.userId eq userId.value }
-        HouseholdMemberTable.join(UserTable, JoinType.INNER, HouseholdMemberTable.userId, UserTable.userId)
-            .select(UserTable.userId, UserTable.displayName)
-            .where { HouseholdMemberTable.householdId inSubQuery householdOfUser }
-            .orderBy(UserTable.displayName.lowerCase())
-            .map { RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])) }
+        usersWhere(UserTable.userId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId))
+    }
+
+    override fun findHouseholdIncluding(userId: UserId): List<RegisteredUser> = db.read {
+        usersWhere(HouseholdCondition.inHouseholdIncluding(UserTable.userId, userId))
     }
 
     override fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation? = db.read {
@@ -82,4 +80,11 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
     override fun deleteInvitationByCodeHash(codeHash: String) {
         db.write { HouseholdInvitationTable.deleteWhere { HouseholdInvitationTable.codeHash eq codeHash } }
     }
+
+    /** The users matching [condition], ordered by name ignoring case, read inside the caller's transaction. */
+    private fun usersWhere(condition: Op<Boolean>): List<RegisteredUser> =
+        UserTable.select(UserTable.userId, UserTable.displayName)
+            .where(condition)
+            .orderBy(UserTable.displayName.lowerCase())
+            .map { RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])) }
 }

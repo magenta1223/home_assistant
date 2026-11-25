@@ -2,6 +2,7 @@ package com.homeassistant.app.services
 
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.identity.UserRegistry
+import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
@@ -18,9 +19,11 @@ import com.homeassistant.infrastructure.runtime.RuntimeState
 class ApplicationServices internal constructor(
     /** The source import use case. */
     val sourceImport: SourceImport,
+    /** Whom a user may let read the knowledge they submit. */
+    val knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
     /** Episode-backed conversations, or null when the selected agent backend CLI is unavailable. */
     val chat: Chat? = null,
-    /** Registered application users that may be selected as knowledge viewers. */
+    /** Registered application users, which HTTP API keys must belong to. */
     val users: UserRegistry = UserRegistry.NONE,
     /** Registers people and keeps them logged in with sessions. */
     val authentication: UserAuthentication = UserAuthentication.NONE,

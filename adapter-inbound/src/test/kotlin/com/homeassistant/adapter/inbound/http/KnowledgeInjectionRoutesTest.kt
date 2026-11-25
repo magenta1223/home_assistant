@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -8,6 +9,7 @@ import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
+import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.application.port.outbound.source.SourceRecordRepository
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
@@ -78,11 +80,10 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = analysis,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = FixedUserRegistry(
-                    RegisteredUser(UserId("operator"), "운영자"),
-                    RegisteredUser(UserId("member-1"), "첫째"),
-                    RegisteredUser(UserId("member-2"), "둘째"),
-                ),
+                users = operatorRegistry(),
+                knowledgeAudience = KnowledgeAudience { requester ->
+                    listOf(RegisteredUser(requester, "운영자"), RegisteredUser(UserId("member-1"), "첫째"), RegisteredUser(UserId("member-2"), "둘째"))
+                },
             )
         }
 
@@ -156,7 +157,7 @@ class KnowledgeInjectionRoutesTest {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
-                sourceImport = SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), { true }),
+                sourceImport = SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), { true }, OperatorAlone),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
             )
@@ -349,6 +350,13 @@ class KnowledgeInjectionRoutesTest {
         override fun markFailed(jobId: Int, expectedAttempt: Int, error: String, now: Long) = false
 
         override fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob? = null
+    }
+
+    /** An operator in no household, who may share knowledge with no one else. */
+    private object OperatorAlone : HouseholdMembers {
+        override fun findMembersOf(userId: UserId): List<RegisteredUser> = emptyList()
+
+        override fun findHouseholdIncluding(userId: UserId): List<RegisteredUser> = listOf(RegisteredUser(userId, "운영자"))
     }
 
     private class FixedUserRegistry(

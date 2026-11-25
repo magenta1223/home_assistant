@@ -15,11 +15,12 @@ internal class SourceImportModule(
     completionClient: CompletionClient,
     accessPolicy: UserAccessPolicy,
 ) {
-    /** Accepts submitted source records. */
+    /** Accepts submitted source records and tells whom their submitter may share them with. */
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
         jobs = repositories.sourceImportJobQueue,
         accessPolicy = accessPolicy,
+        household = repositories.householdMembers,
     )
 
     private val analyzeSubmittedSources = AnalyzeSubmittedSourcesService(

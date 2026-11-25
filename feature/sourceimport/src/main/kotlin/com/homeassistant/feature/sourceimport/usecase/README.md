@@ -25,14 +25,14 @@ sequenceDiagram
     actor Caller
     participant Import as SourceImportService
     participant Access as UserAccessPolicy
+    participant Household as HouseholdMembers
     participant Sources as SourceRecordRepository
     participant Jobs as SourceImportJobQueue
 
     Caller->>Import: submit(request)
     Import->>Access: request.userId 인가
-    loop restricted audience userId
-        Import->>Access: audience 인가
-    end
+    Import->>Household: findHouseholdIncluding(request.userId)
+    Note over Import: restricted audience는 제출자 가구 구성원(가구가 없으면 본인)이어야 한다
     Import->>Sources: save(source, records, submittedBy, access)
     alt 동일 record가 다른 열람 범위로 저장됨
         Sources-->>Import: AccessConflict(existingAccess)

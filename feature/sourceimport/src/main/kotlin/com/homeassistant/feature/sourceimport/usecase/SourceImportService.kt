@@ -2,6 +2,7 @@ package com.homeassistant.feature.sourceimport.usecase
 
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
+import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -12,26 +13,32 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConfl
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
+import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.application.port.outbound.source.SourceRecordRepository
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceReference
 import java.time.Clock
 
-/** Stores submitted source records and their reference, queues their import job and reports it back to the submitter. */
+/**
+ * Stores submitted source records and their reference, queues their import job and reports it back to the submitter.
+ * Knowledge is shared only within the submitter's household as [household] tells it.
+ */
 class SourceImportService(
     private val sourceRecords: SourceRecordRepository,
     private val jobs: SourceImportJobQueue,
     private val accessPolicy: UserAccessPolicy,
+    private val household: HouseholdMembers,
     private val clock: Clock = Clock.systemUTC(),
-) : SourceImport {
+) : SourceImport, KnowledgeAudience {
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
         val userId = UserId(request.userId)
         requireAuthorized(userId)
-        requireAuthorizedAudience(request.access.allowedUserIds)
+        requireAudienceIn(audienceOf(userId), request.access.allowedUserIds)
         val saved = saveSourceRecords(request.source, userId, request.access)
         requireSomethingNew(request.source, saved)
         val reference = request.source.reference?.let { reference ->
@@ -46,6 +53,9 @@ class SourceImportService(
             allowedUserIds = request.access.allowedUserIds,
         )
     }
+
+    override fun audienceOf(userId: UserId): List<RegisteredUser> =
+        rethrowAsUnavailable { household.findHouseholdIncluding(userId) }
 
     override fun findJob(userId: String, jobId: Int): SourceImportJobReport? {
         val requester = UserId(userId)
@@ -92,10 +102,9 @@ class SourceImportService(
         if (!accessPolicy.isAuthorized(userId)) throw UserAccessDeniedException()
     }
 
-    private fun requireAuthorizedAudience(userIds: Set<String>) {
-        val invalid = userIds.filterTo(linkedSetOf()) { raw ->
-            runCatching { UserId(raw) }.getOrNull()?.let(accessPolicy::isAuthorized) != true
-        }
+    /** Rejects [userIds] that are not all in [audience]. */
+    private fun requireAudienceIn(audience: List<RegisteredUser>, userIds: Set<String>) {
+        val invalid = userIds - audience.mapTo(hashSetOf()) { it.userId.value }
         if (invalid.isNotEmpty()) throw InvalidAllowedUsersException(invalid)
     }
 

@@ -54,6 +54,7 @@ fun Application.module() {
         services.start()
         configureRoutes(
             sourceImport = services.sourceImport,
+            knowledgeAudience = services.knowledgeAudience,
             httpApiKeys = httpApiKeys,
             users = services.users,
             authentication = services.authentication,

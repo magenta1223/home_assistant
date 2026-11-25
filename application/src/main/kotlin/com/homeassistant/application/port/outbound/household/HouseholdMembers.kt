@@ -1,4 +1,4 @@
-package com.homeassistant.feature.finance.port.outbound
+package com.homeassistant.application.port.outbound.household
 
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId

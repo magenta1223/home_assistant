@@ -14,7 +14,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeE
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
-import com.homeassistant.feature.finance.port.outbound.HouseholdMembers
+import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 
 data class RepositoryStores(

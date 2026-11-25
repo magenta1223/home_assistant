@@ -8,7 +8,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.UserTable
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
-import com.homeassistant.feature.finance.port.outbound.HouseholdMembers
+import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation

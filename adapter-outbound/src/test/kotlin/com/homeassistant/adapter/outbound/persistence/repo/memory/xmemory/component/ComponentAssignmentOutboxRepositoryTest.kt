@@ -32,6 +32,7 @@ class ComponentAssignmentOutboxRepositoryTest {
                 "title",
                 "화분 물주기",
                 AccessControl.restricted(listOf(user)),
+                user,
                 listOf("화분 물주기")
             ), task.episode)
         assertEquals(1, task.attempt)

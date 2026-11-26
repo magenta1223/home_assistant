@@ -246,7 +246,7 @@ class XMemoryUpdateServiceTest {
             override fun embedQuery(text: String) = VECTOR
         }
         private val componentRepository = object : ComponentRepository {
-            override fun findCovering(access: AccessControl) = components.filter { it.access.covers(access) }
+            override fun findCovering(access: AccessControl, owner: UserId) = components.filter { it.access.covers(access) }
             override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents) = extraction.statements.map {
@@ -264,7 +264,7 @@ class XMemoryUpdateServiceTest {
         )
 
         private val unplacedComponents = object : ComponentRepository {
-            override fun findCovering(access: AccessControl) = (1..unplaced).map(::unplacedComponent)
+            override fun findCovering(access: AccessControl, owner: UserId) = (1..unplaced).map(::unplacedComponent)
             override fun findVisibleTo(userId: UserId) = (1..unplaced).map(::unplacedComponent)
             override fun findUngroupedAfter(afterId: Int, limit: Int) =
                 (afterId + 1..unplaced).take(limit).map(::unplacedComponent)
@@ -300,7 +300,7 @@ class XMemoryUpdateServiceTest {
 
         private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.PUBLIC)
         private fun placementStatement(id: Int) = "placement $id"
-        private fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.PUBLIC, listOf("message $id"))
+        private fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.PUBLIC, UserId("creator"), listOf("message $id"))
     }
 
     /** A clock that moves [stepMillis] forward on every read, like a long round of model calls. */

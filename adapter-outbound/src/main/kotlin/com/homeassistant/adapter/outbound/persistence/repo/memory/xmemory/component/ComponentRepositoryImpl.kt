@@ -17,8 +17,8 @@ import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 
 internal class ComponentRepositoryImpl(private val db: SqliteDatabases) : ComponentRepository {
-    override fun findCovering(access: AccessControl): List<Component> = db.read {
-        fromEpisodes(EpisodeAccessCondition.covering(access))
+    override fun findCovering(access: AccessControl, owner: UserId): List<Component> = db.read {
+        fromEpisodes(EpisodeAccessCondition.covering(access, owner))
     }
 
     override fun findVisibleTo(userId: UserId): List<Component> = db.read {

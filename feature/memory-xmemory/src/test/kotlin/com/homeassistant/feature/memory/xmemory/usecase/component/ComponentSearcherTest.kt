@@ -117,7 +117,7 @@ class ComponentSearcherTest {
         var visible: Set<Int>? = null
 
         private val reader = object : ComponentRepository {
-            override fun findCovering(access: AccessControl) = byId.values.filter { it.access.covers(access) }
+            override fun findCovering(access: AccessControl, owner: UserId) = byId.values.filter { it.access.covers(access) }
             override fun findVisibleTo(userId: UserId) = byId.values.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("search never places Components")
             override fun save(extraction: EpisodeComponents) = error("search never saves Components")

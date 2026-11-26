@@ -41,7 +41,7 @@ class AssignEpisodeToComponents(
      * so knowledge hidden from them never shapes what is extracted for them.
      */
     private fun knownNear(episode: PendingEpisode, vector: EmbeddingVector): List<String> {
-        val known = components.findCovering(episode.access)
+        val known = components.findCovering(episode.access, episode.createdBy)
         if (known.isEmpty()) return emptyList()
         val vectors = known.associate { it.id to componentEmbeddings.prepare(it).vector }
         val statements = known.associate { it.id to it.statement }

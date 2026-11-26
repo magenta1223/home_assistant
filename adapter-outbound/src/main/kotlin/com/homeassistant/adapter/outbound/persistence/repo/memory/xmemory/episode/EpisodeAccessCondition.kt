@@ -21,17 +21,20 @@ internal object EpisodeAccessCondition {
         sharedWithHouseholdOf(userId) or (EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
             .where { EpisodeViewerTable.userId eq userId.value })
 
-    /** Episodes everyone who can read [access] can also read, as [AccessControl.covers]. */
-    fun covering(access: AccessControl): Op<Boolean> = when (access.visibility) {
-        Visibility.PUBLIC -> public()
-        Visibility.RESTRICTED -> public() or (EpisodeTable.id inSubQuery viewedByAll(access.allowedUserIds))
+    /**
+     * Episodes everyone who can read [access] of an episode created by [owner] can also read, as [AccessControl.covers]:
+     * only episodes created in the household of [owner] are compared, so PUBLIC readers are the same people.
+     */
+    fun covering(access: AccessControl, owner: UserId): Op<Boolean> = when (access.visibility) {
+        Visibility.PUBLIC -> sharedWithHouseholdOf(owner)
+        Visibility.RESTRICTED ->
+            sharedWithHouseholdOf(owner) or (EpisodeTable.id inSubQuery viewedByAll(access.allowedUserIds))
     }
-
-    private fun public(): Op<Boolean> = EpisodeTable.visibility eq Visibility.PUBLIC.name
 
     /** PUBLIC episodes created by [userId] or by a member of their household. */
     private fun sharedWithHouseholdOf(userId: UserId): Op<Boolean> =
-        public() and HouseholdCondition.inHouseholdIncluding(EpisodeTable.createdByUserId, userId)
+        (EpisodeTable.visibility eq Visibility.PUBLIC.name) and
+            HouseholdCondition.inHouseholdIncluding(EpisodeTable.createdByUserId, userId)
 
     private fun viewedByAll(userIds: Set<String>) = EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
         .where { EpisodeViewerTable.userId inList userIds }

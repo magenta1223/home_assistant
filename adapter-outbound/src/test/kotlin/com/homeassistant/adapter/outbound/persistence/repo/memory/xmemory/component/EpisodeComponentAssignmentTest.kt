@@ -54,7 +54,7 @@ class EpisodeComponentAssignmentTest {
         assertEquals(listOf(
             Component(1, "보일러는 매년 가을에 점검한다", boiler, access),
             Component(2, "월세 이체일은 25일이다", rent, access),
-        ), ComponentRepositoryImpl(db).findCovering(access))
+        ), ComponentRepositoryImpl(db).findCovering(access, user))
         assertEquals(listOf(listOf(1), listOf(2)), first)
         assertEquals(setOf(1, 2), GroupRepositoryImpl(db).findSnapshot().groups.flatMap { it.group.componentIds }.toSet())
 

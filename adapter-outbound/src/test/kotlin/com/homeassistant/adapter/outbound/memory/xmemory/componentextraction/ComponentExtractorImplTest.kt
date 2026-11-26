@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.memory.xmemory.componentextraction
 
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.identity.UserId
 import com.homeassistant.llm.CompletionClient
 import com.homeassistant.llm.CompletionImage
 import kotlin.test.Test
@@ -15,6 +16,7 @@ class ComponentExtractorImplTest {
         title = "임신기간 단축근로 시간 정하기",
         content = "홍승민은 다음 주부터 임신기간 단축근로를 신청하기로 했다.",
         access = AccessControl.PUBLIC,
+        createdBy = UserId("creator"),
         messages = listOf("홍승민: 임신기간 단축 근로 다음주부터 신청하기로 햇는데", "동훈: 그러면 5퇴"),
     )
 

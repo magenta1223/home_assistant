@@ -55,7 +55,7 @@ class ComponentRepositoryTest {
             assertEquals(stored.filter { it.isVisibleTo(user, creatorHousehold) }, repository.findVisibleTo(user))
         }
         accesses.forEach { access ->
-            assertEquals(stored.filter { it.access.covers(access) }, repository.findCovering(access))
+            assertEquals(stored.filter { it.access.covers(access) }, repository.findCovering(access, CREATOR))
         }
     }
 
@@ -86,7 +86,7 @@ class ComponentRepositoryTest {
 
         assertFails { repository.save(EpisodeComponents(episode, listOf("again"))) }
         assertFailsWith<IllegalArgumentException> { repository.save(EpisodeComponents(999, listOf("orphan"))) }
-        assertEquals(listOf("fact"), repository.findCovering(AccessControl.PUBLIC).map { it.statement })
+        assertEquals(listOf("fact"), repository.findCovering(AccessControl.PUBLIC, CREATOR).map { it.statement })
         assertEquals(1L, db.write { ComponentTable.selectAll().count() })
     }
 

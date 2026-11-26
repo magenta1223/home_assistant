@@ -14,6 +14,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episod
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
+import com.homeassistant.domain.identity.UserId
 import org.jetbrains.exposed.sql.*
 
 internal class ComponentAssignmentOutboxRepository(private val db: SqliteDatabases) : ComponentAssignmentOutbox {
@@ -91,7 +92,7 @@ internal class ComponentAssignmentOutboxRepository(private val db: SqliteDatabas
             .where { EpisodeEvidenceTable.episodeId eq episode.id }
             .orderBy(SourceRecordTable.id)
             .map { it[SourceRecordTable.content] }
-        return PendingEpisode(episode.id, episode.title, episode.content, episode.access, messages)
+        return PendingEpisode(episode.id, episode.title, episode.content, episode.access, UserId(episode.createdByUserId), messages)
     }
 
     private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =

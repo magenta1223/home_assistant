@@ -12,8 +12,8 @@ data class EpisodeComponents(val episodeId: Int, val statements: List<String>)
  * Writes are trusted ingestion, never an external mutation API.
  */
 interface ComponentRepository {
-    /** The Components every reader of [access] may read, oldest first. */
-    fun findCovering(access: AccessControl): List<Component>
+    /** The Components every reader of [access] of an episode created by [owner] may read, oldest first. */
+    fun findCovering(access: AccessControl, owner: UserId): List<Component>
 
     /** The Components [userId] can read, oldest first. */
     fun findVisibleTo(userId: UserId): List<Component>

@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.episode.Episode
@@ -59,6 +60,19 @@ class HouseholdVisibilityTest {
         assertTrue(stores.components.findVisibleTo(MEMBER).isEmpty())
     }
 
+    @Test
+    fun `an episode is covered only by household Components of the creator's household`() = withStores { stores ->
+        stores.join(HOME, listOf(CREATOR, MEMBER))
+        stores.join(OTHER_HOME, listOf(NEIGHBOR))
+        stores.saveEpisode(MEMBER, "우리 집 이야기")
+        stores.saveEpisode(NEIGHBOR, "이웃 집 이야기")
+
+        assertEquals(
+            listOf("우리 집 이야기"),
+            stores.components.findCovering(AccessControl.PUBLIC, CREATOR).map { stores.contentOf(it.sourceEpisodeId) },
+        )
+    }
+
     private fun RepositoryStores.join(household: HouseholdId, users: List<UserId>) =
         users.forEach { households.save(HouseholdMembership(household, it, 0)) }
 
@@ -73,6 +87,9 @@ class HouseholdVisibilityTest {
         components.save(EpisodeComponents(episode.id, listOf("fact")))
         return episode
     }
+
+    private fun RepositoryStores.contentOf(episodeId: Int): String =
+        episodes.findVisibleTo(CREATOR).single { it.id == episodeId }.content
 
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("household-visibility", ".db")

@@ -32,7 +32,10 @@ data class AccessControl(
         Visibility.RESTRICTED -> requester.value in allowedUserIds
     }
 
-    /** True when everyone who can read [other] can also read this. */
+    /**
+     * True when everyone who can read [other] can also read this. Both are taken to have owners in the same household,
+     * so PUBLIC covers everything and the comparison never needs the household itself.
+     */
     fun covers(other: AccessControl): Boolean =
         visibility == Visibility.PUBLIC ||
             (other.visibility == Visibility.RESTRICTED && allowedUserIds.containsAll(other.allowedUserIds))

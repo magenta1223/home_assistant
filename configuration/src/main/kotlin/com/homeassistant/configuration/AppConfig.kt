@@ -33,5 +33,6 @@ object AppConfig {
     const val ROUTE_HOUSEHOLD_INVITATIONS = "/api/household/invitations"
     const val ROUTE_HOUSEHOLD_INVITATION = "/api/household/invitations/{invitationId}"
     const val ROUTE_HOUSEHOLD_JOIN = "/api/household/join"
+    const val ROUTE_ADMIN_IMPORT_JOBS = "/api/admin/import-jobs"
     const val ROUTE_CONTEXT_TOOLS = "/mcp"
 }

@@ -100,3 +100,8 @@ PDF·이미지 reference는 최대 20MB까지 받는다. PDF는 네 페이지 �
 - 주입 round의 실패(손상되었거나 지원하지 않는 reference, 빈 해석 결과)는 job에 마지막 오류로 남긴다. 실패한 job은 60초 뒤부터 다시 claim되며 시도가 5회에 이르면 `FAILED`로 남는다. 처리 중인
   job이 10분 안에 끝나지 않으면 다른 round가 다시 claim하고, 이전 시도의 완료·실패 기록은 무시된다.
 - episode 추출과 그 실패는 job과 무관하다. `EpisodeExtractionQueue`가 source record마다 시도 횟수와 마지막 오류를 남긴다.
+
+## 가족 주입 현황
+
+- `HouseholdImportBacklog.backlogOf`는 `VIEW_IMPORT_STATUS` 권한(가족 ADMIN)만 부른다. 가족 구성원이 요청한 job의 상태별 수(대기·분석 중·실패)와
+  최근 실패 20건(source 이름, 시도 횟수, 마지막 오류, 시각)을 SQL로 골라 돌려준다.

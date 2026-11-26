@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
@@ -37,6 +38,7 @@ fun Application.configureRoutes(
     findMonthlySpending: FindMonthlySpending? = null,
     paymentMethodSettings: PaymentMethodSettings? = null,
     households: Households? = null,
+    importBacklog: HouseholdImportBacklog? = null,
     contextAccess: ContextAccess? = null,
     searchMemory: SearchMemory? = null,
     findTransactions: FindTransactions? = null,
@@ -58,6 +60,7 @@ fun Application.configureRoutes(
                 financeImportRoutes(importFinanceTransactions)
                 financeSpendingRoutes(findMonthlySpending)
                 paymentMethodSettingRoutes(paymentMethodSettings)
+                importBacklogRoutes(importBacklog)
             }
         }
     }

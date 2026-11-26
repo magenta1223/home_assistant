@@ -1,5 +1,6 @@
 package com.homeassistant.app.services
 
+import com.homeassistant.domain.household.PermissionPolicy
 import com.homeassistant.adapter.inbound.scheduler.SourceImportWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.adapter.outbound.reference.ModelSourceReferenceInterpreter
@@ -14,13 +15,15 @@ internal class SourceImportModule(
     repositories: RepositoryStores,
     completionClient: CompletionClient,
     accessPolicy: UserAccessPolicy,
+    permissions: PermissionPolicy,
 ) {
-    /** Accepts submitted source records and tells whom their submitter may share them with. */
+    /** Accepts submitted source records, tells whom their submitter may share them with and shows the household's backlog. */
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
         jobs = repositories.sourceImportJobQueue,
         accessPolicy = accessPolicy,
         household = repositories.householdMembers,
+        permissions = permissions,
     )
 
     private val analyzeSubmittedSources = AnalyzeSubmittedSourcesService(

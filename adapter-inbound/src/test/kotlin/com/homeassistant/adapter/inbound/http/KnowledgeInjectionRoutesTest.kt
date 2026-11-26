@@ -161,7 +161,7 @@ class KnowledgeInjectionRoutesTest {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
-                sourceImport = SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), { true }, OperatorHousehold),
+                sourceImport = SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), { true }, OperatorHousehold, { _, _ -> false }),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
@@ -360,6 +360,10 @@ class KnowledgeInjectionRoutesTest {
         override fun markFailed(jobId: Int, expectedAttempt: Int, error: String, now: Long) = false
 
         override fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob? = null
+
+        override fun findStatusCountsRequestedBy(requesters: Set<UserId>) = error("unused")
+
+        override fun findRecentFailedRequestedBy(requesters: Set<UserId>, limit: Int) = error("unused")
     }
 
     /** An operator alone in a household, who may share knowledge with no one else. */

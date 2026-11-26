@@ -1,5 +1,8 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.feature.identity.usecase.HouseholdService
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
@@ -76,6 +79,29 @@ class SourceImportIntegrationTest {
     @Test
     fun `the audience is the submitter's household`() = withDatabase { db ->
         assertEquals(listOf(USER, OTHER_USER), submission(db).audienceOf(USER_ID))
+    }
+
+    @Test
+    fun `an admin sees how the household's imports are going, without other households' jobs`() = withDatabase { db ->
+        val reference = SourceReferenceDraft("broken.pdf", "application/pdf", "broken".toByteArray())
+        submission(db).submit(referenceRequest(reference))
+        submission(db).submit(request("waiting"))
+        worker(db, SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }).analyzeNextJob()
+        SourceImportJobQueueRepository(db).enqueue(
+            SourceImportSubmission(OUTSIDER.userId, HouseholdId("household-2"), SourceDescriptor("test", "outside"), emptyList(), null, AccessControl.HOUSEHOLD),
+            now = 0,
+        )
+
+        val backlog = submission(db).backlogOf(USER_ID)
+
+        assertEquals(mapOf(SourceImportJobStatus.PENDING to 1, SourceImportJobStatus.FAILED to 1), backlog.jobCounts)
+        assertEquals(listOf("PDF reference could not be opened"), backlog.recentFailures.map { it.lastError })
+        assertEquals(1, backlog.recentFailures.single().attempts)
+    }
+
+    @Test
+    fun `only an admin sees the import backlog`() = withDatabase { db ->
+        assertFailsWith<PermissionDeniedException> { submission(db).backlogOf(OTHER_USER_ID) }
     }
 
     @Test
@@ -160,6 +186,7 @@ class SourceImportIntegrationTest {
         jobs = SourceImportJobQueueRepository(db),
         accessPolicy = { it == USER_ID || it == OTHER_USER_ID },
         household = HouseholdRepositoryImpl(db),
+        permissions = HouseholdService(HouseholdRepositoryImpl(db)),
     )
 
     private fun worker(
@@ -203,7 +230,8 @@ class SourceImportIntegrationTest {
         try {
             val db = DatabaseFactory.init(path.toString())
             listOf(USER, OTHER_USER, OUTSIDER).forEach { UserRepositoryImpl(db).save(UserRegistration(it, PasswordHash("hash"))) }
-            listOf(USER_ID, OTHER_USER_ID).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, it, 0, HouseholdRole.MEMBER)) }
+            HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, USER_ID, 0, HouseholdRole.ADMIN))
+            HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, OTHER_USER_ID, 0, HouseholdRole.MEMBER))
             block(db)
         }
         finally { Files.deleteIfExists(path) }

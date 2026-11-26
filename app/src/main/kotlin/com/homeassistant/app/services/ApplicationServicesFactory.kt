@@ -19,7 +19,7 @@ object ApplicationServicesFactory {
         val repositories = RepositoryFactory.create(dbPath)
         val identity = IdentityModule(repositories)
         val embeddings = EmbeddingModule()
-        val sourceImport = SourceImportModule(repositories, completionClient, identity.users)
+        val sourceImport = SourceImportModule(repositories, completionClient, identity.users, identity.households)
         val memory = when (memoryMethod()) {
             MemoryMethod.XMEMORY ->
                 XMemoryModule(repositories, embeddings.generator, completionClient, identity.users, groupSettings)
@@ -30,6 +30,7 @@ object ApplicationServicesFactory {
             sourceImport = sourceImport.sourceImport,
             householdMembership = identity.households,
             knowledgeAudience = sourceImport.sourceImport,
+            importBacklog = sourceImport.sourceImport,
             chat = chat.chat,
             users = identity.users,
             authentication = identity.authentication,

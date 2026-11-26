@@ -1,5 +1,6 @@
 package com.homeassistant.app.services
 
+import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
@@ -24,6 +25,8 @@ class ApplicationServices internal constructor(
     val householdMembership: HouseholdMembershipCheck,
     /** Whom a user may let read the knowledge they submit. */
     val knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
+    /** How the imports a household's members submitted are going, for its admins. */
+    val importBacklog: HouseholdImportBacklog? = null,
     /** Episode-backed conversations, or null when the selected agent backend CLI is unavailable. */
     val chat: Chat? = null,
     /** Registered application users, which HTTP API keys must belong to. */

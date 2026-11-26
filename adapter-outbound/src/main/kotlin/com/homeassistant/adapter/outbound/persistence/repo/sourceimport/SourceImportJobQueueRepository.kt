@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.feature.sourceimport.port.outbound.FailedImportJob
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceImportJobRecordTable
@@ -76,6 +77,37 @@ internal class SourceImportJobQueueRepository(private val db: SqliteDatabases) :
 
     override fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob? = db.read {
         findJob((SourceImportJobTable.id eq jobId) and (SourceImportJobTable.requestedByUserId eq userId.value))
+    }
+
+    override fun findStatusCountsRequestedBy(requesters: Set<UserId>): Map<SourceImportJobStatus, Int> = db.read {
+        val jobs = SourceImportJobTable.id.count()
+        SourceImportJobTable.select(SourceImportJobTable.status, jobs)
+            .where { SourceImportJobTable.requestedByUserId inList requesters.map(UserId::value) }
+            .groupBy(SourceImportJobTable.status)
+            .associate { SourceImportJobStatus.valueOf(it[SourceImportJobTable.status]) to it[jobs].toInt() }
+    }
+
+    override fun findRecentFailedRequestedBy(requesters: Set<UserId>, limit: Int): List<FailedImportJob> = db.read {
+        SourceImportJobTable.select(
+            SourceImportJobTable.sourceName,
+            SourceImportJobTable.attempts,
+            SourceImportJobTable.lastError,
+            SourceImportJobTable.updatedAt,
+        )
+            .where {
+                (SourceImportJobTable.requestedByUserId inList requesters.map(UserId::value)) and
+                    (SourceImportJobTable.status eq FAILED.name)
+            }
+            .orderBy(SourceImportJobTable.updatedAt, SortOrder.DESC)
+            .limit(limit)
+            .map {
+                FailedImportJob(
+                    sourceName = it[SourceImportJobTable.sourceName],
+                    attempts = it[SourceImportJobTable.attempts],
+                    lastError = it[SourceImportJobTable.lastError],
+                    failedAt = it[SourceImportJobTable.updatedAt],
+                )
+            }
     }
 
     private fun transition(

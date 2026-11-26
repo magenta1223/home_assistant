@@ -1,5 +1,13 @@
 package com.homeassistant.feature.sourceimport.usecase
 
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.sourceimport.FailedImport
+import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
+import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
+import com.homeassistant.domain.household.Permission
+import com.homeassistant.domain.household.PermissionPolicy
+import com.homeassistant.domain.source.SourceImportJobStatus
+import java.time.Instant
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
@@ -27,15 +35,17 @@ import java.time.Clock
 
 /**
  * Stores submitted source records and their reference, queues their import job and reports it back to the submitter.
- * Knowledge is shared only within the submitter's household as [household] tells it.
+ * Knowledge is shared only within the submitter's household as [household] tells it, and the household's admins, as
+ * [permissions] tells, see how its members' imports are going.
  */
 class SourceImportService(
     private val sourceRecords: SourceRecordRepository,
     private val jobs: SourceImportJobQueue,
     private val accessPolicy: UserAccessPolicy,
     private val household: HouseholdMembers,
+    private val permissions: PermissionPolicy,
     private val clock: Clock = Clock.systemUTC(),
-) : SourceImport, KnowledgeAudience {
+) : SourceImport, KnowledgeAudience, HouseholdImportBacklog {
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
         val userId = UserId(request.userId)
         requireAuthorized(userId)
@@ -58,6 +68,19 @@ class SourceImportService(
 
     override fun audienceOf(userId: UserId): List<RegisteredUser> =
         rethrowAsUnavailable { household.findMembersOf(userId) }
+
+    override fun backlogOf(userId: UserId): ImportBacklog {
+        if (!permissions.isGranted(userId, Permission.VIEW_IMPORT_STATUS)) throw PermissionDeniedException()
+        val members = household.findMembersOf(userId).mapTo(hashSetOf()) { it.userId }
+        return rethrowAsUnavailable {
+            ImportBacklog(
+                jobCounts = jobs.findStatusCountsRequestedBy(members) - SourceImportJobStatus.COMPLETED,
+                recentFailures = jobs.findRecentFailedRequestedBy(members, RECENT_FAILURE_LIMIT).map {
+                    FailedImport(it.sourceName, it.attempts, it.lastError, Instant.ofEpochMilli(it.failedAt))
+                },
+            )
+        }
+    }
 
     override fun findJob(userId: String, jobId: Int): SourceImportJobReport? {
         val requester = UserId(userId)
@@ -122,4 +145,8 @@ class SourceImportService(
         } catch (error: Exception) {
             throw SourceImportUnavailableException(error)
         }
+
+    private companion object {
+        const val RECENT_FAILURE_LIMIT = 20
+    }
 }

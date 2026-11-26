@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Home Second Brain · 관리</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, Pretendard, system-ui, sans-serif;
+      background: #f4f1ea;
+      color: #1d2a26;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at top left, #dceadf 0, transparent 34rem), #f4f1ea; }
+    main { width: min(780px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0; }
+    .panel { background: #fffdf8; border: 1px solid #d8d1c3; border-radius: 16px; }
+    .section { padding: 20px 24px; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    li { padding: 12px 14px; border: 1px solid #ece6da; border-radius: 12px; }
+    .detail { color: #5d6b66; font-size: .9rem; margin-top: 4px; }
+    .empty, #status { color: #5d6b66; }
+  </style>
+  <link rel="stylesheet" href="/assets/app-menu.css">
+</head>
+<body>
+<main>
+  <section class="panel" aria-label="관리">
+    <p id="status" class="section" role="status"></p>
+    <div id="backlog-section" class="section" hidden>
+      <h2>지식 주입 분석</h2>
+      <p id="backlog-counts"></p>
+      <ul id="failures"></ul>
+      <p id="no-failures" class="empty" hidden>최근 실패한 분석이 없습니다.</p>
+    </div>
+  </section>
+</main>
+<script src="/assets/http-auth-session.js"></script>
+<script src="/assets/app-menu.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const status = document.getElementById('status');
+
+  loadBacklog();
+
+  // The household's import analysis queue: received records are analyzed later, so failures and a growing queue show here.
+  async function loadBacklog() {
+    const response = await fetch('/api/admin/import-jobs');
+    if (response.status === 401) return showStatus('로그인이 필요합니다. 가족 화면에서 로그인하세요.');
+    if (!response.ok) return showStatus('가족 관리자만 볼 수 있습니다.');
+    const backlog = await response.json();
+    document.getElementById('backlog-counts').textContent =
+      '대기 ' + backlog.pending + ' · 분석 중 ' + backlog.processing + ' · 실패 ' + backlog.failed;
+    const list = document.getElementById('failures');
+    list.replaceChildren.apply(list, backlog.recentFailures.map(function (failure) {
+      const item = document.createElement('li');
+      const detail = document.createElement('div');
+      detail.className = 'detail';
+      detail.textContent = new Date(failure.failedAt).toLocaleString('ko-KR') + ' · 시도 ' + failure.attempts + '회 · ' +
+        (failure.lastError || '');
+      item.append(failure.sourceName, detail);
+      return item;
+    }));
+    document.getElementById('no-failures').hidden = backlog.recentFailures.length > 0;
+    document.getElementById('backlog-section').hidden = false;
+    showStatus('');
+  }
+
+  function showStatus(text) {
+    status.textContent = text;
+    status.hidden = text === '';
+  }
+})();
+</script>
+</body>
+</html>

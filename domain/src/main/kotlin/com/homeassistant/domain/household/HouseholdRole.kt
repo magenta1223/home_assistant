@@ -2,7 +2,7 @@ package com.homeassistant.domain.household
 
 /** What a member may do in their household. Each role's permissions are fixed here rather than stored. */
 enum class HouseholdRole(private val permissions: Set<Permission>) {
-    ADMIN(setOf(Permission.MANAGE_MEMBERS)),
+    ADMIN(setOf(Permission.MANAGE_MEMBERS, Permission.VIEW_IMPORT_STATUS)),
     MEMBER(emptySet()),
     ;
 
@@ -14,4 +14,7 @@ enum class HouseholdRole(private val permissions: Set<Permission>) {
 enum class Permission {
     /** Inviting people into the household and managing its members. */
     MANAGE_MEMBERS,
+
+    /** Seeing how the imports the household's members submitted are going. */
+    VIEW_IMPORT_STATUS,
 }

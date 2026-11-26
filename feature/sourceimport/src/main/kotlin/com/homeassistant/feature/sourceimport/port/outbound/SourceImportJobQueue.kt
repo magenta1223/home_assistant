@@ -51,4 +51,18 @@ interface SourceImportJobQueue {
 
     /** The job [jobId] when [userId] submitted it, otherwise null. */
     fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob?
+
+    /** How many of the jobs any of [requesters] submitted are in each status; a status with none is left out. */
+    fun findStatusCountsRequestedBy(requesters: Set<UserId>): Map<SourceImportJobStatus, Int>
+
+    /** Up to [limit] failed jobs any of [requesters] submitted, the latest failure first. */
+    fun findRecentFailedRequestedBy(requesters: Set<UserId>, limit: Int): List<FailedImportJob>
 }
+
+/** A job importing [sourceName] whose latest of [attempts] attempts failed with [lastError] at [failedAt]. */
+data class FailedImportJob(
+    val sourceName: String,
+    val attempts: Int,
+    val lastError: String?,
+    val failedAt: Long,
+)

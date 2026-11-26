@@ -39,6 +39,14 @@
     account.hidden = !response.ok;
   }
 
+  // Shows the admin page link only to a household admin, whom the admin API answers.
+  async function showAdminLinkOf(list) {
+    const response = await fetch('/api/admin/import-jobs');
+    const existing = list.querySelector('a[href="/admin"]');
+    if (response.ok && !existing) list.appendChild(featureItem({ path: '/admin', name: '관리' }));
+    if (!response.ok && existing) existing.parentElement.remove();
+  }
+
   async function logout() {
     await global.HomeSecondBrainAuth.logout();
     global.location.reload();
@@ -50,12 +58,14 @@
     const toggle = container.querySelector('.menu-toggle');
     const menu = container.querySelector('.drawer');
     const account = container.querySelector('.menu-account');
-    container.querySelector('ul').append(...FEATURES.map(featureItem));
+    const features = container.querySelector('ul');
+    features.append(...FEATURES.map(featureItem));
 
     toggle.addEventListener('click', function () {
       menu.showModal();
       toggle.setAttribute('aria-expanded', 'true');
       showAccountOf(account);
+      showAdminLinkOf(features);
     });
     container.querySelector('.menu-close').addEventListener('click', function () {
       menu.close();

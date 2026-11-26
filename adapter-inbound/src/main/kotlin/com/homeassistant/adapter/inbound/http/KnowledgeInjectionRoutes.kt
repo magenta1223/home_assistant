@@ -61,9 +61,9 @@ internal fun Route.knowledgeInjectionRoutes(
         }
 
         val access = try {
-            if (request.isPublic) {
-                require(request.allowedUserIds.isEmpty()) { "PUBLIC must not include allowedUserIds" }
-                AccessControl.PUBLIC
+            if (request.householdVisible) {
+                require(request.allowedUserIds.isEmpty()) { "householdVisible must not include allowedUserIds" }
+                AccessControl.HOUSEHOLD
             } else {
                 AccessControl.restricted(request.allowedUserIds.map(::UserId))
             }
@@ -157,7 +157,7 @@ internal fun Route.knowledgeInjectionRoutes(
 internal data class KnowledgeImportRequest(
     val sourceType: KnowledgeSourceType,
     val sourceName: String,
-    val isPublic: Boolean,
+    val householdVisible: Boolean,
     val allowedUserIds: Set<String> = emptySet(),
     val text: String = "",
     val reference: KnowledgeReferenceRequest? = null,

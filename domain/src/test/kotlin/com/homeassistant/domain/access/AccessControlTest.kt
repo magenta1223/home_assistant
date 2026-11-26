@@ -12,14 +12,14 @@ class AccessControlTest {
 
     @Test
     fun `household access is visible to the owner's household only`() {
-        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("owner"), ownerHousehold))
-        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("member-1"), ownerHousehold))
-        assertFalse(AccessControl.PUBLIC.isVisibleTo(UserId("member-2"), ownerHousehold))
+        assertTrue(AccessControl.HOUSEHOLD.isVisibleTo(UserId("owner"), ownerHousehold))
+        assertTrue(AccessControl.HOUSEHOLD.isVisibleTo(UserId("member-1"), ownerHousehold))
+        assertFalse(AccessControl.HOUSEHOLD.isVisibleTo(UserId("member-2"), ownerHousehold))
     }
 
     @Test
     fun `household access of an owner in no household is visible to no one`() {
-        assertFalse(AccessControl.PUBLIC.isVisibleTo(UserId("owner"), emptySet()))
+        assertFalse(AccessControl.HOUSEHOLD.isVisibleTo(UserId("owner"), emptySet()))
     }
 
     @Test
@@ -36,7 +36,7 @@ class AccessControlTest {
     fun `combined evidence uses the intersection of restricted viewers`() {
         val combined = AccessControl.intersection(
             listOf(
-                AccessControl.PUBLIC,
+                AccessControl.HOUSEHOLD,
                 AccessControl.restricted(listOf(UserId("member-1"), UserId("member-2"))),
                 AccessControl.restricted(listOf(UserId("member-2"), UserId("member-3"))),
             ),

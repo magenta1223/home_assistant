@@ -22,17 +22,17 @@ class ComponentTest {
 
     @Test
     fun `a component needs a statement and a source episode`() {
-        assertFailsWith<IllegalArgumentException> { Component(1, " ", 10, AccessControl.PUBLIC) }
-        assertFailsWith<IllegalArgumentException> { Component(1, "fact", 0, AccessControl.PUBLIC) }
+        assertFailsWith<IllegalArgumentException> { Component(1, " ", 10, AccessControl.HOUSEHOLD) }
+        assertFailsWith<IllegalArgumentException> { Component(1, "fact", 0, AccessControl.HOUSEHOLD) }
     }
 
     @Test
     fun `an access covers another when every reader of the other can read it`() {
         val a = AccessControl.restricted(listOf(UserId("a")))
 
-        assertTrue(AccessControl.PUBLIC.covers(ab))
+        assertTrue(AccessControl.HOUSEHOLD.covers(ab))
         assertTrue(ab.covers(a))
         assertFalse(a.covers(ab))
-        assertFalse(ab.covers(AccessControl.PUBLIC))
+        assertFalse(ab.covers(AccessControl.HOUSEHOLD))
     }
 }

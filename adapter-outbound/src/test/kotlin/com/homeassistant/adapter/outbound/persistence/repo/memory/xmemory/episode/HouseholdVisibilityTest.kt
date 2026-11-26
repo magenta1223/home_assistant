@@ -61,14 +61,14 @@ class HouseholdVisibilityTest {
 
         assertEquals(
             listOf("우리 집 이야기"),
-            stores.components.findCovering(AccessControl.PUBLIC, CREATOR).map { stores.contentOf(it.sourceEpisodeId) },
+            stores.components.findCovering(AccessControl.HOUSEHOLD, CREATOR).map { stores.contentOf(it.sourceEpisodeId) },
         )
     }
 
     private fun RepositoryStores.join(household: HouseholdId, users: List<UserId>) =
         users.forEach { households.save(HouseholdMembership(household, it, 0)) }
 
-    /** A PUBLIC episode of [creator] holding [content], with one Component stating "fact". */
+    /** A HOUSEHOLD episode of [creator] holding [content], with one Component stating "fact". */
     private fun RepositoryStores.saveEpisode(creator: UserId, content: String): Episode {
         val record = assertIs<SourceRecordSaveResult.Saved>(
             sourceRecords.save(SourceDescriptor("test", content), listOf(SourceRecordDraft(content, content)), creator),

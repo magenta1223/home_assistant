@@ -109,7 +109,7 @@ class EpisodeExtractorImplTest {
     private fun document(recordCount: Int): SourceDocument = SourceDocument(
         source = SourceDescriptor(type = "test", name = "source"),
         records = (1..recordCount).map {
-            SourceRecord(it, "key-$it", "content-$it", AccessControl.PUBLIC)
+            SourceRecord(it, "key-$it", "content-$it", AccessControl.HOUSEHOLD)
         },
     )
 

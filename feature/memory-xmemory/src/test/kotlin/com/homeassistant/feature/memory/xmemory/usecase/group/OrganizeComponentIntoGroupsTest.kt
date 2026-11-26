@@ -126,7 +126,7 @@ class OrganizeComponentIntoGroupsTest {
             )
         )
 
-        fun organize(id: Int) = service.organize(Component(id, "$id", id, AccessControl.PUBLIC))
+        fun organize(id: Int) = service.organize(Component(id, "$id", id, AccessControl.HOUSEHOLD))
     }
 
     private fun saved(change: GroupChange) = change.resultingGroups.mapIndexed { index, result -> Group(10 + index, result.componentIds) }

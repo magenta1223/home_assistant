@@ -145,7 +145,7 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
     private fun ResultRow.toAccess(): AccessControl {
         val recordId = this[SourceRecordTable.id]
         val visibility = Visibility.valueOf(this[SourceRecordTable.visibility])
-        val viewers = if (visibility == Visibility.PUBLIC) emptySet() else {
+        val viewers = if (visibility == Visibility.HOUSEHOLD) emptySet() else {
             SourceRecordViewerTable.select(SourceRecordViewerTable.userId)
                 .where { SourceRecordViewerTable.sourceRecordId eq recordId }
                 .mapTo(linkedSetOf()) { it[SourceRecordViewerTable.userId] }

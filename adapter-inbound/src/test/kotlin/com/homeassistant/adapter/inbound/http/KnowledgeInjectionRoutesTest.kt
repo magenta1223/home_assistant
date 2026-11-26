@@ -97,7 +97,7 @@ class KnowledgeInjectionRoutesTest {
                 """{
                   "sourceType":"TEXT",
                   "sourceName":"직접 입력",
-                  "isPublic":false,
+                  "householdVisible":false,
                   "allowedUserIds":["member-1","member-2"],
                   "text":"현관 비밀번호는 매달 바뀐다"
                 }""".trimIndent(),
@@ -134,7 +134,7 @@ class KnowledgeInjectionRoutesTest {
                 """{
                   "sourceType":"TEXT",
                   "sourceName":"직접 입력",
-                  "isPublic":true,
+                  "householdVisible":true,
                   "text":"현관 비밀번호는 매달 바뀐다"
                 }""".trimIndent(),
             )
@@ -147,7 +147,7 @@ class KnowledgeInjectionRoutesTest {
                   "jobId":7,
                   "importedRecordCount":1,
                   "alreadyStoredRecordCount":0,
-                  "visibility":"PUBLIC",
+                  "visibility":"HOUSEHOLD",
                   "allowedUserIds":[]
                 }""",
             ),
@@ -174,7 +174,7 @@ class KnowledgeInjectionRoutesTest {
                 """{
                   "sourceType":"TEXT",
                   "sourceName":"직접 입력",
-                  "isPublic":true,
+                  "householdVisible":true,
                   "text":"현관 비밀번호는 매달 바뀐다"
                 }""".trimIndent(),
             )
@@ -193,7 +193,7 @@ class KnowledgeInjectionRoutesTest {
     }
 
     @Test
-    fun `public import cannot smuggle a restricted allow list`() = testApplication {
+    fun `household import cannot smuggle a restricted allow list`() = testApplication {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
@@ -211,7 +211,7 @@ class KnowledgeInjectionRoutesTest {
                 """{
                   "sourceType":"TEXT",
                   "sourceName":"invalid",
-                  "isPublic":true,
+                  "householdVisible":true,
                   "allowedUserIds":["member-1"],
                   "text":"data"
                 }""".trimIndent(),
@@ -243,7 +243,7 @@ class KnowledgeInjectionRoutesTest {
                 """{
                   "sourceType":"TEXT",
                   "sourceName":"설명서",
-                  "isPublic":true,
+                  "householdVisible":true,
                   "text":"설치 시 주의사항",
                   "reference":{
                     "fileName":"manual.pdf",

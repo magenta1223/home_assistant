@@ -142,7 +142,7 @@ class GroupRepositoryTest {
     }
 
     @Test fun `visible groups hold only the members the user can read and leave out groups without one`() = withDatabase { db, _ ->
-        val embeddings = seed(db, 1, AccessControl.PUBLIC, "public") +
+        val embeddings = seed(db, 1, AccessControl.HOUSEHOLD, "public") +
             seed(db, 1, AccessControl.restricted(listOf(UserId("a"))), "a") +
             seed(db, 1, AccessControl.restricted(listOf(UserId("b"))), "b")
         val repository = GroupRepositoryImpl(db)

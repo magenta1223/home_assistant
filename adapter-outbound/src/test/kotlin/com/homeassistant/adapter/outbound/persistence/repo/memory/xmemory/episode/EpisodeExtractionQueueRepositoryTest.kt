@@ -92,7 +92,7 @@ class EpisodeExtractionQueueRepositoryTest {
     }
 
     private fun store(db: SqliteDatabases, source: SourceDescriptor, submittedBy: UserId, vararg drafts: SourceRecordDraft): List<Int> {
-        val saved = SourceRecordRepositoryImpl(db).save(source, drafts.toList(), submittedBy, AccessControl.PUBLIC)
+        val saved = SourceRecordRepositoryImpl(db).save(source, drafts.toList(), submittedBy, AccessControl.HOUSEHOLD)
         return (saved as SourceRecordSaveResult.Saved).newRecords.map { it.id }
     }
 

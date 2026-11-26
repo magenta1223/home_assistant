@@ -175,7 +175,7 @@ class XMemoryUpdateServiceTest {
             override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim? {
                 extractionCalls += "claim:$retryBefore:$staleProcessingBefore:$maxAttempts"
                 val id = sources.removeFirstOrNull() ?: return null
-                val record = SourceRecord(id, "record $id", "message $id", AccessControl.PUBLIC)
+                val record = SourceRecord(id, "record $id", "message $id", AccessControl.HOUSEHOLD)
                 return EpisodeExtractionClaim("claim-$id", UserId("member"), SourceDocument(source(id), listOf(record)))
             }
 
@@ -188,7 +188,7 @@ class XMemoryUpdateServiceTest {
             override fun save(batch: EpisodeBatch) = batch.proposals.map { proposal ->
                 val id = 100 + proposal.evidenceIds.single()
                 pending += id
-                Episode(id, batch.createdBy.value, proposal.title, proposal.content, AccessControl.PUBLIC, proposal.evidenceIds, NOW)
+                Episode(id, batch.createdBy.value, proposal.title, proposal.content, AccessControl.HOUSEHOLD, proposal.evidenceIds, NOW)
             }
         }
 
@@ -250,7 +250,7 @@ class XMemoryUpdateServiceTest {
             override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents) = extraction.statements.map {
-                Component(components.size + 1, it, extraction.episodeId, AccessControl.PUBLIC).also(components::add)
+                Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD).also(components::add)
             }
         }
         private val assignEpisode = AssignEpisodeToComponents(
@@ -298,9 +298,9 @@ class XMemoryUpdateServiceTest {
         /** The completed and failed outbox entries, in the order they were recorded. */
         fun outboxOutcomes() = outboxCalls.filter { it.startsWith("completed") || it.startsWith("failed") }
 
-        private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.PUBLIC)
+        private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.HOUSEHOLD)
         private fun placementStatement(id: Int) = "placement $id"
-        private fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.PUBLIC, UserId("creator"), listOf("message $id"))
+        private fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.HOUSEHOLD, UserId("creator"), listOf("message $id"))
     }
 
     /** A clock that moves [stepMillis] forward on every read, like a long round of model calls. */

@@ -52,7 +52,7 @@ class EpisodeSearcherTest {
         val generated = mutableListOf<String>()
         private val stored = mutableMapOf<EpisodeEmbeddingKey, Embedding<EpisodeEmbeddingKey>>()
         private val episodes = vectors.keys.mapIndexed { index, content ->
-            Episode(index + 1, "creator", "title", content, AccessControl.PUBLIC, listOf(1), (index + 1).toLong())
+            Episode(index + 1, "creator", "title", content, AccessControl.HOUSEHOLD, listOf(1), (index + 1).toLong())
         }
 
         private val embeddings = object : EmbeddingGenerator {

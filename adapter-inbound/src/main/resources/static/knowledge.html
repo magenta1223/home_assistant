@@ -252,7 +252,7 @@
         <p class="sub">고른 사람의 대화에서만 이 기록이 근거로 쓰여요.</p>
         <div class="segment">
           <label><input type="radio" name="audience" value="restricted" checked>골라서</label>
-          <label><input type="radio" name="audience" value="public">모두에게</label>
+          <label><input type="radio" name="audience" value="household">가족 공개</label>
         </div>
         <ul id="users"></ul>
         <p id="no-users" class="empty" hidden>등록을 완료한 사용자가 없습니다.</p>
@@ -350,7 +350,7 @@
     radio.addEventListener('change', startKind);
   });
   form.querySelectorAll('input[name="audience"]').forEach(function (radio) {
-    radio.addEventListener('change', function () { users.hidden = isPublic(); });
+    radio.addEventListener('change', function () { users.hidden = isHouseholdVisible(); });
   });
   fileInput.addEventListener('change', function () { readUpload(fileInput.files[0]); });
   document.getElementById('change-file').addEventListener('click', function () { fileInput.click(); });
@@ -384,12 +384,12 @@
   function isStepComplete() {
     if (step === 1) return chosenKind() !== null;
     if (step === 2) return hasContent() && sourceName.value.trim() !== '';
-    if (step === 3) return isPublic() || chosenUsers().length > 0;
+    if (step === 3) return isHouseholdVisible() || chosenUsers().length > 0;
     return true;
   }
 
   function nextLabel() {
-    if (step === 3 && !isPublic() && chosenUsers().length > 0) return chosenUsers().length + '명 선택 · 다음';
+    if (step === 3 && !isHouseholdVisible() && chosenUsers().length > 0) return chosenUsers().length + '명 선택 · 다음';
     if (step === INPUT_STEPS) return '분석하고 저장';
     if (step === SCREENS.length) return '다른 기록 넣기';
     return '다음';
@@ -448,8 +448,8 @@
     document.getElementById('summary-kind').textContent = KINDS[chosenKind()].name;
     document.getElementById('summary-content').textContent = upload ? upload.file.name : text.value.trim().length + '자';
     document.getElementById('summary-name').textContent = sourceName.value.trim();
-    document.getElementById('summary-audience').textContent = isPublic()
-      ? '모두'
+    document.getElementById('summary-audience').textContent = isHouseholdVisible()
+      ? '가족 모두'
       : chosenUsers().map(function (input) { return input.dataset.name; }).join(', ');
     document.getElementById('submit-error').textContent = '';
   }
@@ -481,8 +481,8 @@
     return {
       sourceType: chosenKind() === 'KAKAO' ? 'KAKAO' : 'TEXT',
       sourceName: sourceName.value.trim(),
-      isPublic: isPublic(),
-      allowedUserIds: isPublic() ? [] : chosenUsers().map(function (input) { return input.value; }),
+      householdVisible: isHouseholdVisible(),
+      allowedUserIds: isHouseholdVisible() ? [] : chosenUsers().map(function (input) { return input.value; }),
       text: upload ? upload.text : text.value,
       reference: upload ? upload.reference : null
     };
@@ -558,8 +558,8 @@
     return upload !== null || (!text.hidden && text.value.trim() !== '');
   }
 
-  function isPublic() {
-    return form.querySelector('input[name="audience"]:checked').value === 'public';
+  function isHouseholdVisible() {
+    return form.querySelector('input[name="audience"]:checked').value === 'household';
   }
 
   function chosenUsers() {

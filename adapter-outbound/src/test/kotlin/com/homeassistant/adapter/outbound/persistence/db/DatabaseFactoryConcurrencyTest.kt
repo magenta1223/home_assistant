@@ -36,7 +36,7 @@ class DatabaseFactoryConcurrencyTest {
     @Test fun `concurrent claims take every queued job exactly once`() = withDatabase { db ->
         val jobs = SourceImportJobQueueRepository(db)
         val queued = (1..THREADS * SAVES_PER_THREAD).map {
-            jobs.enqueue(SourceImportSubmission(UserId("owner"), source, emptyList(), referenceId = null, AccessControl.PUBLIC), now = 0).id
+            jobs.enqueue(SourceImportSubmission(UserId("owner"), source, emptyList(), referenceId = null, AccessControl.HOUSEHOLD), now = 0).id
         }
 
         val claimed = concurrently {

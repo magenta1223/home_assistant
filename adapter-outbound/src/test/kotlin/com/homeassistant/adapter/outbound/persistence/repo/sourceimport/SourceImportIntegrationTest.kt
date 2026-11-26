@@ -45,11 +45,11 @@ class SourceImportIntegrationTest {
     @Test
     fun `audience conflict reports the existing access scope`() = withDatabase { db ->
         val request = request("same", AccessControl.restricted(listOf(USER_ID)))
-        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, AccessControl.PUBLIC))
+        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, AccessControl.HOUSEHOLD))
 
         val failure = assertFailsWith<SourceAccessConflictException> { submission(db).submit(request) }
 
-        assertEquals(AccessControl.PUBLIC, failure.existingAccess)
+        assertEquals(AccessControl.HOUSEHOLD, failure.existingAccess)
     }
 
     @Test
@@ -100,7 +100,7 @@ class SourceImportIntegrationTest {
 
         assertEquals(1, submitted.importedRecordCount)
         assertEquals(2, submitted.alreadyStoredRecordCount)
-        assertEquals(Visibility.PUBLIC, submitted.visibility)
+        assertEquals(Visibility.HOUSEHOLD, submitted.visibility)
         assertEquals(SourceAnalysisRoundResult.Completed(submitted.jobId, 1), worker(db).analyzeNextJob())
     }
 
@@ -174,7 +174,7 @@ class SourceImportIntegrationTest {
     private fun waitingRecords(db: SqliteDatabases): EpisodeExtractionClaim =
         assertNotNull(EpisodeExtractionQueueRepository(db).claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
 
-    private fun request(key: String, access: AccessControl = AccessControl.PUBLIC) = SourceImportRequest(
+    private fun request(key: String, access: AccessControl = AccessControl.HOUSEHOLD) = SourceImportRequest(
         userId = USER_ID.value,
         source = SourceDocumentDraft(SourceDescriptor("test", "source"), listOf(draft(key))),
         access = access,

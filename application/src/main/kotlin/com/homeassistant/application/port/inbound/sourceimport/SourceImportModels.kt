@@ -8,7 +8,7 @@ import com.homeassistant.domain.source.SourceDocumentDraft
 data class SourceImportRequest(
     val userId: String,
     val source: SourceDocumentDraft,
-    val access: AccessControl = AccessControl.PUBLIC,
+    val access: AccessControl = AccessControl.HOUSEHOLD,
 )
 
 /** The queued import job [jobId] and what happened to the submitted records. */

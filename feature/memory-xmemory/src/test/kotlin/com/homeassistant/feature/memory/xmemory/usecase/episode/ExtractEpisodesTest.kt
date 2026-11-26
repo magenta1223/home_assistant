@@ -57,7 +57,7 @@ class ExtractEpisodesTest {
         override fun save(batch: EpisodeBatch): List<Episode> {
             batches += batch
             return batch.proposals.mapIndexed { index, proposal ->
-                Episode(index + 1, batch.createdBy.value, proposal.title, proposal.content, AccessControl.PUBLIC, proposal.evidenceIds, 0)
+                Episode(index + 1, batch.createdBy.value, proposal.title, proposal.content, AccessControl.HOUSEHOLD, proposal.evidenceIds, 0)
             }
         }
     }
@@ -66,6 +66,6 @@ class ExtractEpisodesTest {
         val SUBMITTER = UserId("member")
         val SOURCE = SourceDescriptor("test", "chat")
 
-        fun record(id: Int) = SourceRecord(id, "record $id", "message $id", AccessControl.PUBLIC)
+        fun record(id: Int) = SourceRecord(id, "record $id", "message $id", AccessControl.HOUSEHOLD)
     }
 }

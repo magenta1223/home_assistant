@@ -46,7 +46,7 @@ class ComponentRepositoryTest {
         val household = HouseholdId("household-1")
         listOf(CREATOR, UserId("b")).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(household, it, 0)) }
         val creatorHousehold = setOf(CREATOR, UserId("b"))
-        val accesses = listOf(AccessControl.PUBLIC, ab, AccessControl.restricted(listOf(UserId("a"))))
+        val accesses = listOf(AccessControl.HOUSEHOLD, ab, AccessControl.restricted(listOf(UserId("a"))))
         val stored = accesses.mapIndexed { index, access ->
             repository.save(EpisodeComponents(createEpisode(db, "e$index", access), listOf("fact $index"))).single()
         }
@@ -86,11 +86,11 @@ class ComponentRepositoryTest {
 
         assertFails { repository.save(EpisodeComponents(episode, listOf("again"))) }
         assertFailsWith<IllegalArgumentException> { repository.save(EpisodeComponents(999, listOf("orphan"))) }
-        assertEquals(listOf("fact"), repository.findCovering(AccessControl.PUBLIC, CREATOR).map { it.statement })
+        assertEquals(listOf("fact"), repository.findCovering(AccessControl.HOUSEHOLD, CREATOR).map { it.statement })
         assertEquals(1L, db.write { ComponentTable.selectAll().count() })
     }
 
-    private fun createEpisode(db: SqliteDatabases, name: String, access: AccessControl = AccessControl.PUBLIC): Int {
+    private fun createEpisode(db: SqliteDatabases, name: String, access: AccessControl = AccessControl.HOUSEHOLD): Int {
         val record = assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(
             SourceDescriptor("test", name), listOf(SourceRecordDraft(name, "source-$name")), SUBMITTER, access,
         )).newRecords.single()

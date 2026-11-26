@@ -31,7 +31,7 @@ class AssignEpisodeToComponentsTest {
         fixture.statements = mapOf(1 to listOf("홍승민은 임신기간 단축근로를 한다", " ", "홍승민은 임신기간 단축근로를 한다"))
         assertEquals(listOf(1), fixture.service.assign(fixture.episode(1)))
         assertEquals(listOf(Extraction(1, emptyList())), fixture.extractions)
-        assertEquals(listOf(Component(1, "홍승민은 임신기간 단축근로를 한다", 1, AccessControl.PUBLIC)), fixture.components)
+        assertEquals(listOf(Component(1, "홍승민은 임신기간 단축근로를 한다", 1, AccessControl.HOUSEHOLD)), fixture.components)
     }
 
     @Test fun `known knowledge is the nearest components every reader of the episode can read`() {
@@ -73,7 +73,7 @@ class AssignEpisodeToComponentsTest {
         val extractions = mutableListOf<Extraction>()
         var embeddingReady = true
 
-        fun add(statement: String, vector: EmbeddingVector, access: AccessControl = AccessControl.PUBLIC): Component {
+        fun add(statement: String, vector: EmbeddingVector, access: AccessControl = AccessControl.HOUSEHOLD): Component {
             vectors = vectors + (statement to vector)
             return Component(components.size + 1, statement, 50 + components.size, access).also(components::add)
         }
@@ -96,7 +96,7 @@ class AssignEpisodeToComponentsTest {
             override fun save(extraction: EpisodeComponents): List<Component> {
                 check(extracted.add(extraction.episodeId))
                 return extraction.statements.map {
-                    Component(components.size + 1, it, extraction.episodeId, AccessControl.PUBLIC).also(components::add)
+                    Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD).also(components::add)
                 }
             }
         }
@@ -114,7 +114,7 @@ class AssignEpisodeToComponentsTest {
 
         val service = AssignEpisodeToComponents(componentRepository, episodeEmbeddings, componentEmbeddings, extractor, knownLimit)
 
-        fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.PUBLIC, UserId("creator"), listOf("message $id"))
+        fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.HOUSEHOLD, UserId("creator"), listOf("message $id"))
     }
 
     private data class Extraction(val episodeId: Int, val known: List<String>)

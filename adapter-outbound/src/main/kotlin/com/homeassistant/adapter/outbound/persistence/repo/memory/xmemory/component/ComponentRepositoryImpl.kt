@@ -68,7 +68,7 @@ internal class ComponentRepositoryImpl(private val db: SqliteDatabases) : Compon
         return EpisodeTable.select(EpisodeTable.id, EpisodeTable.visibility).where { EpisodeTable.id inList episodeIds }.associate { row ->
             val id = row[EpisodeTable.id]
             val visibility = Visibility.valueOf(row[EpisodeTable.visibility])
-            id to AccessControl(visibility, if (visibility == Visibility.PUBLIC) emptySet() else viewers[id].orEmpty().toSet())
+            id to AccessControl(visibility, if (visibility == Visibility.HOUSEHOLD) emptySet() else viewers[id].orEmpty().toSet())
         }
     }
 

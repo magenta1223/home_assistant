@@ -53,10 +53,10 @@ class XMemoryContextProviderTest {
         return XMemoryContextProvider(componentSearcher, episodeSearcher)
     }
 
-    private fun component(id: Int, statement: String) = Component(id, statement, id, AccessControl.PUBLIC)
+    private fun component(id: Int, statement: String) = Component(id, statement, id, AccessControl.HOUSEHOLD)
 
     private fun episode(id: Int, content: String, createdAt: Long) =
-        Episode(id, "creator", "title $id", content, AccessControl.PUBLIC, listOf(1), createdAt)
+        Episode(id, "creator", "title $id", content, AccessControl.HOUSEHOLD, listOf(1), createdAt)
 
     private companion object {
         val USER_ID = UserId("member-1")

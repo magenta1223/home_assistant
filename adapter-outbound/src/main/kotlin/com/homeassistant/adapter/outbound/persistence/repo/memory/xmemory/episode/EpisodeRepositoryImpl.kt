@@ -137,7 +137,7 @@ internal class EpisodeRepositoryImpl(
             .where { SourceRecordTable.id eq sourceRecordId }
             .single()[SourceRecordTable.visibility]
             .let(Visibility::valueOf)
-        val viewers = if (visibility == Visibility.PUBLIC) emptySet() else {
+        val viewers = if (visibility == Visibility.HOUSEHOLD) emptySet() else {
             SourceRecordViewerTable.select(SourceRecordViewerTable.userId)
                 .where { SourceRecordViewerTable.sourceRecordId eq sourceRecordId }
                 .mapTo(linkedSetOf()) { it[SourceRecordViewerTable.userId] }

@@ -106,7 +106,7 @@ class ComponentSearcherTest {
     private fun degrees(angle: Double) =
         EmbeddingVector.normalized(listOf(kotlin.math.cos(Math.toRadians(angle)), kotlin.math.sin(Math.toRadians(angle))))
 
-    private fun component(id: Int, vector: EmbeddingVector, sourceEpisodeId: Int, access: AccessControl = AccessControl.PUBLIC) =
+    private fun component(id: Int, vector: EmbeddingVector, sourceEpisodeId: Int, access: AccessControl = AccessControl.HOUSEHOLD) =
         Component(id, "c$id", sourceEpisodeId, access) to vector
 
     private inner class Fixture(vararg components: Pair<Component, EmbeddingVector>) {
@@ -161,7 +161,7 @@ class ComponentSearcherTest {
                                 "creator",
                                 "title $it",
                                 "episode $it",
-                                AccessControl.PUBLIC,
+                                AccessControl.HOUSEHOLD,
                                 listOf(1),
                                 it.toLong()
                             )

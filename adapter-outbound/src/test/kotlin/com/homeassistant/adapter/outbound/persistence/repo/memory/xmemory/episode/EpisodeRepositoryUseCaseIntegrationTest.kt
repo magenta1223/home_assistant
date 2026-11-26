@@ -37,7 +37,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
     fun `conversation context reads only the components and episodes the user can see`() {
         withRepositories("component-search-integration") { stores ->
             val east = EmbeddingVector.normalized(listOf(1.0, 0.0))
-            val publicEpisode = stores.saveEpisode(member, "public", AccessControl.PUBLIC)
+            val publicEpisode = stores.saveEpisode(member, "public", AccessControl.HOUSEHOLD)
             val otherRestrictedEpisode = stores.saveEpisode(
                 UserId("member-2"),
                 "other-restricted",

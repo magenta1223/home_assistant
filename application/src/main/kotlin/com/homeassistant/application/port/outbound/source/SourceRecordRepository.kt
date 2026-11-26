@@ -20,7 +20,7 @@ interface SourceRecordRepository {
         source: SourceDescriptor,
         records: List<SourceRecordDraft>,
         submittedBy: UserId,
-        access: AccessControl = AccessControl.PUBLIC,
+        access: AccessControl = AccessControl.HOUSEHOLD,
     ): SourceRecordSaveResult
 
     /** Stores the file of [reference] once per content hash and returns its stored metadata. */

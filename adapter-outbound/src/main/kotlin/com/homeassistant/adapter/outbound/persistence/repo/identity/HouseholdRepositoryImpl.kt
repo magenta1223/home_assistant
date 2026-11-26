@@ -41,6 +41,8 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
             }
     }
 
+    override fun findHouseholdOf(userId: UserId): HouseholdId? = findMembershipOf(userId)?.householdId
+
     override fun findMembersOf(userId: UserId): List<RegisteredUser> = db.read {
         UserTable.select(UserTable.userId, UserTable.displayName)
             .where { UserTable.userId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId) }

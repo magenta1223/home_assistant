@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
@@ -16,25 +17,28 @@ import org.jetbrains.exposed.sql.or
 
 /** The [AccessControl] rules as conditions on [EpisodeTable], so access is decided by the query instead of after it. */
 internal object EpisodeAccessCondition {
-    /** Episodes [userId] can read, as [AccessControl.isVisibleTo] with the creator's household read now. */
+    /** Episodes [userId] can read, as [AccessControl.isVisibleTo] with the household of each episode. */
     fun visibleTo(userId: UserId): Op<Boolean> =
-        sharedWithHouseholdOf(userId) or (EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
-            .where { EpisodeViewerTable.userId eq userId.value })
+        sharedWith(EpisodeTable.householdId inSubQuery HouseholdCondition.householdOf(userId)) or
+            (EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
+                .where { EpisodeViewerTable.userId eq userId.value })
 
     /**
-     * Episodes everyone who can read [access] of an episode created by [owner] can also read, as [AccessControl.covers]:
-     * only episodes created in the household of [owner] are compared, so HOUSEHOLD readers are the same people.
+     * Episodes of [household] everyone who can read [access] there can also read, as [AccessControl.covers]: only
+     * episodes of the same household are compared, so HOUSEHOLD readers are the same people.
      */
-    fun covering(access: AccessControl, owner: UserId): Op<Boolean> = when (access.visibility) {
-        Visibility.HOUSEHOLD -> sharedWithHouseholdOf(owner)
-        Visibility.RESTRICTED ->
-            sharedWithHouseholdOf(owner) or (EpisodeTable.id inSubQuery viewedByAll(access.allowedUserIds))
+    fun covering(access: AccessControl, household: HouseholdId): Op<Boolean> {
+        val sameHousehold = EpisodeTable.householdId eq household.value
+        return when (access.visibility) {
+            Visibility.HOUSEHOLD -> sharedWith(sameHousehold)
+            Visibility.RESTRICTED ->
+                sharedWith(sameHousehold) or (sameHousehold and (EpisodeTable.id inSubQuery viewedByAll(access.allowedUserIds)))
+        }
     }
 
-    /** HOUSEHOLD episodes created by a member of the household of [userId], none when [userId] is in no household. */
-    private fun sharedWithHouseholdOf(userId: UserId): Op<Boolean> =
-        (EpisodeTable.visibility eq Visibility.HOUSEHOLD.name) and
-            (EpisodeTable.createdByUserId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId))
+    /** HOUSEHOLD episodes whose household matches [household]. */
+    private fun sharedWith(household: Op<Boolean>): Op<Boolean> =
+        (EpisodeTable.visibility eq Visibility.HOUSEHOLD.name) and household
 
     private fun viewedByAll(userIds: Set<String>) = EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
         .where { EpisodeViewerTable.userId inList userIds }

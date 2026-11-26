@@ -21,6 +21,7 @@ internal object SourceRecordTable : Table("source_records") {
     val deduplicationKey = text("deduplication_key")
     val recordedAt = long("created_at")
     val submittedBy = text("submitted_by")
+    val householdId = text("household_id")
     val visibility = text("visibility")
     val referenceId = integer("reference_id").references(SourceReferenceTable.id).nullable()
     override val primaryKey = PrimaryKey(id)

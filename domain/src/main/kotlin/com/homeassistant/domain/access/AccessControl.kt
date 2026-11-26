@@ -4,8 +4,8 @@ import com.homeassistant.domain.identity.UserId
 
 /**
  * Who may read a source record, an episode or a Component: an access control list with a single read permission,
- * granted to the owner's household when [visibility] is HOUSEHOLD and only to [allowedUserIds] when it is RESTRICTED.
- * The owner is whoever wrote the record; the household is read when access is checked, not stored with the record.
+ * granted to the members of the household the record belongs to when [visibility] is HOUSEHOLD and only to
+ * [allowedUserIds] when it is RESTRICTED. A record belongs for good to the household it was written in.
  */
 data class AccessControl(
     val visibility: Visibility,
@@ -24,8 +24,8 @@ data class AccessControl(
     }
 
     /**
-     * True when [requester] may read what this guards. [ownerHousehold] holds the members of the owner's household
-     * now; it is empty when the owner is in no household, so then no one reads HOUSEHOLD access.
+     * True when [requester] may read what this guards. [ownerHousehold] holds the members of the household the record
+     * belongs to now.
      */
     fun isVisibleTo(requester: UserId, ownerHousehold: Set<UserId>): Boolean = when (visibility) {
         Visibility.HOUSEHOLD -> requester in ownerHousehold
@@ -33,8 +33,8 @@ data class AccessControl(
     }
 
     /**
-     * True when everyone who can read [other] can also read this. Both are taken to have owners in the same household,
-     * so HOUSEHOLD covers everything and the comparison never needs the household itself.
+     * True when everyone who can read [other] can also read this. Both are taken to belong to the same household, so
+     * HOUSEHOLD covers everything and the comparison never needs the household itself.
      */
     fun covers(other: AccessControl): Boolean =
         visibility == Visibility.HOUSEHOLD ||

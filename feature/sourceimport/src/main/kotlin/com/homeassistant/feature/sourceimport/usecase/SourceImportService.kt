@@ -1,5 +1,6 @@
 package com.homeassistant.feature.sourceimport.usecase
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
 import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
@@ -38,13 +39,14 @@ class SourceImportService(
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
         val userId = UserId(request.userId)
         requireAuthorized(userId)
+        val household = household.findHouseholdOf(userId) ?: throw UserAccessDeniedException()
         requireAudienceIn(audienceOf(userId), request.access.allowedUserIds)
-        val saved = saveSourceRecords(request.source, userId, request.access)
+        val saved = saveSourceRecords(request.source, userId, household, request.access)
         requireSomethingNew(request.source, saved)
         val reference = request.source.reference?.let { reference ->
             rethrowAsUnavailable { sourceRecords.saveReference(reference) }
         }
-        val job = enqueue(userId, request, saved, reference)
+        val job = enqueue(userId, household, request, saved, reference)
         return SourceImportSubmissionResult(
             jobId = job.id,
             importedRecordCount = saved.newRecords.size,
@@ -62,13 +64,14 @@ class SourceImportService(
         return rethrowAsUnavailable { jobs.findRequestedBy(jobId, requester) }?.toReport()
     }
 
-    /** Saves [source]'s records as [submittedBy]'s, reporting an access conflict apart from an unavailable store. */
+    /** Saves [source]'s records as [submittedBy]'s in [household], reporting an access conflict apart from an unavailable store. */
     private fun saveSourceRecords(
         source: SourceDocumentDraft,
         submittedBy: UserId,
+        household: HouseholdId,
         access: AccessControl,
     ): SourceRecordSaveResult.Saved =
-        when (val result = rethrowAsUnavailable { sourceRecords.save(source.source, source.records, submittedBy, access) }) {
+        when (val result = rethrowAsUnavailable { sourceRecords.save(source.source, source.records, submittedBy, household, access) }) {
             is SourceRecordSaveResult.Saved -> result
             is SourceRecordSaveResult.AccessConflict ->
                 throw SourceAccessConflictException(source.source.name, result.existingAccess)
@@ -81,15 +84,17 @@ class SourceImportService(
         }
     }
 
-    /** Queues the import of [saved]'s new records and the stored [reference] for [requestedBy]. */
+    /** Queues the import of [saved]'s new records and the stored [reference] for [requestedBy] in [household]. */
     private fun enqueue(
         requestedBy: UserId,
+        household: HouseholdId,
         request: SourceImportRequest,
         saved: SourceRecordSaveResult.Saved,
         reference: SourceReference?,
     ): SourceImportJob {
         val submission = SourceImportSubmission(
             requestedBy = requestedBy,
+            household = household,
             source = request.source.source,
             sourceRecordIds = saved.newRecords.map { it.id },
             referenceId = reference?.id,

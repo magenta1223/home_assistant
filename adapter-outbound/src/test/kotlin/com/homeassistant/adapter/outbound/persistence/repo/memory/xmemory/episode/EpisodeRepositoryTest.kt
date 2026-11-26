@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.domain.household.HouseholdId
@@ -34,7 +35,7 @@ class EpisodeRepositoryTest {
             HouseholdRepositoryImpl(database).save(HouseholdMembership(HouseholdId("household-1"), userId, 0, HouseholdRole.MEMBER))
             val record = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
                 SourceDescriptor(type = "test", name = "created-at"),
-                listOf(SourceRecordDraft("episode", "episode")), SUBMITTER,
+                listOf(SourceRecordDraft("episode", "episode")), SUBMITTER, TEST_HOUSEHOLD,
             )).newRecords.single()
 
             val saved = episodes.save(episodeProposal(record.id, "episode"), userId)
@@ -64,7 +65,7 @@ class EpisodeRepositoryTest {
             val otherMember = UserId("member-3")
             val record = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
                 SourceDescriptor(type = "test", name = "visibility"),
-                listOf(SourceRecordDraft("private", "private")), SUBMITTER,
+                listOf(SourceRecordDraft("private", "private")), SUBMITTER, TEST_HOUSEHOLD,
                 AccessControl.restricted(listOf(uploader, participant)),
             )).newRecords.single()
             episodes.save(
@@ -92,12 +93,12 @@ class EpisodeRepositoryTest {
             val member3 = UserId("member-3")
             val first = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
                 SourceDescriptor("test", "first"),
-                listOf(SourceRecordDraft("first", "first")), SUBMITTER,
+                listOf(SourceRecordDraft("first", "first")), SUBMITTER, TEST_HOUSEHOLD,
                 AccessControl.restricted(listOf(member1, member2)),
             )).newRecords.single()
             val second = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
                 SourceDescriptor("test", "second"),
-                listOf(SourceRecordDraft("second", "second")), SUBMITTER,
+                listOf(SourceRecordDraft("second", "second")), SUBMITTER, TEST_HOUSEHOLD,
                 AccessControl.restricted(listOf(member2, member3)),
             )).newRecords.single()
             val proposal = episodeProposal(first.id, "combined").copy(evidenceIds = listOf(first.id, second.id))

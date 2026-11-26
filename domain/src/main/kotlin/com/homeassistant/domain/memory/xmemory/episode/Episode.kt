@@ -28,7 +28,7 @@ data class Episode(
         require(createdAt >= 0) { "episode creation time must not be negative" }
     }
 
-    /** True when [requester] may read it; [ownerHousehold] is the household of [createdByUserId], as [AccessControl.isVisibleTo]. */
+    /** True when [requester] may read it; [ownerHousehold] is the members of the household it belongs to, as [AccessControl.isVisibleTo]. */
     fun isVisibleTo(requester: UserId, ownerHousehold: Set<UserId>): Boolean =
         access.isVisibleTo(requester, ownerHousehold)
 }

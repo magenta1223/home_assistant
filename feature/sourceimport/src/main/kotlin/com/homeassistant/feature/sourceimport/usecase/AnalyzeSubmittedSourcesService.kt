@@ -77,7 +77,7 @@ class AnalyzeSubmittedSourcesService(
         val referenceId = submission.referenceId ?: return emptyList()
         val reference = checkNotNull(sourceRecords.findReferenceContent(referenceId)) { "reference $referenceId is not stored" }
         val drafts = interpretSegments(reference).map { it.toRecordOf(reference) }
-        return when (val saved = sourceRecords.save(submission.source, drafts, submission.requestedBy, submission.access)) {
+        return when (val saved = sourceRecords.save(submission.source, drafts, submission.requestedBy, submission.household, submission.access)) {
             is SourceRecordSaveResult.Saved -> saved.newRecords + saved.alreadyStoredRecords
             is SourceRecordSaveResult.AccessConflict ->
                 error("reference records already exist with a different audience: ${submission.source.name}")

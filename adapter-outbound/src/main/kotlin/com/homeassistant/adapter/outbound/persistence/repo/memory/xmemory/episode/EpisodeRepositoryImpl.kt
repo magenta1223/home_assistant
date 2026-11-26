@@ -62,8 +62,10 @@ internal class EpisodeRepositoryImpl(
                 val access = AccessControl.intersection(
                     item.evidenceIds.distinct().map(accessByRecordId::getValue),
                 )
+                val household = householdOf(item.evidenceIds)
                 val episodeId = EpisodeTable.insert {
                     it[createdByUserId] = createdBy.value
+                    it[householdId] = household
                     it[title] = item.title
                     it[content] = item.content
                     it[visibility] = access.visibility.name
@@ -88,6 +90,15 @@ internal class EpisodeRepositoryImpl(
         }
         EpisodeExtractionQueueRepository.markExtracted(recordIds, now)
         episodes
+    }
+
+    /** The household [evidenceIds] belong to; an episode belongs to the household of its evidence. */
+    private fun householdOf(evidenceIds: List<Int>): String {
+        val households = SourceRecordTable.select(SourceRecordTable.householdId)
+            .where { SourceRecordTable.id inList evidenceIds }
+            .withDistinct()
+            .map { it[SourceRecordTable.householdId] }
+        return households.singleOrNull() ?: throw IllegalArgumentException("episode evidence must belong to one household")
     }
 
     private fun ensureOutbox(episodeId: Int, now: Long) {

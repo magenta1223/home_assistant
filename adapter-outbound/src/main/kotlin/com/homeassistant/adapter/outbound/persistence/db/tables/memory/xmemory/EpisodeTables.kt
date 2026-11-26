@@ -6,6 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTabl
 internal object EpisodeTable : Table("episodes") {
     val id = integer("id").autoIncrement()
     val createdByUserId = text("created_by_user_id")
+    val householdId = text("household_id")
     val title = text("title")
     val content = text("content")
     val visibility = text("visibility")
@@ -15,6 +16,7 @@ internal object EpisodeTable : Table("episodes") {
 
     init {
         index(false, createdByUserId, visibility)
+        index(false, householdId, visibility)
         uniqueIndex(idempotencyKey)
     }
 }

@@ -49,7 +49,7 @@ class FindMonthlySpendingServiceTest {
     fun `someone in no household sees every expense of their own in the household scope`() {
         val ledger = StoredLedger(totals = emptyList(), transactions = emptyList())
 
-        val spending = service(ledger, household = HouseholdMembers { emptyList() })
+        val spending = service(ledger, household = FixedHousehold(emptyList()))
             .find(MEMBER, NOVEMBER, CATEGORY, SpendingScope.HOUSEHOLD)
 
         assertEquals(novemberExpensesOf(TransactionOwners.All(setOf(MEMBER))), ledger.criteria.first())
@@ -177,11 +177,17 @@ class FindMonthlySpendingServiceTest {
         override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> = error("unused")
     }
 
+    private class FixedHousehold(private val members: List<RegisteredUser>) : HouseholdMembers {
+        override fun findMembersOf(userId: UserId): List<RegisteredUser> = members
+
+        override fun findHouseholdOf(userId: UserId) = error("unused")
+    }
+
     private companion object {
         val MEMBER = UserId("member-1")
         val SELF = RegisteredUser(MEMBER, "김동훈")
         val PARTNER = RegisteredUser(UserId("member-2"), "Alex")
-        val HOUSEHOLD = HouseholdMembers { listOf(PARTNER, SELF) }
+        val HOUSEHOLD = FixedHousehold(listOf(PARTNER, SELF))
         val CATEGORY = SpendingGrouping.CATEGORY
         val NOVEMBER: YearMonth = YearMonth.of(2026, 11)
         val LUNCH = FinanceTransaction(

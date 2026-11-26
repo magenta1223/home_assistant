@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentExtractionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentTable
@@ -17,8 +18,8 @@ import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 
 internal class ComponentRepositoryImpl(private val db: SqliteDatabases) : ComponentRepository {
-    override fun findCovering(access: AccessControl, owner: UserId): List<Component> = db.read {
-        fromEpisodes(EpisodeAccessCondition.covering(access, owner))
+    override fun findCovering(access: AccessControl, household: HouseholdId): List<Component> = db.read {
+        fromEpisodes(EpisodeAccessCondition.covering(access, household))
     }
 
     override fun findVisibleTo(userId: UserId): List<Component> = db.read {

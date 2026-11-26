@@ -1,5 +1,6 @@
 package com.homeassistant.application.port.outbound.source
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDescriptor
@@ -12,14 +13,16 @@ import com.homeassistant.domain.source.SourceReferenceDraft
 interface SourceRecordRepository {
 
     /**
-     * Stores the drafts of [source] whose deduplication key is not stored yet, as submitted by [submittedBy] with
-     * [access], and returns them apart from the records stored before. An earlier record keeps its first submitter.
+     * Stores the drafts of [source] whose deduplication key is not stored yet, as submitted by [submittedBy] in
+     * [household] with [access], and returns them apart from the records stored before. A record belongs to the
+     * household it was submitted in for good; an earlier record keeps its first submitter and household.
      * Nothing is written when a record of [source] was stored before with a different access.
      */
     fun save(
         source: SourceDescriptor,
         records: List<SourceRecordDraft>,
         submittedBy: UserId,
+        household: HouseholdId,
         access: AccessControl = AccessControl.HOUSEHOLD,
     ): SourceRecordSaveResult
 

@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceImportJobRecordTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceImportJobTable
@@ -23,6 +24,7 @@ internal class SourceImportJobQueueRepository(private val db: SqliteDatabases) :
     override fun enqueue(submission: SourceImportSubmission, now: Long): SourceImportJob = db.write {
         val jobId = SourceImportJobTable.insert {
             it[requestedByUserId] = submission.requestedBy.value
+            it[householdId] = submission.household.value
             it[sourceType] = submission.source.type
             it[sourceName] = submission.source.name
             it[referenceId] = submission.referenceId
@@ -108,6 +110,7 @@ internal class SourceImportJobQueueRepository(private val db: SqliteDatabases) :
                 id = jobId,
                 submission = SourceImportSubmission(
                     requestedBy = UserId(row[SourceImportJobTable.requestedByUserId]),
+                    household = HouseholdId(row[SourceImportJobTable.householdId]),
                     source = SourceDescriptor(row[SourceImportJobTable.sourceType], row[SourceImportJobTable.sourceName]),
                     sourceRecordIds = sourceRecordIds,
                     referenceId = row[SourceImportJobTable.referenceId],

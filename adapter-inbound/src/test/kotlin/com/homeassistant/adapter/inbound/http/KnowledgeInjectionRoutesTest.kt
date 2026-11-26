@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -337,7 +338,7 @@ class KnowledgeInjectionRoutesTest {
 
     /** Source records that were all stored before, so the submission brings nothing new. */
     private class AlreadyStoredSourceRecords : SourceRecordRepository {
-        override fun save(source: SourceDescriptor, records: List<SourceRecordDraft>, submittedBy: UserId, access: AccessControl) =
+        override fun save(source: SourceDescriptor, records: List<SourceRecordDraft>, submittedBy: UserId, household: HouseholdId, access: AccessControl) =
             SourceRecordSaveResult.Saved(
                 newRecords = emptyList(),
                 alreadyStoredRecords = records.mapIndexed { index, draft -> SourceRecord(index + 1, draft.deduplicationKey, draft.content, access) },
@@ -364,6 +365,8 @@ class KnowledgeInjectionRoutesTest {
     /** An operator alone in a household, who may share knowledge with no one else. */
     private object OperatorHousehold : HouseholdMembers {
         override fun findMembersOf(userId: UserId): List<RegisteredUser> = listOf(RegisteredUser(userId, "운영자"))
+
+        override fun findHouseholdOf(userId: UserId) = HouseholdId("household-1")
     }
 
     private class FixedUserRegistry(

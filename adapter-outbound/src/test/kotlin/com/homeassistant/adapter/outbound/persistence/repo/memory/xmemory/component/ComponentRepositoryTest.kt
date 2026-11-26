@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.domain.household.HouseholdRole
 import kotlin.test.assertIs
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
@@ -56,7 +57,7 @@ class ComponentRepositoryTest {
             assertEquals(stored.filter { it.isVisibleTo(user, creatorHousehold) }, repository.findVisibleTo(user))
         }
         accesses.forEach { access ->
-            assertEquals(stored.filter { it.access.covers(access) }, repository.findCovering(access, CREATOR))
+            assertEquals(stored.filter { it.access.covers(access) }, repository.findCovering(access, TEST_HOUSEHOLD))
         }
     }
 
@@ -87,13 +88,13 @@ class ComponentRepositoryTest {
 
         assertFails { repository.save(EpisodeComponents(episode, listOf("again"))) }
         assertFailsWith<IllegalArgumentException> { repository.save(EpisodeComponents(999, listOf("orphan"))) }
-        assertEquals(listOf("fact"), repository.findCovering(AccessControl.HOUSEHOLD, CREATOR).map { it.statement })
+        assertEquals(listOf("fact"), repository.findCovering(AccessControl.HOUSEHOLD, TEST_HOUSEHOLD).map { it.statement })
         assertEquals(1L, db.write { ComponentTable.selectAll().count() })
     }
 
     private fun createEpisode(db: SqliteDatabases, name: String, access: AccessControl = AccessControl.HOUSEHOLD): Int {
         val record = assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(
-            SourceDescriptor("test", name), listOf(SourceRecordDraft(name, "source-$name")), SUBMITTER, access,
+            SourceDescriptor("test", name), listOf(SourceRecordDraft(name, "source-$name")), SUBMITTER, TEST_HOUSEHOLD, access,
         )).newRecords.single()
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(
             CREATOR,

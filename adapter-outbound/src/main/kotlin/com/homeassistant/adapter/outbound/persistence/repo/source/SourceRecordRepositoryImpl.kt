@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.source
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceReferenceTable
@@ -24,6 +25,7 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
         source: SourceDescriptor,
         records: List<SourceRecordDraft>,
         submittedBy: UserId,
+        household: HouseholdId,
         access: AccessControl,
     ): SourceRecordSaveResult = db.write {
         val drafts = records.distinctBy { it.deduplicationKey }
@@ -33,7 +35,7 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
 
         SourceRecordSaveResult.Saved(
             newRecords = drafts.filter { stored.getValue(it.deduplicationKey) == null }
-                .map { insert(source, it, submittedBy, access) },
+                .map { insert(source, it, submittedBy, household, access) },
             alreadyStoredRecords = stored.values.filterNotNull(),
         )
     }
@@ -62,11 +64,12 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
             .singleOrNull()
             ?.toSourceRecord()
 
-    /** Stores [draft] as a record of [source] that [submittedBy] submitted, readable as [access]. */
+    /** Stores [draft] as a record of [source] that [submittedBy] submitted in [household], readable as [access]. */
     private fun insert(
         source: SourceDescriptor,
         draft: SourceRecordDraft,
         submittedBy: UserId,
+        household: HouseholdId,
         access: AccessControl,
     ): SourceRecord {
         val referenceId = draft.reference?.let(::storeReference)
@@ -77,6 +80,7 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
             it[deduplicationKey] = draft.deduplicationKey
             it[recordedAt] = draft.recordedAt
             it[SourceRecordTable.submittedBy] = submittedBy.value
+            it[householdId] = household.value
             it[visibility] = access.visibility.name
             it[SourceRecordTable.referenceId] = referenceId
         }[SourceRecordTable.id]

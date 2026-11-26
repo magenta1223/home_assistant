@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.memory.xmemory.component.Component
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.UserId
@@ -12,8 +13,8 @@ data class EpisodeComponents(val episodeId: Int, val statements: List<String>)
  * Writes are trusted ingestion, never an external mutation API.
  */
 interface ComponentRepository {
-    /** The Components every reader of [access] of an episode created by [owner] may read, oldest first. */
-    fun findCovering(access: AccessControl, owner: UserId): List<Component>
+    /** The Components of [household] every reader of [access] there may read, oldest first. */
+    fun findCovering(access: AccessControl, household: HouseholdId): List<Component>
 
     /** The Components [userId] can read, oldest first. */
     fun findVisibleTo(userId: UserId): List<Component>

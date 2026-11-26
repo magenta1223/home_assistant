@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
@@ -90,7 +91,7 @@ class AssignEpisodeToComponentsTest {
             override fun save(embedding: Embedding<EpisodeEmbeddingKey>) = episodeCache.getOrPut(embedding.key) { embedding }
         })
         private val componentRepository = object : ComponentRepository {
-            override fun findCovering(access: AccessControl, owner: UserId) = components.filter { it.access.covers(access) }
+            override fun findCovering(access: AccessControl, household: HouseholdId) = components.filter { it.access.covers(access) }
             override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents): List<Component> {
@@ -114,7 +115,7 @@ class AssignEpisodeToComponentsTest {
 
         val service = AssignEpisodeToComponents(componentRepository, episodeEmbeddings, componentEmbeddings, extractor, knownLimit)
 
-        fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.HOUSEHOLD, UserId("creator"), listOf("message $id"))
+        fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), listOf("message $id"))
     }
 
     private data class Extraction(val episodeId: Int, val known: List<String>)

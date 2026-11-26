@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.source
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.domain.identity.UserId
@@ -32,7 +33,7 @@ class SourceRecordRepositoryTest {
                 listOf(
                     SourceRecordDraft("reference:${reference.sha256}:page-1", "page one", reference = reference),
                     SourceRecordDraft("reference:${reference.sha256}:page-2", "page two", reference = reference),
-                ), SUBMITTER,
+                ), SUBMITTER, TEST_HOUSEHOLD,
             )).newRecords
 
             assertEquals(2, records.size)
@@ -59,7 +60,7 @@ class SourceRecordRepositoryTest {
             val db = DatabaseFactory.init(databasePath.toString())
             assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(
                 SourceDescriptor("kakao", "room"),
-                listOf(SourceRecordDraft("key", "content", recordedAt = 1_234L)), SUBMITTER,
+                listOf(SourceRecordDraft("key", "content", recordedAt = 1_234L)), SUBMITTER, TEST_HOUSEHOLD,
             ))
 
             assertEquals(1_234L, db.write { SourceRecordTable.selectAll().single()[SourceRecordTable.recordedAt] })
@@ -77,16 +78,16 @@ class SourceRecordRepositoryTest {
             val existingAccess = AccessControl.restricted(listOf(UserId("member-1")))
             assertIs<SourceRecordSaveResult.Saved>(repository.save(
                 source,
-                listOf(draft("same")), SUBMITTER,
+                listOf(draft("same")), SUBMITTER, TEST_HOUSEHOLD,
                 existingAccess,
             ))
 
             val otherAccess = AccessControl.restricted(listOf(UserId("member-2")))
-            val result = repository.save(source, listOf(draft("new"), draft("same")), SUBMITTER, otherAccess)
+            val result = repository.save(source, listOf(draft("new"), draft("same")), SUBMITTER, TEST_HOUSEHOLD, otherAccess)
             assertEquals(SourceRecordSaveResult.AccessConflict(existingAccess), result)
 
             // The conflict wrote nothing, so the new draft is still new.
-            val retried = assertIs<SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("new")), SUBMITTER, otherAccess))
+            val retried = assertIs<SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("new")), SUBMITTER, TEST_HOUSEHOLD, otherAccess))
             assertEquals(1, retried.newRecords.size)
         } finally {
             Files.deleteIfExists(databasePath)
@@ -101,11 +102,11 @@ class SourceRecordRepositoryTest {
             val repository = SourceRecordRepositoryImpl(db)
             val source = SourceDescriptor("kakao", "conversation")
             val existingDrafts = (1..25).map { draft("old-$it") }
-            assertIs<SourceRecordSaveResult.Saved>(repository.save(source, existingDrafts, SUBMITTER))
+            assertIs<SourceRecordSaveResult.Saved>(repository.save(source, existingDrafts, SUBMITTER, TEST_HOUSEHOLD))
 
             val incremental = assertIs<SourceRecordSaveResult.Saved>(repository.save(
                 source.copy(name = "renamed-conversation"),
-                existingDrafts + draft("new") + draft("old-1"), SUBMITTER,
+                existingDrafts + draft("new") + draft("old-1"), SUBMITTER, TEST_HOUSEHOLD,
             ))
 
             assertEquals(listOf("new"), incremental.newRecords.map { it.deduplicationKey })
@@ -121,9 +122,9 @@ class SourceRecordRepositoryTest {
         try {
             val repository = SourceRecordRepositoryImpl(DatabaseFactory.init(databasePath.toString()))
             val source = SourceDescriptor("test", "source")
-            val first = assertIs<SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("a"), draft("b")), SUBMITTER))
+            val first = assertIs<SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("a"), draft("b")), SUBMITTER, TEST_HOUSEHOLD))
 
-            val second = assertIs<SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("b"), draft("c"), draft("a")), SUBMITTER))
+            val second = assertIs<SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("b"), draft("c"), draft("a")), SUBMITTER, TEST_HOUSEHOLD))
 
             assertEquals(listOf("c"), second.newRecords.map { it.deduplicationKey })
             assertEquals(listOf("b", "a"), second.alreadyStoredRecords.map { it.deduplicationKey })

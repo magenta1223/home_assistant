@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
@@ -46,7 +47,7 @@ class SourceImportIntegrationTest {
     @Test
     fun `audience conflict reports the existing access scope`() = withDatabase { db ->
         val request = request("same", AccessControl.restricted(listOf(USER_ID)))
-        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, AccessControl.HOUSEHOLD))
+        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, TEST_HOUSEHOLD, AccessControl.HOUSEHOLD))
 
         val failure = assertFailsWith<SourceAccessConflictException> { submission(db).submit(request) }
 
@@ -93,7 +94,7 @@ class SourceImportIntegrationTest {
     @Test
     fun `renamed cumulative import stores and counts only the new records`() = withDatabase { db ->
         val original = SourceDescriptor("kakao", "original.txt")
-        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(original, listOf(draft("old-1"), draft("old-2")), USER_ID))
+        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(original, listOf(draft("old-1"), draft("old-2")), USER_ID, TEST_HOUSEHOLD))
 
         val submitted = submission(db).submit(
             SourceImportRequest(USER_ID.value, SourceDocumentDraft(original.copy(name = "renamed.txt"), listOf(draft("old-1"), draft("old-2"), draft("new")))),
@@ -195,7 +196,7 @@ class SourceImportIntegrationTest {
 
     /** Submits [request]'s records again; the result tells whether they were stored before. */
     private fun resubmit(db: SqliteDatabases, request: SourceImportRequest) =
-        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, request.access))
+        assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, TEST_HOUSEHOLD, request.access))
 
     private fun withDatabase(block: suspend (SqliteDatabases) -> Unit) = runBlocking {
         val path = Files.createTempFile("source-import", ".db")

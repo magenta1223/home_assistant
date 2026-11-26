@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.domain.household.HouseholdId
@@ -104,7 +105,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
     ): Episode {
         val evidence = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
             SourceDescriptor(type = "test", name = content),
-            listOf(SourceRecordDraft(content, content)), SUBMITTER,
+            listOf(SourceRecordDraft(content, content)), SUBMITTER, TEST_HOUSEHOLD,
             access,
         )).newRecords.single()
         val proposal = EpisodeProposal(

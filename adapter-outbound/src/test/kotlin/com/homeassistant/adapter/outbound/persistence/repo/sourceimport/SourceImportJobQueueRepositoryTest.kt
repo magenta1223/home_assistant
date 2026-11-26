@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
@@ -91,17 +92,17 @@ class SourceImportJobQueueRepositoryTest {
     }
 
     private fun submission(db: SqliteDatabases, vararg contents: String): SourceImportSubmission =
-        SourceImportSubmission(owner, source, saveRecords(db, contents.map { SourceRecordDraft(it, it) }).map { it.id }, referenceId = null, access)
+        SourceImportSubmission(owner, TEST_HOUSEHOLD, source, saveRecords(db, contents.map { SourceRecordDraft(it, it) }).map { it.id }, referenceId = null, access)
 
     private fun submissionWithReference(db: SqliteDatabases): SourceImportSubmission {
         val reference = SourceReferenceDraft("guide.pdf", "application/pdf", "pdf".toByteArray())
         val records = saveRecords(db, listOf(SourceRecordDraft("a", "a"), SourceRecordDraft("b", "b", reference)))
-        return SourceImportSubmission(owner, source, records.map { it.id }, records.last().reference?.id, access)
+        return SourceImportSubmission(owner, TEST_HOUSEHOLD, source, records.map { it.id }, records.last().reference?.id, access)
     }
 
     private fun saveRecords(db: SqliteDatabases, drafts: List<SourceRecordDraft>) =
         assertIs<SourceRecordSaveResult.Saved>(
-            SourceRecordRepositoryImpl(db).save(source, drafts, SUBMITTER, access),
+            SourceRecordRepositoryImpl(db).save(source, drafts, SUBMITTER, TEST_HOUSEHOLD, access),
         ).newRecords
 
     private fun withDatabase(block: (SqliteDatabases) -> Unit) {

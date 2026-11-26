@@ -22,9 +22,9 @@ import kotlin.test.assertTrue
 
 class HouseholdVisibilityTest {
     @Test
-    fun `a member of the creator's household reads its household episodes and Components`() = withStores { stores ->
+    fun `a member reads the household episodes and Components of their household`() = withStores { stores ->
         stores.join(HOME, listOf(CREATOR, MEMBER))
-        val episode = stores.saveEpisode(CREATOR, "보일러 점검은 매년 가을")
+        val episode = stores.saveEpisode(CREATOR, HOME, "보일러 점검은 매년 가을")
 
         assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(MEMBER).map { it.id })
         assertEquals(listOf("fact"), stores.components.findVisibleTo(MEMBER).map { it.statement })
@@ -34,18 +34,16 @@ class HouseholdVisibilityTest {
     fun `someone in another household reads no household episode or Component`() = withStores { stores ->
         stores.join(HOME, listOf(CREATOR, MEMBER))
         stores.join(OTHER_HOME, listOf(NEIGHBOR))
-        stores.saveEpisode(CREATOR, "현관 비밀번호는 매달 바뀐다")
+        stores.saveEpisode(CREATOR, HOME, "현관 비밀번호는 매달 바뀐다")
 
-        listOf(NEIGHBOR).forEach { requester ->
-            assertTrue(stores.episodes.findVisibleTo(requester).isEmpty())
-            assertTrue(stores.components.findVisibleTo(requester).isEmpty())
-        }
+        assertTrue(stores.episodes.findVisibleTo(NEIGHBOR).isEmpty())
+        assertTrue(stores.components.findVisibleTo(NEIGHBOR).isEmpty())
     }
 
     @Test
     fun `a member who leaves for another household stops reading at once`() = withStores { stores ->
         stores.join(HOME, listOf(CREATOR, MEMBER))
-        stores.saveEpisode(CREATOR, "월세 이체일은 25일")
+        stores.saveEpisode(CREATOR, HOME, "월세 이체일은 25일")
 
         stores.join(OTHER_HOME, listOf(MEMBER))
 
@@ -54,25 +52,36 @@ class HouseholdVisibilityTest {
     }
 
     @Test
-    fun `an episode is covered only by household Components of the creator's household`() = withStores { stores ->
+    fun `what a member wrote stays with the household after they leave`() = withStores { stores ->
+        stores.join(HOME, listOf(CREATOR, MEMBER))
+        val episode = stores.saveEpisode(CREATOR, HOME, "보일러 수리비 12만 원")
+
+        stores.join(OTHER_HOME, listOf(CREATOR))
+
+        assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(MEMBER).map { it.id })
+        assertEquals(listOf("fact"), stores.components.findVisibleTo(MEMBER).map { it.statement })
+    }
+
+    @Test
+    fun `an episode is covered only by household Components of its own household`() = withStores { stores ->
         stores.join(HOME, listOf(CREATOR, MEMBER))
         stores.join(OTHER_HOME, listOf(NEIGHBOR))
-        stores.saveEpisode(MEMBER, "우리 집 이야기")
-        stores.saveEpisode(NEIGHBOR, "이웃 집 이야기")
+        stores.saveEpisode(MEMBER, HOME, "우리 집 이야기")
+        stores.saveEpisode(NEIGHBOR, OTHER_HOME, "이웃 집 이야기")
 
         assertEquals(
             listOf("우리 집 이야기"),
-            stores.components.findCovering(AccessControl.HOUSEHOLD, CREATOR).map { stores.contentOf(it.sourceEpisodeId) },
+            stores.components.findCovering(AccessControl.HOUSEHOLD, HOME).map { stores.contentOf(it.sourceEpisodeId) },
         )
     }
 
     private fun RepositoryStores.join(household: HouseholdId, users: List<UserId>) =
         users.forEach { households.save(HouseholdMembership(household, it, 0, HouseholdRole.MEMBER)) }
 
-    /** A HOUSEHOLD episode of [creator] holding [content], with one Component stating "fact". */
-    private fun RepositoryStores.saveEpisode(creator: UserId, content: String): Episode {
+    /** A HOUSEHOLD episode [creator] wrote in [household] holding [content], with one Component stating "fact". */
+    private fun RepositoryStores.saveEpisode(creator: UserId, household: HouseholdId, content: String): Episode {
         val record = assertIs<SourceRecordSaveResult.Saved>(
-            sourceRecords.save(SourceDescriptor("test", content), listOf(SourceRecordDraft(content, content)), creator),
+            sourceRecords.save(SourceDescriptor("test", content), listOf(SourceRecordDraft(content, content)), creator, household),
         ).newRecords.single()
         val episode = episodes.save(
             EpisodeBatch(creator, listOf(EpisodeProposal("title", content, listOf(record.id))), listOf(record.id)),

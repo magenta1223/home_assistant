@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.EpisodeEmbeddingRepositoryImpl
 import com.homeassistant.domain.embedding.EmbeddingVector
@@ -54,7 +55,7 @@ class EpisodeComponentAssignmentTest {
         assertEquals(listOf(
             Component(1, "보일러는 매년 가을에 점검한다", boiler, access),
             Component(2, "월세 이체일은 25일이다", rent, access),
-        ), ComponentRepositoryImpl(db).findCovering(access, user))
+        ), ComponentRepositoryImpl(db).findCovering(access, TEST_HOUSEHOLD))
         assertEquals(listOf(listOf(1), listOf(2)), first)
         assertEquals(setOf(1, 2), GroupRepositoryImpl(db).findSnapshot().groups.flatMap { it.group.componentIds }.toSet())
 
@@ -106,7 +107,7 @@ class EpisodeComponentAssignmentTest {
 
     private fun seedEpisodes(db: SqliteDatabases, key: String, vararg contents: String): List<Int> {
         val record = assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(SourceDescriptor("test", key), listOf(SourceRecordDraft(key, contents.joinToString())), SUBMITTER,
-            access)).newRecords.single()
+            TEST_HOUSEHOLD, access)).newRecords.single()
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
             EpisodeProposal("title", content, listOf(record.id))
         }, listOf(record.id))).map { it.id }

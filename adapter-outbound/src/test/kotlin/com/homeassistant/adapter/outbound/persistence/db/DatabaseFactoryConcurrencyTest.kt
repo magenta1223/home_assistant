@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.db
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.sourceimport.SourceImportJobQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
@@ -24,19 +25,19 @@ class DatabaseFactoryConcurrencyTest {
 
         val saved = concurrently { thread ->
             (0 until SAVES_PER_THREAD).map { save ->
-                records.save(source, listOf(SourceRecordDraft("record-$thread-$save", "content")), SUBMITTER)
+                records.save(source, listOf(SourceRecordDraft("record-$thread-$save", "content")), SUBMITTER, TEST_HOUSEHOLD)
             }
         }.flatten()
 
         assertEquals(THREADS * SAVES_PER_THREAD, saved.sumOf { assertIs<SourceRecordSaveResult.Saved>(it).newRecords.size })
         val all = (0 until THREADS).flatMap { thread -> (0 until SAVES_PER_THREAD).map { SourceRecordDraft("record-$thread-$it", "content") } }
-        assertEquals(THREADS * SAVES_PER_THREAD, assertIs<SourceRecordSaveResult.Saved>(records.save(source, all, SUBMITTER)).alreadyStoredRecords.size)
+        assertEquals(THREADS * SAVES_PER_THREAD, assertIs<SourceRecordSaveResult.Saved>(records.save(source, all, SUBMITTER, TEST_HOUSEHOLD)).alreadyStoredRecords.size)
     }
 
     @Test fun `concurrent claims take every queued job exactly once`() = withDatabase { db ->
         val jobs = SourceImportJobQueueRepository(db)
         val queued = (1..THREADS * SAVES_PER_THREAD).map {
-            jobs.enqueue(SourceImportSubmission(UserId("owner"), source, emptyList(), referenceId = null, AccessControl.HOUSEHOLD), now = 0).id
+            jobs.enqueue(SourceImportSubmission(UserId("owner"), TEST_HOUSEHOLD, source, emptyList(), referenceId = null, AccessControl.HOUSEHOLD), now = 0).id
         }
 
         val claimed = concurrently {

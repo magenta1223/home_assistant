@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
@@ -32,7 +33,7 @@ class ComponentAssignmentOutboxRepositoryTest {
                 "title",
                 "화분 물주기",
                 AccessControl.restricted(listOf(user)),
-                user,
+                TEST_HOUSEHOLD,
                 listOf("화분 물주기")
             ), task.episode)
         assertEquals(1, task.attempt)
@@ -86,7 +87,7 @@ class ComponentAssignmentOutboxRepositoryTest {
 
     private fun seedEpisodes(db: SqliteDatabases, key: String, vararg contents: String): List<Int> {
         val record = assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(SourceDescriptor("test", key), listOf(SourceRecordDraft(key, contents.joinToString())), SUBMITTER,
-            AccessControl.restricted(listOf(user)))).newRecords.single()
+            TEST_HOUSEHOLD, AccessControl.restricted(listOf(user)))).newRecords.single()
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
            EpisodeProposal("title", content, listOf(record.id))
         }, listOf(record.id))).map { it.id }

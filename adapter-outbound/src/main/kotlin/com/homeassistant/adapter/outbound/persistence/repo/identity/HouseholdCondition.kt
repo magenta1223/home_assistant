@@ -13,7 +13,8 @@ internal object HouseholdCondition {
         HouseholdMemberTable.select(HouseholdMemberTable.userId)
             .where { HouseholdMemberTable.householdId inSubQuery householdOf(userId) }
 
-    private fun householdOf(userId: UserId): Query =
+    /** The household [userId] is in now; none when [userId] is in no household. */
+    fun householdOf(userId: UserId): Query =
         HouseholdMemberTable.select(HouseholdMemberTable.householdId)
             .where { HouseholdMemberTable.userId eq userId.value }
 }

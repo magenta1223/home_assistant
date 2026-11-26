@@ -5,6 +5,7 @@ import org.jetbrains.exposed.sql.Table
 internal object SourceImportJobTable : Table("source_import_jobs") {
     val id = integer("id").autoIncrement()
     val requestedByUserId = text("requested_by_user_id")
+    val householdId = text("household_id")
     val sourceType = text("source_type")
     val sourceName = text("source_name")
     val referenceId = integer("reference_id").references(SourceReferenceTable.id).nullable()

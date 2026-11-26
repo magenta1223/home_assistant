@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.db
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.domain.identity.UserId
@@ -23,12 +24,12 @@ class SqliteDatabasesTest {
 
     @Test fun `a read does not wait for a writer that holds the write lock`() = withDatabase { db ->
         val records = SourceRecordRepositoryImpl(db)
-        assertIs<SourceRecordSaveResult.Saved>(records.save(source, listOf(SourceRecordDraft("committed", "content")), SUBMITTER))
+        assertIs<SourceRecordSaveResult.Saved>(records.save(source, listOf(SourceRecordDraft("committed", "content")), SUBMITTER, TEST_HOUSEHOLD))
         val writing = CountDownLatch(1)
         val release = CountDownLatch(1)
         val writer = CompletableFuture.runAsync {
             db.write {
-                records.save(source, listOf(SourceRecordDraft("uncommitted", "content")), SUBMITTER)
+                records.save(source, listOf(SourceRecordDraft("uncommitted", "content")), SUBMITTER, TEST_HOUSEHOLD)
                 writing.countDown()
                 release.await()
             }

@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
@@ -92,7 +93,7 @@ class EpisodeExtractionQueueRepositoryTest {
     }
 
     private fun store(db: SqliteDatabases, source: SourceDescriptor, submittedBy: UserId, vararg drafts: SourceRecordDraft): List<Int> {
-        val saved = SourceRecordRepositoryImpl(db).save(source, drafts.toList(), submittedBy, AccessControl.HOUSEHOLD)
+        val saved = SourceRecordRepositoryImpl(db).save(source, drafts.toList(), submittedBy, TEST_HOUSEHOLD, AccessControl.HOUSEHOLD)
         return (saved as SourceRecordSaveResult.Saved).newRecords.map { it.id }
     }
 

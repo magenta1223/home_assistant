@@ -54,7 +54,7 @@ sequenceDiagram
   실패한 Episode는 재시도 지연(기본 60초) 뒤 다시 claim되며, 최대 시도(기본 5회)를 넘으면 그 Episode만 멈춘다.
   처리 중 중단된 행은 lease(기본 10분)가 지나면 다시 claim된다.
 - Group 배치·병합 단계의 오류는 그 회차를 멈춘다. 앞 단계의 저장 결과는 유지되고 다음 회차가 이어간다.
-- 아는 지식은 `findCovering(episode access, episode 작성자)`가 DB에서 고른 Component의 벡터와 매번 비교해 고른다. 가족 규모를 전제로 하며 ANN 색인은 없다.
+- 아는 지식은 `findCovering(episode access, episode 가족)`가 DB에서 고른 Component의 벡터와 매번 비교해 고른다. 가족 규모를 전제로 하며 ANN 색인은 없다.
 - Component 분할·병합(보류)은 [후속 작업](../../../../../../../../../../../../docs/todolist/p1/component-group-merge-and-knn-links.md)이다.
 
 ## Component 검색

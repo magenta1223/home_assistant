@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
+import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
@@ -8,7 +9,6 @@ import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
-import com.homeassistant.feature.identity.port.outbound.StoredInvitation
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import java.nio.file.Files
 import kotlin.test.Test
@@ -57,13 +57,40 @@ class HouseholdRepositoryTest {
     fun `an invitation is found until it expires and not after it is deleted`() = withStores { stores ->
         val households = stores.households
         households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.MEMBER))
-        val invitation = StoredInvitation("code-hash", HOME, expiresAt = 100)
+        val invitation = invitation("code-hash", HOME, expiresAt = 100)
         households.save(invitation)
 
         assertEquals(invitation, households.findUnexpiredInvitation("code-hash", now = 99))
         assertNull(households.findUnexpiredInvitation("code-hash", now = 100))
         households.deleteInvitationByCodeHash("code-hash")
         assertNull(households.findUnexpiredInvitation("code-hash", now = 0))
+    }
+
+    @Test
+    fun `a household's unexpired invitations are listed newest first with who issued them`() = withStores { stores ->
+        val households = stores.households
+        households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN))
+        households.save(invitation("old", HOME, expiresAt = 100, invitedBy = DONGHOON.userId).copy(createdAt = 1))
+        households.save(invitation("new", HOME, expiresAt = 100, invitedBy = DONGHOON.userId).copy(createdAt = 2))
+        households.save(invitation("expired", HOME, expiresAt = 10, invitedBy = DONGHOON.userId))
+        households.save(invitation("other", OTHER_HOME, expiresAt = 100, invitedBy = GUEST.userId))
+
+        assertEquals(
+            listOf(IssuedInvitation("invitation-new", DONGHOON, 100), IssuedInvitation("invitation-old", DONGHOON, 100)),
+            households.findPendingInvitations(HOME, now = 50),
+        )
+    }
+
+    @Test
+    fun `an invitation is deleted only from its own household`() = withStores { stores ->
+        val households = stores.households
+        households.save(invitation("code-hash", HOME, expiresAt = 100, invitedBy = DONGHOON.userId))
+
+        households.deleteInvitation(OTHER_HOME, "invitation-code-hash")
+        assertEquals(1, households.findPendingInvitations(HOME, now = 0).size)
+
+        households.deleteInvitation(HOME, "invitation-code-hash")
+        assertTrue(households.findPendingInvitations(HOME, now = 0).isEmpty())
     }
 
     private fun withStores(test: (RepositoryStores) -> Unit) {

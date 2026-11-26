@@ -22,8 +22,14 @@ interface HouseholdRepository {
      */
     fun save(membership: HouseholdMembership): HouseholdMembership
 
+    /** The invitations of [householdId] whose expiry is after [now], with who issued each, newest first. */
+    fun findPendingInvitations(householdId: HouseholdId, now: Long): List<IssuedInvitation>
+
     /** Stores [invitation] and returns it. */
     fun save(invitation: StoredInvitation): StoredInvitation
+
+    /** Removes invitation [invitationId] of [householdId]; an unknown one removes nothing. */
+    fun deleteInvitation(householdId: HouseholdId, invitationId: String)
 
     /** Removes the invitation whose code hash is [codeHash]; an unknown hash removes nothing. */
     fun deleteInvitationByCodeHash(codeHash: String)
@@ -37,9 +43,22 @@ data class HouseholdMembership(
     val role: HouseholdRole,
 )
 
-/** An invitation to [householdId], stored by the hash of its code so a leaked database cannot be used to join. */
+/**
+ * Invitation [invitationId] to [householdId] that [invitedBy] issued at [createdAt], stored by the hash of its code so a
+ * leaked database cannot be used to join. [invitationId] names it without being secret.
+ */
 data class StoredInvitation(
+    val invitationId: String,
     val codeHash: String,
     val householdId: HouseholdId,
+    val invitedBy: UserId,
+    val createdAt: Long,
+    val expiresAt: Long,
+)
+
+/** Invitation [invitationId] that [invitedBy] issued, usable until [expiresAt]. */
+data class IssuedInvitation(
+    val invitationId: String,
+    val invitedBy: RegisteredUser,
     val expiresAt: Long,
 )

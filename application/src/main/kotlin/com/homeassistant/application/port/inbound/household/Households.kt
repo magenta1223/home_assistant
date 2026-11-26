@@ -25,6 +25,22 @@ interface Households {
     fun invite(userId: UserId): HouseholdInvitation
 
     /**
+     * The invitations of the household of [userId] that are not used or expired yet, newest first.
+     *
+     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * admin of a household
+     */
+    fun pendingInvitations(userId: UserId): List<PendingInvitation>
+
+    /**
+     * Revokes invitation [invitationId] of the household of [userId]; an unknown invitation is already revoked.
+     *
+     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * admin of a household
+     */
+    fun revokeInvitation(userId: UserId, invitationId: String)
+
+    /**
      * Moves [userId] into the household that [code] invites to and returns its members.
      *
      * @throws InvalidInvitationException when [code] is unknown, used or expired
@@ -33,9 +49,17 @@ interface Households {
     fun join(userId: UserId, code: String): List<RegisteredUser>
 }
 
-/** An invitation whose [code] is valid until [expiresAt] and can be used once. */
+/** Invitation [invitationId], whose [code] is valid until [expiresAt] and can be used once. */
 data class HouseholdInvitation(
+    val invitationId: String,
     val code: String,
+    val expiresAt: Instant,
+)
+
+/** Invitation [invitationId] that [invitedBy] issued and that can still be used until [expiresAt]; its code is secret. */
+data class PendingInvitation(
+    val invitationId: String,
+    val invitedBy: String,
     val expiresAt: Instant,
 )
 

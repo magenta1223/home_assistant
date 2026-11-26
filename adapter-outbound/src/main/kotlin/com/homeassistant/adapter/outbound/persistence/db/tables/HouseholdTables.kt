@@ -22,8 +22,11 @@ internal object HouseholdMemberTable : Table("household_members") {
 }
 
 internal object HouseholdInvitationTable : Table("household_invitations") {
-    val codeHash = text("code_hash")
+    val invitationId = text("invitation_id")
+    val codeHash = text("code_hash").uniqueIndex()
     val householdId = text("household_id").references(HouseholdTable.householdId)
+    val invitedBy = text("invited_by")
+    val createdAt = long("created_at")
     val expiresAt = long("expires_at")
-    override val primaryKey = PrimaryKey(codeHash)
+    override val primaryKey = PrimaryKey(invitationId)
 }

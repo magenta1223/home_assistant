@@ -4,6 +4,7 @@ import com.homeassistant.application.port.inbound.identity.PermissionDeniedExcep
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
+import com.homeassistant.application.port.inbound.household.PendingInvitation
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
@@ -11,8 +12,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
+import io.ktor.server.util.getOrFail
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +24,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Lets the authenticated user create a household or join one with a code and see its members, and lets its admins
- * issue the codes that invite people into it.
+ * issue, list and revoke the codes that invite people into it.
  */
 internal fun Route.householdRoutes(households: Households?) {
     get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) {
@@ -46,8 +49,29 @@ internal fun Route.householdRoutes(households: Households?) {
                 val invitation = withContext(Dispatchers.IO) { available.invite(userId) }
                 call.respond(
                     HttpStatusCode.Created,
-                    HouseholdInvitationResponse(invitation.code, invitation.expiresAt.toString()),
+                    HouseholdInvitationResponse(invitation.invitationId, invitation.code, invitation.expiresAt.toString()),
                 )
+            } catch (_: PermissionDeniedException) {
+                call.respondAdminOnly()
+            }
+        }
+    }
+    get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) {
+        call.answerFor(households) { userId, available ->
+            try {
+                val pending = withContext(Dispatchers.IO) { available.pendingInvitations(userId) }
+                call.respond(HttpStatusCode.OK, PendingInvitationsResponse(pending.map { it.toResponse() }))
+            } catch (_: PermissionDeniedException) {
+                call.respondAdminOnly()
+            }
+        }
+    }
+    delete(AppConfig.ROUTE_HOUSEHOLD_INVITATION) {
+        call.answerFor(households) { userId, available ->
+            val invitationId = call.parameters.getOrFail("invitationId")
+            try {
+                withContext(Dispatchers.IO) { available.revokeInvitation(userId, invitationId) }
+                call.respond(HttpStatusCode.NoContent)
             } catch (_: PermissionDeniedException) {
                 call.respondAdminOnly()
             }
@@ -92,11 +116,19 @@ private suspend fun ApplicationCall.respondAdminOnly() =
 
 private fun List<RegisteredUser>.toResponse() = HouseholdMembersResponse(map { it.displayName })
 
+private fun PendingInvitation.toResponse() = PendingInvitationResponse(invitationId, invitedBy, expiresAt.toString())
+
 @Serializable
 private data class HouseholdMembersResponse(val members: List<String>)
 
 @Serializable
-private data class HouseholdInvitationResponse(val code: String, val expiresAt: String)
+private data class HouseholdInvitationResponse(val invitationId: String, val code: String, val expiresAt: String)
+
+@Serializable
+private data class PendingInvitationsResponse(val invitations: List<PendingInvitationResponse>)
+
+@Serializable
+private data class PendingInvitationResponse(val invitationId: String, val invitedBy: String, val expiresAt: String)
 
 @Serializable
 private data class HouseholdJoinRequest(val code: String)

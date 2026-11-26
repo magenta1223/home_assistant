@@ -1,7 +1,8 @@
 package com.homeassistant.feature.identity.usecase
 
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
 import com.homeassistant.domain.household.HouseholdId
@@ -51,6 +52,32 @@ class HouseholdServiceTest {
         assertFailsWith<AlreadyInHouseholdException> { service.create(SEUNGMIN.userId) }
         service.create(GUEST.userId)
         assertEquals(listOf(GUEST), service.create(GUEST.userId))
+    }
+
+    fun `an admin lists the unused invitations newest first and revokes one`() {
+        service.create(DONGHOON.userId)
+        val first = service.invite(DONGHOON.userId)
+        now += 1
+        val second = service.invite(DONGHOON.userId)
+
+        assertEquals(listOf(second.invitationId, first.invitationId), service.pendingInvitations(DONGHOON.userId).map { it.invitationId })
+        assertEquals("김동훈", service.pendingInvitations(DONGHOON.userId).first().invitedBy)
+
+        service.revokeInvitation(DONGHOON.userId, first.invitationId)
+
+        assertEquals(listOf(second.invitationId), service.pendingInvitations(DONGHOON.userId).map { it.invitationId })
+        assertFailsWith<InvalidInvitationException> { service.join(SEUNGMIN.userId, first.code) }
+    }
+
+    @Test
+    fun `only an admin sees or revokes the invitations`() {
+        service.create(DONGHOON.userId)
+        val invitation = service.invite(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        assertFailsWith<PermissionDeniedException> { service.pendingInvitations(SEUNGMIN.userId) }
+        assertFailsWith<PermissionDeniedException> { service.revokeInvitation(SEUNGMIN.userId, invitation.invitationId) }
+        assertEquals(listOf(invitation.invitationId), service.pendingInvitations(DONGHOON.userId).map { it.invitationId })
     }
 
     @Test
@@ -120,9 +147,19 @@ class HouseholdServiceTest {
             return membership
         }
 
+        override fun findPendingInvitations(householdId: HouseholdId, now: Long): List<IssuedInvitation> =
+            invitations.values
+                .filter { it.householdId == householdId && it.expiresAt > now }
+                .sortedByDescending { it.createdAt }
+                .map { IssuedInvitation(it.invitationId, USERS.getValue(it.invitedBy), it.expiresAt) }
+
         override fun save(invitation: StoredInvitation): StoredInvitation {
             invitations[invitation.codeHash] = invitation
             return invitation
+        }
+
+        override fun deleteInvitation(householdId: HouseholdId, invitationId: String) {
+            invitations.values.removeIf { it.householdId == householdId && it.invitationId == invitationId }
         }
 
         override fun deleteInvitationByCodeHash(codeHash: String) {

@@ -1,6 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.household.PendingInvitation
+import io.ktor.client.request.delete
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
@@ -82,9 +84,38 @@ class HouseholdRoutesTest {
         val response = client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.Created, response.status)
-        assertJson("""{"code":"ABCD2345","expiresAt":"2026-11-23T00:00:00Z"}""", response)
+        assertJson("""{"invitationId":"invitation-1","code":"ABCD2345","expiresAt":"2026-11-23T00:00:00Z"}""", response)
         assertEquals(listOf("invite operator"), households.calls)
     }
+
+    @Test
+    fun `an admin lists the unused invitations and revokes one`() = testApplication {
+        val households = ScriptedHouseholds()
+        configure(households)
+
+        val listed = client.get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }
+        val revoked = client.delete(invitationRoute("invitation-1")) { bearerAuth(API_TOKEN) }
+
+        assertEquals(HttpStatusCode.OK, listed.status)
+        assertJson(
+            """{"invitations":[{"invitationId":"invitation-1","invitedBy":"김동훈","expiresAt":"2026-11-23T00:00:00Z"}]}""",
+            listed,
+        )
+        assertEquals(HttpStatusCode.NoContent, revoked.status)
+        assertEquals(listOf("pendingInvitations operator", "revokeInvitation operator invitation-1"), households.calls)
+    }
+
+    @Test
+    fun `someone who is not an admin is refused managing invitations`() = testApplication {
+        configure(ScriptedHouseholds(admin = false))
+
+        assertEquals(HttpStatusCode.Forbidden, client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.delete(invitationRoute("invitation-1")) { bearerAuth(API_TOKEN) }.status)
+    }
+
+    private fun invitationRoute(invitationId: String) =
+        AppConfig.ROUTE_HOUSEHOLD_INVITATION.replace("{invitationId}", invitationId)
 
     @Test
     fun `joining answers the members, or why the code was refused`() = testApplication {
@@ -153,9 +184,24 @@ class HouseholdRoutesTest {
         }
 
         override fun invite(userId: UserId): HouseholdInvitation {
-            if (!admin) throw PermissionDeniedException()
+            requireAdmin()
             calls += "invite ${userId.value}"
-            return HouseholdInvitation("ABCD2345", Instant.parse("2026-11-23T00:00:00Z"))
+            return HouseholdInvitation("invitation-1", "ABCD2345", EXPIRES_AT)
+        }
+
+        override fun pendingInvitations(userId: UserId): List<PendingInvitation> {
+            requireAdmin()
+            calls += "pendingInvitations ${userId.value}"
+            return listOf(PendingInvitation("invitation-1", "김동훈", EXPIRES_AT))
+        }
+
+        override fun revokeInvitation(userId: UserId, invitationId: String) {
+            requireAdmin()
+            calls += "revokeInvitation ${userId.value} $invitationId"
+        }
+
+        private fun requireAdmin() {
+            if (!admin) throw PermissionDeniedException()
         }
 
         override fun join(userId: UserId, code: String): List<RegisteredUser> = when (code) {
@@ -166,6 +212,7 @@ class HouseholdRoutesTest {
     }
 
     private companion object {
+        val EXPIRES_AT: Instant = Instant.parse("2026-11-23T00:00:00Z")
         const val API_TOKEN = "test-token"
         const val INVALID = "INVALID0"
         const val TAKEN = "TAKEN000"

@@ -132,11 +132,14 @@
       <p id="no-payment-methods" class="empty" hidden>아직 주입된 거래가 없습니다.</p>
       <button id="save-payment-methods" type="button" hidden>저장</button>
     </div>
-    <div class="section">
-      <h2>가족 초대</h2>
+    <div id="invitation-admin" class="section" hidden>
+      <h2>가족 초대 (관리자)</h2>
       <button id="invite" type="button">초대 코드 만들기</button>
       <div id="code" class="code" hidden></div>
       <div id="code-hint" class="hint" hidden></div>
+      <h3>아직 쓰지 않은 초대</h3>
+      <ul id="invitations"></ul>
+      <p id="no-invitations" class="empty" hidden>쓰지 않은 초대가 없습니다.</p>
     </div>
     <div class="section">
       <h2>초대 코드로 합류</h2>
@@ -159,6 +162,9 @@
   const noMembers = document.getElementById('no-members');
   const createHousehold = document.getElementById('create-household');
   const invite = document.getElementById('invite');
+  const invitationAdmin = document.getElementById('invitation-admin');
+  const invitationList = document.getElementById('invitations');
+  const noInvitations = document.getElementById('no-invitations');
   const code = document.getElementById('code');
   const codeHint = document.getElementById('code-hint');
   const joinCode = document.getElementById('join-code');
@@ -198,6 +204,7 @@
       codeHint.hidden = false;
       setStatus('', '');
       loadMembers();
+      loadInvitations();
     } catch (error) {
       showError(error, {});
     } finally {
@@ -250,6 +257,7 @@
 
   function loadAll() {
     loadMembers();
+    loadInvitations();
     loadPaymentMethods();
   }
 
@@ -311,10 +319,43 @@
     createHousehold.hidden = members.length > 0;
   }
 
+  // Shows the household's unused invitations to an admin; the section stays hidden from everyone else.
+  async function loadInvitations() {
+    try {
+      showInvitations((await request('/api/household/invitations')).invitations);
+      invitationAdmin.hidden = false;
+    } catch (_) {
+      invitationAdmin.hidden = true;
+    }
+  }
+
+  function showInvitations(invitations) {
+    invitationList.replaceChildren.apply(invitationList, invitations.map(function (invitation) {
+      const item = document.createElement('li');
+      item.textContent = invitation.invitedBy + ' · ' + new Date(invitation.expiresAt).toLocaleString('ko-KR') + '까지 ';
+      const revoke = document.createElement('button');
+      revoke.type = 'button';
+      revoke.textContent = '취소';
+      revoke.addEventListener('click', async function () {
+        revoke.disabled = true;
+        try {
+          await request('/api/household/invitations/' + encodeURIComponent(invitation.invitationId), { method: 'DELETE' });
+          loadInvitations();
+        } catch (error) {
+          showError(error, {});
+          revoke.disabled = false;
+        }
+      });
+      item.appendChild(revoke);
+      return item;
+    }));
+    noInvitations.hidden = invitations.length > 0;
+  }
+
   async function request(url, options) {
     const response = await fetch(url, options);
     if (!response.ok) throw new HouseholdError(response.status);
-    return response.json();
+    return response.status === 204 ? null : response.json();
   }
 
   function HouseholdError(status) {

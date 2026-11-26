@@ -9,6 +9,7 @@ import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
 import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.application.port.inbound.household.PendingInvitation
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -42,9 +43,29 @@ class HouseholdService(
     override fun invite(userId: UserId): HouseholdInvitation {
         val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
         val code = newCode()
-        val expiresAt = clock() + INVITATION_LIFETIME.toMillis()
-        households.save(StoredInvitation(secretHash(code), household, expiresAt))
-        return HouseholdInvitation(code, Instant.ofEpochMilli(expiresAt))
+        val now = clock()
+        val invitation = StoredInvitation(
+            invitationId = "invitation-${UUID.randomUUID()}",
+            codeHash = secretHash(code),
+            householdId = household,
+            invitedBy = userId,
+            createdAt = now,
+            expiresAt = now + INVITATION_LIFETIME.toMillis(),
+        )
+        households.save(invitation)
+        return HouseholdInvitation(invitation.invitationId, code, Instant.ofEpochMilli(invitation.expiresAt))
+    }
+
+    override fun pendingInvitations(userId: UserId): List<PendingInvitation> {
+        val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
+        return households.findPendingInvitations(household, clock()).map {
+            PendingInvitation(it.invitationId, it.invitedBy.displayName, Instant.ofEpochMilli(it.expiresAt))
+        }
+    }
+
+    override fun revokeInvitation(userId: UserId, invitationId: String) {
+        val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
+        households.deleteInvitation(household, invitationId)
     }
 
     override fun join(userId: UserId, code: String): List<RegisteredUser> {

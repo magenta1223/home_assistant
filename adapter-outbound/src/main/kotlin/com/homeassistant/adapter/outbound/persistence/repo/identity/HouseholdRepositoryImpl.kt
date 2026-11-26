@@ -12,7 +12,10 @@ import com.homeassistant.domain.identity.UserId
 import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
+import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation
+import org.jetbrains.exposed.sql.JoinType
+import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
@@ -56,8 +59,25 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
             .singleOrNull()
             ?.let {
                 StoredInvitation(
+                    invitationId = it[HouseholdInvitationTable.invitationId],
                     codeHash = it[HouseholdInvitationTable.codeHash],
                     householdId = HouseholdId(it[HouseholdInvitationTable.householdId]),
+                    invitedBy = UserId(it[HouseholdInvitationTable.invitedBy]),
+                    createdAt = it[HouseholdInvitationTable.createdAt],
+                    expiresAt = it[HouseholdInvitationTable.expiresAt],
+                )
+            }
+    }
+
+    override fun findPendingInvitations(householdId: HouseholdId, now: Long): List<IssuedInvitation> = db.read {
+        HouseholdInvitationTable.join(UserTable, JoinType.INNER, HouseholdInvitationTable.invitedBy, UserTable.userId)
+            .select(HouseholdInvitationTable.invitationId, HouseholdInvitationTable.expiresAt, UserTable.userId, UserTable.displayName)
+            .where { (HouseholdInvitationTable.householdId eq householdId.value) and (HouseholdInvitationTable.expiresAt greater now) }
+            .orderBy(HouseholdInvitationTable.createdAt, SortOrder.DESC)
+            .map {
+                IssuedInvitation(
+                    invitationId = it[HouseholdInvitationTable.invitationId],
+                    invitedBy = RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])),
                     expiresAt = it[HouseholdInvitationTable.expiresAt],
                 )
             }
@@ -79,11 +99,23 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
 
     override fun save(invitation: StoredInvitation): StoredInvitation = db.write {
         HouseholdInvitationTable.insert {
+            it[invitationId] = invitation.invitationId
             it[codeHash] = invitation.codeHash
             it[householdId] = invitation.householdId.value
+            it[invitedBy] = invitation.invitedBy.value
+            it[createdAt] = invitation.createdAt
             it[expiresAt] = invitation.expiresAt
         }
         invitation
+    }
+
+    override fun deleteInvitation(householdId: HouseholdId, invitationId: String) {
+        db.write {
+            HouseholdInvitationTable.deleteWhere {
+                (HouseholdInvitationTable.householdId eq householdId.value) and
+                    (HouseholdInvitationTable.invitationId eq invitationId)
+            }
+        }
     }
 
     override fun deleteInvitationByCodeHash(codeHash: String) {

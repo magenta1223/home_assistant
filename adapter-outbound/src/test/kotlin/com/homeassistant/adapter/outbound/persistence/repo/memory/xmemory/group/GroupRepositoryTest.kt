@@ -1,5 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group
 
+import com.homeassistant.domain.household.HouseholdId
+import kotlin.test.assertFailsWith
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
@@ -66,7 +68,7 @@ class GroupRepositoryTest {
         assertEquals(2, remaining.size)
         assertTrue(remaining.all { it is ComponentOrganizationOutcome.Organized })
         assertTrue(organizePending(restarted, 2, limit = 10).isEmpty())
-        val snapshot = GroupRepositoryImpl(restarted).findSnapshot()
+        val snapshot = GroupRepositoryImpl(restarted).findSnapshot(TEST_HOUSEHOLD)
         assertEquals(ids, snapshot.groups.flatMap { it.group.componentIds }.toSet())
         assertEquals(ids.size, snapshot.groups.sumOf { it.group.componentIds.size })
         assertTrue(snapshot.groups.all { it.group.componentIds.size <= 2 })
@@ -93,7 +95,7 @@ class GroupRepositoryTest {
         val second = repository.save(change(incoming = setOf(2), parts = listOf(setOf(2)), embeddings = embeddings)).single().id
         val merge = change(mapOf(first to 1, second to 1), emptySet(), listOf(setOf(1, 2)), embeddings, first)
         assertEquals(listOf(first), repository.save(merge).map { it.id })
-        val group = repository.findSnapshot().groups.single()
+        val group = repository.findSnapshot(TEST_HOUSEHOLD).groups.single()
         assertEquals(Group(first, setOf(1, 2)), group.group)
         assertEquals(2L, group.revision)
         assertFailsWith<GroupChangeConflict> { repository.save(merge) }
@@ -108,7 +110,26 @@ class GroupRepositoryTest {
         val outcomes = MergeSmallGroups(repository, GroupMergePolicy(GroupPolicySettings())).execute()
 
         assertEquals(listOf(GroupMergeOutcome.Merged(pair, single)), outcomes)
-        assertEquals(listOf(Group(pair, setOf(1, 2, 3))), repository.findSnapshot().groups.map { it.group })
+        assertEquals(listOf(Group(pair, setOf(1, 2, 3))), repository.findSnapshot(TEST_HOUSEHOLD).groups.map { it.group })
+    }
+
+    @Test fun `groups stay within a household and merging never crosses households`() = withDatabase { db, _ ->
+        val ours = seed(db, 2)
+        val theirs = seed(db, 2, key = "neighbor", household = NEIGHBORS)
+        val repository = GroupRepositoryImpl(db)
+        val ourGroup = repository.save(change(incoming = setOf(1, 2), parts = listOf(setOf(1, 2)), embeddings = ours)).single().id
+        val theirGroup = repository.save(change(incoming = setOf(3), parts = listOf(setOf(3)), embeddings = theirs, household = NEIGHBORS)).single().id
+
+        assertFailsWith<IllegalArgumentException> {
+            repository.save(change(incoming = setOf(4), parts = listOf(setOf(4)), embeddings = theirs))
+        }
+        assertFailsWith<GroupChangeConflict> {
+            repository.save(change(expected = mapOf(theirGroup to 1L), incoming = setOf(4), parts = listOf(setOf(3, 4)), embeddings = theirs, retain = theirGroup))
+        }
+        assertEquals(listOf(TEST_HOUSEHOLD, NEIGHBORS).sortedBy { it.value }, repository.findGroupedHouseholds())
+        assertEquals(listOf(Group(ourGroup, setOf(1, 2))), repository.findSnapshot(TEST_HOUSEHOLD).groups.map { it.group })
+        assertEquals(emptyList(), MergeSmallGroups(repository, GroupMergePolicy(GroupPolicySettings())).execute())
+        assertEquals(listOf(Group(theirGroup, setOf(3))), repository.findSnapshot(NEIGHBORS).groups.map { it.group })
     }
 
     @Test fun `missing stolen omitted components and incorrect centroid roll back groups`() = withDatabase { db, _ ->
@@ -126,18 +147,18 @@ class GroupRepositoryTest {
                 mapOf(999 to Embedding(ComponentEmbeddingKey(999, "1", space), vector))),
         )
         invalid.forEach { assertFailsWith<IllegalArgumentException> { repository.save(it) } }
-        assertEquals(setOf(1), repository.findSnapshot().groups.single().group.componentIds)
+        assertEquals(setOf(1), repository.findSnapshot(TEST_HOUSEHOLD).groups.single().group.componentIds)
     }
 
     @Test fun `failure during membership replacement rolls back revision and centroid`() = withDatabase { db, _ ->
         val embeddings = seed(db, 2)
         val repository = GroupRepositoryImpl(db)
         val id = repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings)).single().id
-        val before = repository.findSnapshot()
+        val before = repository.findSnapshot(TEST_HOUSEHOLD)
         db.write { exec("CREATE TRIGGER fail_group BEFORE INSERT ON component_group_memberships BEGIN SELECT RAISE(ABORT, 'forced'); END") }
         val attach = change(mapOf(id to 1), setOf(2), listOf(setOf(1, 2)), embeddings, id)
         assertFails { repository.save(attach) }
-        assertEquals(before, repository.findSnapshot())
+        assertEquals(before, repository.findSnapshot(TEST_HOUSEHOLD))
         db.write { exec("DROP TRIGGER fail_group") }
         repository.save(attach)
     }
@@ -149,7 +170,7 @@ class GroupRepositoryTest {
         val repository = GroupRepositoryImpl(db)
         repository.save(change(incoming = setOf(1, 2), parts = listOf(setOf(1, 2)), embeddings = embeddings))
         repository.save(change(incoming = setOf(3), parts = listOf(setOf(3)), embeddings = embeddings))
-        val stored = repository.findSnapshot().groups
+        val stored = repository.findSnapshot(TEST_HOUSEHOLD).groups
         val components = ComponentRepositoryImpl(db)
 
         listOf("a", "b", "c").map(::UserId).forEach { user ->
@@ -176,7 +197,7 @@ class GroupRepositoryTest {
             val results = futures.map { it.get(20, TimeUnit.SECONDS) }
             assertEquals(1, results.count { it.isSuccess })
             assertEquals(1, results.count { it.exceptionOrNull() is GroupChangeConflict })
-            assertEquals(1, repository.findSnapshot().groups.size)
+            assertEquals(1, repository.findSnapshot(TEST_HOUSEHOLD).groups.size)
         } finally { pool.shutdownNow() }
     }
 
@@ -196,7 +217,7 @@ class GroupRepositoryTest {
         assertFailsWith<GroupRebuildRequired> {
             repository.save(change(incoming = setOf(2), parts = listOf(setOf(2)), embeddings = mapOf(2 to replacement)))
         }
-        assertEquals(1, repository.findSnapshot().groups.size)
+        assertEquals(1, repository.findSnapshot(TEST_HOUSEHOLD).groups.size)
     }
 
     private fun seed(
@@ -204,10 +225,11 @@ class GroupRepositoryTest {
         count: Int,
         access: AccessControl = AccessControl.restricted(listOf(UserId("owner"))),
         key: String = "seed",
+        household: HouseholdId = TEST_HOUSEHOLD,
     ): Map<Int, Embedding<ComponentEmbeddingKey>> {
         val user = UserId("owner")
         val record = assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(SourceDescriptor("test", key), listOf(SourceRecordDraft(key, key)), SUBMITTER,
-            TEST_HOUSEHOLD, access)).newRecords.single()
+            household, access)).newRecords.single()
         val episodes = EpisodeRepositoryImpl(db).save(EpisodeBatch(user, (1..count).map { EpisodeProposal("title", "fact $it", listOf(record.id)) },
             listOf(record.id)))
         val components = ComponentRepositoryImpl(db)
@@ -225,7 +247,8 @@ class GroupRepositoryTest {
         parts: List<Set<Int>>,
         embeddings: Map<Int, Embedding<ComponentEmbeddingKey>>,
         retain: Int? = null,
-    ): GroupChange = GroupChange(expected, incoming, parts.mapIndexed { index, ids ->
+        household: HouseholdId = TEST_HOUSEHOLD,
+    ): GroupChange = GroupChange(household, expected, incoming, parts.mapIndexed { index, ids ->
         ResultingGroup(
             if (index == 0 && retain != null) GroupTarget.Existing(retain) else GroupTarget.Created,
             ids, EmbeddingGeometry.centroid(ids.sorted().map { embeddings.getValue(it).vector })
@@ -258,3 +281,5 @@ class GroupRepositoryTest {
 }
 
 private val SUBMITTER = UserId("submitter")
+
+private val NEIGHBORS = HouseholdId("household-2")

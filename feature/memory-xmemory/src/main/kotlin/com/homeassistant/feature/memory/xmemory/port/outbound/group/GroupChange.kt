@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.group
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
 import com.homeassistant.application.port.outbound.embedding.Embedding
 import com.homeassistant.domain.memory.xmemory.group.ComponentPartition
@@ -12,8 +13,12 @@ sealed interface GroupTarget {
 
 data class ResultingGroup(val target: GroupTarget, val componentIds: Set<Int>, val centroid: EmbeddingVector)
 
-/** Supports create, attach, split and merge without exposing individual membership edits. */
+/**
+ * Supports create, attach, split and merge without exposing individual membership edits, all within one [household]:
+ * a Group holds only Components of the household it belongs to.
+ */
 data class GroupChange(
+    val household: HouseholdId,
     val expectedGroups: Map<Int, Long>,
     val incomingComponentIds: Set<Int>,
     val resultingGroups: List<ResultingGroup>,

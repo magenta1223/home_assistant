@@ -14,6 +14,7 @@ internal object ComponentEmbeddingTable : Table("component_embeddings") {
 
 internal object GroupTable : Table("component_groups") {
     val id = integer("id").autoIncrement()
+    val householdId = text("household_id").index()
     val revision = long("revision")
     val centroid = text("centroid")
     override val primaryKey = PrimaryKey(id)

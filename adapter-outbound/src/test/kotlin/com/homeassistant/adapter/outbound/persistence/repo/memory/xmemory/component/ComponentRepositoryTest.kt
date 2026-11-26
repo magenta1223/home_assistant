@@ -37,7 +37,7 @@ class ComponentRepositoryTest {
         val episode = createEpisode(db, "a", ab)
         val saved = ComponentRepositoryImpl(db).save(EpisodeComponents(episode, listOf("first fact", "second fact")))
 
-        val expected = listOf(Component(saved[0].id, "first fact", episode, ab), Component(saved[1].id, "second fact", episode, ab))
+        val expected = listOf(Component(saved[0].id, "first fact", episode, ab, HouseholdId("household-1")), Component(saved[1].id, "second fact", episode, ab, HouseholdId("household-1")))
         assertEquals(expected, saved)
         assertEquals(expected, ComponentRepositoryImpl(DatabaseFactory.init(path)).findVisibleTo(UserId("a")))
     }

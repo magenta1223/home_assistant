@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
@@ -49,7 +50,9 @@ class MergeSmallGroupsTest {
 
         override fun findVisibleTo(userId: UserId) = error("merging never searches Groups")
 
-        override fun findSnapshot(): GroupSnapshot {
+        override fun findGroupedHouseholds() = listOf(HouseholdId("household-1"))
+
+        override fun findSnapshot(household: HouseholdId): GroupSnapshot {
             reads++
             val embeddings = groups.values.flatten().associateWith {
                 Embedding(

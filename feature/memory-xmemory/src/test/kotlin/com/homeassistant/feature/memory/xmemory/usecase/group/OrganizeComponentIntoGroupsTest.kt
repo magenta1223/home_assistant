@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
@@ -115,7 +116,8 @@ class OrganizeComponentIntoGroupsTest {
         }
         private val groups = object : GroupRepository {
             override fun findVisibleTo(userId: UserId) = error("organization never searches Groups")
-            override fun findSnapshot(): GroupSnapshot { reads++; return snapshot }
+            override fun findSnapshot(household: HouseholdId): GroupSnapshot { reads++; return snapshot }
+            override fun findGroupedHouseholds() = error("placement never merges")
             override fun save(change: GroupChange): List<Group> { writes.add(change); return write(change) }
         }
         private val service = OrganizeComponentIntoGroups(
@@ -126,7 +128,7 @@ class OrganizeComponentIntoGroupsTest {
             )
         )
 
-        fun organize(id: Int) = service.organize(Component(id, "$id", id, AccessControl.HOUSEHOLD))
+        fun organize(id: Int) = service.organize(Component(id, "$id", id, AccessControl.HOUSEHOLD, HouseholdId("household-1")))
     }
 
     private fun saved(change: GroupChange) = change.resultingGroups.mapIndexed { index, result -> Group(10 + index, result.componentIds) }

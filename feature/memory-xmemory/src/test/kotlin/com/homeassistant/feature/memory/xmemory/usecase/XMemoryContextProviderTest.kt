@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.domain.memory.xmemory.component.Component
@@ -53,7 +54,7 @@ class XMemoryContextProviderTest {
         return XMemoryContextProvider(componentSearcher, episodeSearcher)
     }
 
-    private fun component(id: Int, statement: String) = Component(id, statement, id, AccessControl.HOUSEHOLD)
+    private fun component(id: Int, statement: String) = Component(id, statement, id, AccessControl.HOUSEHOLD, HouseholdId("household-1"))
 
     private fun episode(id: Int, content: String, createdAt: Long) =
         Episode(id, "creator", "title $id", content, AccessControl.HOUSEHOLD, listOf(1), createdAt)

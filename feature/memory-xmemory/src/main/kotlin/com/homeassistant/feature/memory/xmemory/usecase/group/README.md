@@ -25,7 +25,7 @@ sequenceDiagram
     Update->>Components: findUngrouped(limit)
     loop Component ID 순서, 최대 limit개
         Update->>One: organize(component)
-        One->>Snapshots: findSnapshot()
+        One->>Snapshots: findSnapshot(component.household)
         One->>One: 이미 배치됨 / 모델·규약 확인
         One->>Embedding: prepare(component)
         Embedding->>Cache: find(key)
@@ -38,7 +38,7 @@ sequenceDiagram
         One->>Writer: save(change)
         alt revision 또는 소속 충돌
             Writer-->>One: GroupChangeConflict
-            One->>Snapshots: 최신 snapshot 재조회 (최대 3회 시도)
+            One->>Snapshots: 같은 가족의 최신 snapshot 재조회 (최대 3회 시도)
         else 확정 또는 같은 요청 재전송
             Writer-->>One: 결과 Group (같은 요청 재전송이면 그때 저장한 Group)
         end
@@ -49,6 +49,7 @@ sequenceDiagram
 
 ## 정책
 
+- Group은 가족 하나에 속한다. 배치·분할은 Component와 같은 가족의 Group만, 병합은 가족마다 그 가족의 Group만 본다.
 - Component 벡터는 Component 문장을 document로 임베딩한 것이며 Episode 벡터, 질문 벡터와 같은 공간이다.
   벡터 버전은 문장의 fingerprint다. 문장은 바뀌지 않으므로 버전도 바뀌지 않는다.
 - cosine이 attach threshold를 **초과**하면 가장 가까운 Group에 배치한다. 동점은 작은 Group ID다.

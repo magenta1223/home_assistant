@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.EpisodeEmbeddingRepositoryImpl
@@ -53,11 +54,11 @@ class EpisodeComponentAssignmentTest {
         val first = assignmentRound(db, vectors, extractor)
 
         assertEquals(listOf(
-            Component(1, "보일러는 매년 가을에 점검한다", boiler, access),
-            Component(2, "월세 이체일은 25일이다", rent, access),
+            Component(1, "보일러는 매년 가을에 점검한다", boiler, access, HouseholdId("household-1")),
+            Component(2, "월세 이체일은 25일이다", rent, access, HouseholdId("household-1")),
         ), ComponentRepositoryImpl(db).findCovering(access, TEST_HOUSEHOLD))
         assertEquals(listOf(listOf(1), listOf(2)), first)
-        assertEquals(setOf(1, 2), GroupRepositoryImpl(db).findSnapshot().groups.flatMap { it.group.componentIds }.toSet())
+        assertEquals(setOf(1, 2), GroupRepositoryImpl(db).findSnapshot(TEST_HOUSEHOLD).groups.flatMap { it.group.componentIds }.toSet())
 
         seedEpisodes(db, "second", "보일러 수리비 12만 원")
         vectors["보일러 수리비 12만 원"] = nearEast

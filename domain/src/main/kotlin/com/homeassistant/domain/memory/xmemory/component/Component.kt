@@ -1,17 +1,20 @@
 package com.homeassistant.domain.memory.xmemory.component
 
+import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.UserId
 
 /**
  * xMemory component: one long-term piece of knowledge extracted from a single episode. It never changes; a later
- * episode that changes the knowledge adds another Component. Its access is its source episode's current access.
+ * episode that changes the knowledge adds another Component. Its access is its source episode's current access, and it
+ * belongs to its source episode's [household].
  */
 data class Component(
     val id: Int,
     val statement: String,
     val sourceEpisodeId: Int,
     val access: AccessControl,
+    val household: HouseholdId,
 ) {
     init {
         require(id > 0) { "component id must be positive" }

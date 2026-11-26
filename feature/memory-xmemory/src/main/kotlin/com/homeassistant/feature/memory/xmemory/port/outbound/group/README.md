@@ -4,7 +4,7 @@
 
 | Port | 계약 |
 |---|---|
-| `GroupRepository` | `findSnapshot`: 같은 DB snapshot의 Group 소속·revision·centroid·사용된 Component 벡터 조회 (조직·검색용, ACL 필터 없음). `findVisibleTo`: 사용자가 읽을 수 있는 소속만 남긴 Group과 저장된 중심 (검색용, 읽을 수 있는 소속이 없는 Group은 제외). `save`: 기존 Group 집합을 결과 Group 집합으로 원자 교체 |
+| `GroupRepository` | `findSnapshot(household)`: 한 가족의 Group 소속·revision·centroid·사용된 Component 벡터를 같은 DB snapshot으로 조회 (조직용, ACL 필터 없음, 가족으로 SQL 필터). `findGroupedHouseholds`: Group이 있는 가족 목록 (가족별 병합용). `findVisibleTo`: 사용자가 읽을 수 있는 소속만 남긴 Group과 저장된 중심 (검색용, 읽을 수 있는 소속이 없는 Group은 제외). `save`: 기존 Group 집합을 결과 Group 집합으로 원자 교체 |
 
 `findSnapshot`은 조건 없는 유일한 조회다. 배치는 모든 Group 중 가장 가까운 centroid를 고르고, 분할·병합은 partition 전체 점수를
 비교하므로 모든 Group이 판단의 입력이다.

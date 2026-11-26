@@ -31,19 +31,19 @@ class OrganizeComponentIntoGroups(
      * @throws GroupRebuildRequired when stored Group vectors are outdated or come from another embedding space or dimension.
      */
     fun organize(component: Component): ComponentOrganizationOutcome {
-        val initial = groups.findSnapshot()
+        val initial = groups.findSnapshot(component.household)
         validateSpace(initial)
         if (initial.embeddings.containsKey(component.id)) return ComponentOrganizationOutcome.AlreadyOrganized
         val embedding = embeddings.prepare(component)
         repeat(maxAttempts) { attempt ->
-            val snapshot = if (attempt == 0) initial else groups.findSnapshot()
+            val snapshot = if (attempt == 0) initial else groups.findSnapshot(component.household)
             validateSpace(snapshot)
             if (snapshot.embeddings.containsKey(component.id)) return ComponentOrganizationOutcome.AlreadyOrganized
             validateDimension(snapshot, embedding)
             val allEmbeddings = snapshot.embeddings + (component.id to embedding)
             val decision = planner.plan(component.id, snapshot.groups.map { it.group },
                 snapshot.groups.associate { it.group.id to it.centroid }, allEmbeddings.mapValues { it.value.vector })
-            val change = changeFor(snapshot, embedding, decision)
+            val change = changeFor(component, snapshot, embedding, decision)
             runCatching { groups.save(change) }.fold(
                 onSuccess = { saved -> return ComponentOrganizationOutcome.Organized(saved.map { it.id }, decision.split) },
                 onFailure = { error -> if (error !is GroupChangeConflict) throw error },
@@ -64,7 +64,12 @@ class OrganizeComponentIntoGroups(
         }
     }
 
-    private fun changeFor(snapshot: GroupSnapshot, incoming: Embedding<ComponentEmbeddingKey>, decision: GroupOrganizationPlan): GroupChange {
+    private fun changeFor(
+        component: Component,
+        snapshot: GroupSnapshot,
+        incoming: Embedding<ComponentEmbeddingKey>,
+        decision: GroupOrganizationPlan,
+    ): GroupChange {
         val selected = snapshot.groups.filter { it.group.id in decision.consumedGroupIds }
         val componentIds = decision.partition.parts.flatten().toSet()
         val allEmbeddings = snapshot.embeddings + (incoming.key.componentId to incoming)
@@ -74,6 +79,7 @@ class OrganizeComponentIntoGroups(
             ResultingGroup(target, ids, EmbeddingGeometry.centroid(ids.sorted().map { allEmbeddings.getValue(it).vector }))
         }
         return GroupChange(
+            component.household,
             selected.associate { it.group.id to it.revision },
             setOf(incoming.key.componentId), results, allEmbeddings.filterKeys { it in componentIds },
         )

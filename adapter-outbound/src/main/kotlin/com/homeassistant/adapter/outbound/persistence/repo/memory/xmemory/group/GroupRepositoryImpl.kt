@@ -1,5 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group
 
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.embedding.EmbeddingVectorCodec
@@ -23,14 +25,21 @@ import org.sqlite.SQLiteErrorCode
 import org.sqlite.SQLiteException
 
 internal class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepository {
-    override fun findSnapshot(): GroupSnapshot = db.read {
-        val memberships = GroupMembershipTable.selectAll().toList()
+    override fun findSnapshot(household: HouseholdId): GroupSnapshot = db.read {
+        val memberships = GroupMembershipTable.selectAll().where {
+            GroupMembershipTable.groupId inSubQuery GroupTable.select(GroupTable.id).where { GroupTable.householdId eq household.value }
+        }.toList()
         val keys = memberships.map { it[GroupMembershipTable.embeddingKey] }
         val embeddings = ComponentEmbeddingTable.selectAll().where { ComponentEmbeddingTable.key inList keys }
             .map { ComponentEmbeddingRepositoryImpl.decode(it) }.associateBy { it.key.componentId }
         val groups = storedGroups(memberships)
         check(memberships.size == embeddings.size) { "group embedding missing" }
         GroupSnapshot(groups, embeddings)
+    }
+
+    override fun findGroupedHouseholds(): List<HouseholdId> = db.read {
+        GroupTable.select(GroupTable.householdId).withDistinct().orderBy(GroupTable.householdId)
+            .map { HouseholdId(it[GroupTable.householdId]) }
     }
 
     override fun findVisibleTo(userId: UserId): List<StoredGroup> = db.read {
@@ -66,8 +75,9 @@ internal class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepos
     }
 
     private fun verifyRevisionAndPartition(change: GroupChange) {
-        val revisions = GroupTable.selectAll().where { GroupTable.id inList change.expectedGroups.keys }
-            .associate { it[GroupTable.id] to it[GroupTable.revision] }
+        val revisions = GroupTable.selectAll().where {
+            (GroupTable.id inList change.expectedGroups.keys) and (GroupTable.householdId eq change.household.value)
+        }.associate { it[GroupTable.id] to it[GroupTable.revision] }
         if (revisions != change.expectedGroups) throw concurrentChange()
         val consumed = GroupMembershipTable.selectAll().where { GroupMembershipTable.groupId inList revisions.keys }
             .map { it[GroupMembershipTable.componentId] }.toSet()
@@ -78,6 +88,12 @@ internal class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepos
         val components = ComponentTable.select(ComponentTable.id).where { ComponentTable.id inList change.embeddings.keys }
             .map { it[ComponentTable.id] }.toSet()
         require(components == change.embeddings.keys) { "component does not exist" }
+        val households = ComponentTable.join(EpisodeTable, JoinType.INNER, ComponentTable.sourceEpisodeId, EpisodeTable.id)
+            .select(EpisodeTable.householdId)
+            .where { ComponentTable.id inList change.embeddings.keys }
+            .withDistinct()
+            .map { it[EpisodeTable.householdId] }
+        require(households.all { it == change.household.value }) { "a Group holds only Components of its household" }
     }
 
     private fun verifyEmbeddings(change: GroupChange) {
@@ -113,6 +129,7 @@ internal class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepos
                     target.id
                 }
                 is GroupTarget.Created -> GroupTable.insert {
+                    it[householdId] = change.household.value
                     it[revision] = 1
                     it[centroid] = EmbeddingVectorCodec.encode(result.centroid)
                 }[GroupTable.id]

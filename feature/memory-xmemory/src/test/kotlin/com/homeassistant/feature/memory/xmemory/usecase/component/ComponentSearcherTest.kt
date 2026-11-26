@@ -108,7 +108,7 @@ class ComponentSearcherTest {
         EmbeddingVector.normalized(listOf(kotlin.math.cos(Math.toRadians(angle)), kotlin.math.sin(Math.toRadians(angle))))
 
     private fun component(id: Int, vector: EmbeddingVector, sourceEpisodeId: Int, access: AccessControl = AccessControl.HOUSEHOLD) =
-        Component(id, "c$id", sourceEpisodeId, access) to vector
+        Component(id, "c$id", sourceEpisodeId, access, HouseholdId("household-1")) to vector
 
     private inner class Fixture(vararg components: Pair<Component, EmbeddingVector>) {
         private val byId = components.associate { it.first.id to it.first }
@@ -142,7 +142,8 @@ class ComponentSearcherTest {
             ComponentSearcher(
                 reader,
                 object : GroupRepository {
-                    override fun findSnapshot() = error("search never reads the snapshot")
+                    override fun findSnapshot(household: HouseholdId) = error("search never reads the snapshot")
+                    override fun findGroupedHouseholds() = error("search never merges")
                     override fun findVisibleTo(userId: UserId) = groups.mapNotNull { stored ->
                         val visible = stored.group.componentIds.filter { byId.getValue(it).isVisibleTo(userId, ownerHousehold = setOf(userId)) }.toSet()
                         if (visible.isEmpty()) null else stored.copy(group = Group(stored.group.id, visible))

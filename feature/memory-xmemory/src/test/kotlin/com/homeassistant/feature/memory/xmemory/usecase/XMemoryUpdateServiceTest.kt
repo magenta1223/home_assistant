@@ -251,7 +251,7 @@ class XMemoryUpdateServiceTest {
             override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents) = extraction.statements.map {
-                Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD).also(components::add)
+                Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD, HouseholdId("household-1")).also(components::add)
             }
         }
         private val assignEpisode = AssignEpisodeToComponents(
@@ -273,7 +273,8 @@ class XMemoryUpdateServiceTest {
         }
         private val groups = object : GroupRepository {
             override fun findVisibleTo(userId: UserId) = error("organization never searches Groups")
-            override fun findSnapshot() = snapshot
+            override fun findSnapshot(household: HouseholdId) = snapshot
+            override fun findGroupedHouseholds() = listOf(HouseholdId("household-1"))
             override fun save(change: GroupChange): List<Group> {
                 groupWrites += change
                 return change.resultingGroups.map { Group(groupWrites.size, it.componentIds) }
@@ -299,7 +300,7 @@ class XMemoryUpdateServiceTest {
         /** The completed and failed outbox entries, in the order they were recorded. */
         fun outboxOutcomes() = outboxCalls.filter { it.startsWith("completed") || it.startsWith("failed") }
 
-        private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.HOUSEHOLD)
+        private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.HOUSEHOLD, HouseholdId("household-1"))
         private fun placementStatement(id: Int) = "placement $id"
         private fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), listOf("message $id"))
     }

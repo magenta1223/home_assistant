@@ -1,5 +1,7 @@
 package com.homeassistant.feature.identity.usecase
 
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
 import com.homeassistant.domain.household.HouseholdId
@@ -22,18 +24,40 @@ class HouseholdServiceTest {
     private val service = HouseholdService(households) { now }
 
     @Test
-    fun `an invitation forms the inviter's household and lets the invited person join it once`() {
+    fun `someone who creates a household is its admin and invites people who join as members once`() {
+        assertEquals(listOf(DONGHOON), service.create(DONGHOON.userId))
         val invitation = service.invite(DONGHOON.userId)
 
         assertEquals(listOf(DONGHOON, SEUNGMIN), service.join(SEUNGMIN.userId, invitation.code))
-        assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId))
+        assertEquals(HouseholdRole.ADMIN, households.findMembershipOf(DONGHOON.userId)?.role)
+        assertEquals(HouseholdRole.MEMBER, households.findMembershipOf(SEUNGMIN.userId)?.role)
         assertFailsWith<InvalidInvitationException> { service.join(GUEST.userId, invitation.code) }
     }
 
     @Test
-    fun `someone is in a household once they form or join one`() {
-        assertFalse(service.isInHousehold(SEUNGMIN.userId))
+    fun `only an admin of a household may invite`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
 
+        assertFailsWith<PermissionDeniedException> { service.invite(SEUNGMIN.userId) }
+        assertFailsWith<PermissionDeniedException> { service.invite(GUEST.userId) }
+    }
+
+    @Test
+    fun `someone sharing a household cannot create another, someone alone moves to the new one`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        assertFailsWith<AlreadyInHouseholdException> { service.create(SEUNGMIN.userId) }
+        service.create(GUEST.userId)
+        assertEquals(listOf(GUEST), service.create(GUEST.userId))
+    }
+
+    @Test
+    fun `someone is in a household once they create or join one`() {
+        assertFalse(service.isInHousehold(DONGHOON.userId))
+
+        service.create(DONGHOON.userId)
         service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
 
         assertTrue(service.isInHousehold(DONGHOON.userId))
@@ -43,6 +67,7 @@ class HouseholdServiceTest {
 
     @Test
     fun `a code is valid for a day and may be typed in lower case with spaces around it`() {
+        service.create(DONGHOON.userId)
         val invitation = service.invite(DONGHOON.userId)
 
         assertEquals(Instant.ofEpochMilli(now + Duration.ofDays(1).toMillis()), invitation.expiresAt)
@@ -52,6 +77,7 @@ class HouseholdServiceTest {
 
     @Test
     fun `an expired code is refused`() {
+        service.create(DONGHOON.userId)
         val invitation = service.invite(DONGHOON.userId)
         now += Duration.ofDays(1).toMillis()
 
@@ -59,23 +85,14 @@ class HouseholdServiceTest {
     }
 
     @Test
-    fun `a second invitation invites to the same household`() {
-        val first = service.invite(DONGHOON.userId)
-        service.join(SEUNGMIN.userId, first.code)
-
-        service.join(GUEST.userId, service.invite(SEUNGMIN.userId).code)
-
-        assertEquals(listOf(GUEST, DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId))
-    }
-
-    @Test
     fun `someone alone in a household moves, but someone sharing one is refused`() {
-        val seungminsOwn = service.invite(SEUNGMIN.userId)
-        service.join(DONGHOON.userId, seungminsOwn.code)
+        service.create(GUEST.userId)
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
 
-        val guestsInvitation = service.invite(GUEST.userId)
-        assertFailsWith<AlreadyInHouseholdException> { service.join(DONGHOON.userId, guestsInvitation.code) }
-        assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId))
+        assertFailsWith<AlreadyInHouseholdException> { service.join(SEUNGMIN.userId, service.invite(GUEST.userId).code) }
+        service.join(GUEST.userId, service.invite(DONGHOON.userId).code)
+        assertEquals(listOf(GUEST, DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId))
     }
 
     @Test
@@ -85,21 +102,21 @@ class HouseholdServiceTest {
 
     /** Keeps households as the storage does: one household per user, invitations by code hash. */
     private class InMemoryHouseholds : HouseholdRepository {
-        private val membership = linkedMapOf<UserId, HouseholdId>()
+        private val membership = linkedMapOf<UserId, HouseholdMembership>()
         private val invitations = linkedMapOf<String, StoredInvitation>()
 
-        override fun findHouseholdOf(userId: UserId): HouseholdId? = membership[userId]
+        override fun findMembershipOf(userId: UserId): HouseholdMembership? = membership[userId]
 
         override fun findMembersOf(userId: UserId): List<RegisteredUser> {
-            val household = membership[userId] ?: return emptyList()
-            return membership.filterValues { it == household }.keys.map(USERS::getValue).sortedBy { it.displayName }
+            val household = membership[userId]?.householdId ?: return emptyList()
+            return membership.filterValues { it.householdId == household }.keys.map(USERS::getValue).sortedBy { it.displayName }
         }
 
         override fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation? =
             invitations[codeHash]?.takeIf { it.expiresAt > now }
 
         override fun save(membership: HouseholdMembership): HouseholdMembership {
-            this.membership[membership.userId] = membership.householdId
+            this.membership[membership.userId] = membership
             return membership
         }
 

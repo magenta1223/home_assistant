@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
@@ -51,6 +52,26 @@ class HouseholdRoutesTest {
         assertEquals(HttpStatusCode.OK, response.status)
         assertJson("""{"members":["김동훈","홍승민"]}""", response)
         assertEquals(listOf("membersOf operator"), households.calls)
+    }
+
+    @Test
+    fun `the caller creates a household, unless they share one already`() = testApplication {
+        val households = ScriptedHouseholds()
+        configure(households)
+
+        val created = client.post(AppConfig.ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }
+        households.sharing = true
+
+        assertEquals(HttpStatusCode.Created, created.status)
+        assertJson("""{"members":["김동훈","홍승민"]}""", created)
+        assertEquals(HttpStatusCode.Conflict, client.post(AppConfig.ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }.status)
+    }
+
+    @Test
+    fun `someone who is not an admin is refused issuing invitations`() = testApplication {
+        configure(ScriptedHouseholds(admin = false))
+
+        assertEquals(HttpStatusCode.Forbidden, client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
     }
 
     @Test
@@ -117,8 +138,14 @@ class HouseholdRoutesTest {
     }
 
     /** Answers fixed members and invitation, refuses [INVALID] and [TAKEN], and keeps what it was asked. */
-    private class ScriptedHouseholds : Households {
+    private class ScriptedHouseholds(private val admin: Boolean = true) : Households {
         val calls = mutableListOf<String>()
+        var sharing = false
+
+        override fun create(userId: UserId): List<RegisteredUser> {
+            if (sharing) throw AlreadyInHouseholdException()
+            return MEMBERS
+        }
 
         override fun membersOf(userId: UserId): List<RegisteredUser> {
             calls += "membersOf ${userId.value}"
@@ -126,6 +153,7 @@ class HouseholdRoutesTest {
         }
 
         override fun invite(userId: UserId): HouseholdInvitation {
+            if (!admin) throw PermissionDeniedException()
             calls += "invite ${userId.value}"
             return HouseholdInvitation("ABCD2345", Instant.parse("2026-11-23T00:00:00Z"))
         }

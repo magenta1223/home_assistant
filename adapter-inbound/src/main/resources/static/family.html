@@ -122,7 +122,8 @@
     <div class="section">
       <h2>우리 가족</h2>
       <ul id="members"></ul>
-      <p id="no-members" class="empty" hidden>아직 가족이 없습니다. 초대 코드를 만들어 가족에게 알려 주거나, 받은 코드를 입력하세요.</p>
+      <p id="no-members" class="empty" hidden>아직 가족이 없습니다. 가족을 새로 만들어 관리자가 되거나, 받은 초대 코드로 합류하세요.</p>
+      <button id="create-household" type="button" hidden>가족 만들기</button>
     </div>
     <div class="section">
       <h2>가족에게 보여 줄 결제수단</h2>
@@ -156,6 +157,7 @@
   const status = document.getElementById('status');
   const memberList = document.getElementById('members');
   const noMembers = document.getElementById('no-members');
+  const createHousehold = document.getElementById('create-household');
   const invite = document.getElementById('invite');
   const code = document.getElementById('code');
   const codeHint = document.getElementById('code-hint');
@@ -170,6 +172,19 @@
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
       authenticate();
+    }
+  });
+
+  createHousehold.addEventListener('click', async function () {
+    createHousehold.disabled = true;
+    try {
+      showMembers((await request('/api/household', { method: 'POST' })).members);
+      setStatus('', '');
+      loadAll();
+    } catch (error) {
+      showError(error, { 409: '이미 다른 가족과 함께입니다.' });
+    } finally {
+      createHousehold.disabled = false;
     }
   });
 
@@ -293,6 +308,7 @@
       return item;
     }));
     noMembers.hidden = members.length > 0;
+    createHousehold.hidden = members.length > 0;
   }
 
   async function request(url, options) {

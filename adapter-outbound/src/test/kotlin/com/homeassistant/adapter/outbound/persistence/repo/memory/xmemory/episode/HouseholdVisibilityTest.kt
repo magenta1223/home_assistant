@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
@@ -66,7 +67,7 @@ class HouseholdVisibilityTest {
     }
 
     private fun RepositoryStores.join(household: HouseholdId, users: List<UserId>) =
-        users.forEach { households.save(HouseholdMembership(household, it, 0)) }
+        users.forEach { households.save(HouseholdMembership(household, it, 0, HouseholdRole.MEMBER)) }
 
     /** A HOUSEHOLD episode of [creator] holding [content], with one Component stating "fact". */
     private fun RepositoryStores.saveEpisode(creator: UserId, content: String): Episode {

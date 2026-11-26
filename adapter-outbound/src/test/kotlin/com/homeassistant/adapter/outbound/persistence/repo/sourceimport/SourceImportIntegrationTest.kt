@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
@@ -201,7 +202,7 @@ class SourceImportIntegrationTest {
         try {
             val db = DatabaseFactory.init(path.toString())
             listOf(USER, OTHER_USER, OUTSIDER).forEach { UserRepositoryImpl(db).save(UserRegistration(it, PasswordHash("hash"))) }
-            listOf(USER_ID, OTHER_USER_ID).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, it, 0)) }
+            listOf(USER_ID, OTHER_USER_ID).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, it, 0, HouseholdRole.MEMBER)) }
             block(db)
         }
         finally { Files.deleteIfExists(path) }

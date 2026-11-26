@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
+import com.homeassistant.domain.household.HouseholdRole
 import kotlin.test.assertIs
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
@@ -44,7 +45,7 @@ class ComponentRepositoryTest {
     fun `access conditions select the Components the domain access rules select`() = withDatabase { db, _ ->
         val repository = ComponentRepositoryImpl(db)
         val household = HouseholdId("household-1")
-        listOf(CREATOR, UserId("b")).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(household, it, 0)) }
+        listOf(CREATOR, UserId("b")).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(household, it, 0, HouseholdRole.MEMBER)) }
         val creatorHousehold = setOf(CREATOR, UserId("b"))
         val accesses = listOf(AccessControl.HOUSEHOLD, ab, AccessControl.restricted(listOf(UserId("a"))))
         val stored = accesses.mapIndexed { index, access ->
@@ -105,7 +106,7 @@ class ComponentRepositoryTest {
         val path = Files.createTempFile("component-store", ".db")
         try {
             val db = DatabaseFactory.init(path.toString())
-            HouseholdRepositoryImpl(db).save(HouseholdMembership(HouseholdId("household-1"), CREATOR, 0))
+            HouseholdRepositoryImpl(db).save(HouseholdMembership(HouseholdId("household-1"), CREATOR, 0, HouseholdRole.MEMBER))
             block(db, path.toString())
         } finally {
             Files.deleteIfExists(path)

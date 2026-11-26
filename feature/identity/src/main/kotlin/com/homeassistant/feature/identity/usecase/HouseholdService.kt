@@ -1,5 +1,8 @@
 package com.homeassistant.feature.identity.usecase
 
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.domain.household.Permission
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
@@ -17,8 +20,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Forms households and lets people join them with one-time invitation codes kept in [households], and tells whether
- * someone is in one.
+ * Lets a person create a household as its admin, its admins invite people with one-time codes kept in [households],
+ * and people join with them; tells whether someone is in a household.
  */
 class HouseholdService(
     private val households: HouseholdRepository,
@@ -27,10 +30,17 @@ class HouseholdService(
 
     override fun membersOf(userId: UserId): List<RegisteredUser> = households.findMembersOf(userId)
 
-    override fun isInHousehold(userId: UserId): Boolean = households.findHouseholdOf(userId) != null
+    override fun isInHousehold(userId: UserId): Boolean = households.findMembershipOf(userId) != null
+
+    override fun create(userId: UserId): List<RegisteredUser> {
+        if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()
+        val household = HouseholdId("household-${UUID.randomUUID()}")
+        households.save(HouseholdMembership(household, userId, clock(), HouseholdRole.ADMIN))
+        return households.findMembersOf(userId)
+    }
 
     override fun invite(userId: UserId): HouseholdInvitation {
-        val household = households.findHouseholdOf(userId) ?: formHousehold(userId)
+        val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
         val code = newCode()
         val expiresAt = clock() + INVITATION_LIFETIME.toMillis()
         households.save(StoredInvitation(secretHash(code), household, expiresAt))
@@ -41,16 +51,14 @@ class HouseholdService(
         val codeHash = secretHash(code.trim().uppercase())
         val invitation = households.findUnexpiredInvitation(codeHash, clock()) ?: throw InvalidInvitationException()
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()
-        households.save(HouseholdMembership(invitation.householdId, userId, clock()))
+        households.save(HouseholdMembership(invitation.householdId, userId, clock(), HouseholdRole.MEMBER))
         households.deleteInvitationByCodeHash(codeHash)
         return households.findMembersOf(userId)
     }
 
-    private fun formHousehold(founder: UserId): HouseholdId {
-        val household = HouseholdId("household-${UUID.randomUUID()}")
-        households.save(HouseholdMembership(household, founder, clock()))
-        return household
-    }
+    /** The membership of [userId] when its role grants [permission]. */
+    private fun requirePermission(userId: UserId, permission: Permission): HouseholdMembership =
+        households.findMembershipOf(userId)?.takeIf { it.role.grants(permission) } ?: throw PermissionDeniedException()
 
     private fun sharesHouseholdWithOthers(userId: UserId): Boolean = households.findMembersOf(userId).size > 1
 

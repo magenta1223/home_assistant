@@ -1,13 +1,14 @@
 package com.homeassistant.feature.identity.port.outbound
 
 import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 
 /** Stores who belongs to which household and the invitations to join one. */
 interface HouseholdRepository {
-    /** The household [userId] belongs to, or null. */
-    fun findHouseholdOf(userId: UserId): HouseholdId?
+    /** The membership of [userId], or null when [userId] is in no household. */
+    fun findMembershipOf(userId: UserId): HouseholdMembership?
 
     /** The members of the household [userId] belongs to, ordered by name; empty when [userId] is in none. */
     fun findMembersOf(userId: UserId): List<RegisteredUser>
@@ -28,11 +29,12 @@ interface HouseholdRepository {
     fun deleteInvitationByCodeHash(codeHash: String)
 }
 
-/** [userId] has belonged to [householdId] since [joinedAt]. */
+/** [userId] has belonged to [householdId] since [joinedAt], with [role]. */
 data class HouseholdMembership(
     val householdId: HouseholdId,
     val userId: UserId,
     val joinedAt: Long,
+    val role: HouseholdRole,
 )
 
 /** An invitation to [householdId], stored by the hash of its code so a leaked database cannot be used to join. */

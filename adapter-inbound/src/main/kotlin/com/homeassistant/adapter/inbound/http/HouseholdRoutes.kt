@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
@@ -19,8 +20,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /**
- * Lets the authenticated user see their household, issue a code that invites someone into it, and join a household
- * with a code.
+ * Lets the authenticated user create a household or join one with a code and see its members, and lets its admins
+ * issue the codes that invite people into it.
  */
 internal fun Route.householdRoutes(households: Households?) {
     get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) {
@@ -29,13 +30,27 @@ internal fun Route.householdRoutes(households: Households?) {
             call.respond(HttpStatusCode.OK, members.toResponse())
         }
     }
+    post(AppConfig.ROUTE_HOUSEHOLD) {
+        call.answerFor(households) { userId, available ->
+            try {
+                val members = withContext(Dispatchers.IO) { available.create(userId) }
+                call.respond(HttpStatusCode.Created, members.toResponse())
+            } catch (error: AlreadyInHouseholdException) {
+                call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
+            }
+        }
+    }
     post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) {
         call.answerFor(households) { userId, available ->
-            val invitation = withContext(Dispatchers.IO) { available.invite(userId) }
-            call.respond(
-                HttpStatusCode.Created,
-                HouseholdInvitationResponse(invitation.code, invitation.expiresAt.toString()),
-            )
+            try {
+                val invitation = withContext(Dispatchers.IO) { available.invite(userId) }
+                call.respond(
+                    HttpStatusCode.Created,
+                    HouseholdInvitationResponse(invitation.code, invitation.expiresAt.toString()),
+                )
+            } catch (_: PermissionDeniedException) {
+                call.respondAdminOnly()
+            }
         }
     }
     post(AppConfig.ROUTE_HOUSEHOLD_JOIN) {
@@ -70,6 +85,10 @@ private suspend fun ApplicationCall.answerFor(
         else -> answer(principal.userId, households)
     }
 }
+
+/** Answers 403 to a caller who is not an admin of a household. */
+private suspend fun ApplicationCall.respondAdminOnly() =
+    respond(HttpStatusCode.Forbidden, mapOf("error" to "only a household admin may manage the household"))
 
 private fun List<RegisteredUser>.toResponse() = HouseholdMembersResponse(map { it.displayName })
 

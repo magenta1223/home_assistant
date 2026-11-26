@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
@@ -102,7 +103,7 @@ class CanonicalEpisodeBatchRepositoryTest {
         val path = Files.createTempFile(prefix, ".db")
         try {
             val db = DatabaseFactory.init(path.toString())
-            HouseholdRepositoryImpl(db).save(HouseholdMembership(HouseholdId("household-1"), USER, 0))
+            HouseholdRepositoryImpl(db).save(HouseholdMembership(HouseholdId("household-1"), USER, 0, HouseholdRole.MEMBER))
             block(db)
         } finally {
             Files.deleteIfExists(path)

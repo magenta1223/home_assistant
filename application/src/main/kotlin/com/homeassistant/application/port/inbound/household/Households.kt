@@ -4,12 +4,24 @@ import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import java.time.Instant
 
-/** Lets people form a household by invitation and see who is in it. */
+/** Lets a person create a household as its admin or join one by invitation, and its members see who is in it. */
 interface Households {
     /** The members of the household of [userId], ordered by name; empty when [userId] is in none. */
     fun membersOf(userId: UserId): List<RegisteredUser>
 
-    /** A one-time code another person enters to join the household of [userId], formed now when [userId] has none. */
+    /**
+     * Creates a household with [userId] as its admin and returns its members.
+     *
+     * @throws AlreadyInHouseholdException when [userId] already shares a household with someone else
+     */
+    fun create(userId: UserId): List<RegisteredUser>
+
+    /**
+     * A one-time code another person enters to join the household of [userId].
+     *
+     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * admin of a household
+     */
     fun invite(userId: UserId): HouseholdInvitation
 
     /**

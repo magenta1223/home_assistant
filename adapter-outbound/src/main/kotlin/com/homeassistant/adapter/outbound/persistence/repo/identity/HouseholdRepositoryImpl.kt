@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdInvitationTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
@@ -23,14 +24,21 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
-/** Households for forming them by invitation and for sharing finances and knowledge among their members. */
+/** Households for creating and joining them and for sharing finances and knowledge among their members. */
 internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : HouseholdRepository, HouseholdMembers {
 
-    override fun findHouseholdOf(userId: UserId): HouseholdId? = db.read {
-        HouseholdMemberTable.select(HouseholdMemberTable.householdId)
+    override fun findMembershipOf(userId: UserId): HouseholdMembership? = db.read {
+        HouseholdMemberTable.selectAll()
             .where { HouseholdMemberTable.userId eq userId.value }
             .singleOrNull()
-            ?.let { HouseholdId(it[HouseholdMemberTable.householdId]) }
+            ?.let {
+                HouseholdMembership(
+                    householdId = HouseholdId(it[HouseholdMemberTable.householdId]),
+                    userId = userId,
+                    joinedAt = it[HouseholdMemberTable.joinedAt],
+                    role = HouseholdRole.valueOf(it[HouseholdMemberTable.role]),
+                )
+            }
     }
 
     override fun findMembersOf(userId: UserId): List<RegisteredUser> = db.read {
@@ -62,6 +70,7 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
             it[householdId] = membership.householdId.value
             it[userId] = membership.userId.value
             it[joinedAt] = membership.joinedAt
+            it[role] = membership.role.name
         }
         membership
     }

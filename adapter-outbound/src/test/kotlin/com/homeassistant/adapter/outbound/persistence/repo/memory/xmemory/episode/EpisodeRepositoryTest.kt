@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
@@ -30,7 +31,7 @@ class EpisodeRepositoryTest {
             val createdAt = Instant.parse("2026-08-08T01:02:03Z")
             val episodes = EpisodeRepositoryImpl(database, Clock.fixed(createdAt, ZoneOffset.UTC))
             val userId = UserId("member-1")
-            HouseholdRepositoryImpl(database).save(HouseholdMembership(HouseholdId("household-1"), userId, 0))
+            HouseholdRepositoryImpl(database).save(HouseholdMembership(HouseholdId("household-1"), userId, 0, HouseholdRole.MEMBER))
             val record = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
                 SourceDescriptor(type = "test", name = "created-at"),
                 listOf(SourceRecordDraft("episode", "episode")), SUBMITTER,

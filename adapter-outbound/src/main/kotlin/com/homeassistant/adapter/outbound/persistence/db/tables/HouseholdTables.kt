@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.db.tables
 
+import com.homeassistant.domain.household.HouseholdRole
 import org.jetbrains.exposed.sql.Table
 
 internal object HouseholdTable : Table("households") {
@@ -12,6 +13,7 @@ internal object HouseholdMemberTable : Table("household_members") {
     val householdId = text("household_id").references(HouseholdTable.householdId)
     val userId = text("user_id")
     val joinedAt = long("joined_at")
+    val role = text("role").default(HouseholdRole.MEMBER.name)
     override val primaryKey = PrimaryKey(userId)
 
     init {

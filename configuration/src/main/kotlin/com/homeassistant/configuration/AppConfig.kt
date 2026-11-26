@@ -26,6 +26,7 @@ object AppConfig {
     const val ROUTE_FINANCE_IMPORT = "/api/finance/import"
     const val ROUTE_FINANCE_SPENDING = "/api/finance/spending"
     const val ROUTE_FINANCE_PAYMENT_METHODS = "/api/finance/payment-methods"
+    const val ROUTE_HOUSEHOLD = "/api/household"
     const val ROUTE_HOUSEHOLD_MEMBERS = "/api/household/members"
     const val ROUTE_HOUSEHOLD_INVITATIONS = "/api/household/invitations"
     const val ROUTE_HOUSEHOLD_JOIN = "/api/household/join"

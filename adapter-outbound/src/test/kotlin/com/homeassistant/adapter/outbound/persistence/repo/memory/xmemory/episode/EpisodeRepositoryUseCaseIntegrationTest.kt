@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.domain.household.HouseholdId
 import kotlin.test.assertIs
@@ -89,7 +90,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
         val databasePath = Files.createTempFile(prefix, ".db")
         return try {
             block(RepositoryFactory.create(databasePath.toString()).also {
-                it.households.save(HouseholdMembership(HouseholdId("household-1"), member, 0))
+                it.households.save(HouseholdMembership(HouseholdId("household-1"), member, 0, HouseholdRole.MEMBER))
             })
         } finally {
             Files.deleteIfExists(databasePath)

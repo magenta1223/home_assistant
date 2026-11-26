@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.domain.household.HouseholdId
@@ -19,28 +20,35 @@ class HouseholdRepositoryTest {
     @Test
     fun `members of a household are found by any member, ordered by name`() = withStores { stores ->
         val households = stores.households
-        households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 1))
-        households.save(HouseholdMembership(HOME, DONGHOON.userId, 2))
-        households.save(HouseholdMembership(OTHER_HOME, GUEST.userId, 3))
+        households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 1, HouseholdRole.MEMBER))
+        households.save(HouseholdMembership(HOME, DONGHOON.userId, 2, HouseholdRole.MEMBER))
+        households.save(HouseholdMembership(OTHER_HOME, GUEST.userId, 3, HouseholdRole.MEMBER))
 
         assertEquals(listOf(DONGHOON, SEUNGMIN), households.findMembersOf(DONGHOON.userId))
         assertEquals(listOf(GUEST), households.findMembersOf(GUEST.userId))
-        assertEquals(HOME, households.findHouseholdOf(SEUNGMIN.userId))
+        assertEquals(HOME, households.findMembershipOf(SEUNGMIN.userId)?.householdId)
     }
 
     @Test
     fun `someone in no household has no household and no members`() = withStores { stores ->
-        assertNull(stores.households.findHouseholdOf(GUEST.userId))
+        assertNull(stores.households.findMembershipOf(GUEST.userId))
         assertTrue(stores.households.findMembersOf(GUEST.userId).isEmpty())
+    }
+
+    @Test
+    fun `a membership is stored with its role`() = withStores { stores ->
+        stores.households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN))
+
+        assertEquals(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN), stores.households.findMembershipOf(DONGHOON.userId))
     }
 
     @Test
     fun `saving a membership in another household moves the user`() = withStores { stores ->
         val households = stores.households
-        households.save(HouseholdMembership(OTHER_HOME, DONGHOON.userId, 1))
-        households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 2))
+        households.save(HouseholdMembership(OTHER_HOME, DONGHOON.userId, 1, HouseholdRole.MEMBER))
+        households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 2, HouseholdRole.MEMBER))
 
-        households.save(HouseholdMembership(HOME, DONGHOON.userId, 3))
+        households.save(HouseholdMembership(HOME, DONGHOON.userId, 3, HouseholdRole.MEMBER))
 
         assertEquals(listOf(DONGHOON, SEUNGMIN), households.findMembersOf(DONGHOON.userId))
     }
@@ -48,7 +56,7 @@ class HouseholdRepositoryTest {
     @Test
     fun `an invitation is found until it expires and not after it is deleted`() = withStores { stores ->
         val households = stores.households
-        households.save(HouseholdMembership(HOME, DONGHOON.userId, 1))
+        households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.MEMBER))
         val invitation = StoredInvitation("code-hash", HOME, expiresAt = 100)
         households.save(invitation)
 

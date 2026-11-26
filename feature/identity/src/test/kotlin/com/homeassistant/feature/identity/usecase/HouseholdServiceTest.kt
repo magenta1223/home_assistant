@@ -1,5 +1,8 @@
 package com.homeassistant.feature.identity.usecase
 
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.application.port.inbound.household.LastAdminException
+import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
@@ -26,12 +29,13 @@ class HouseholdServiceTest {
 
     @Test
     fun `someone who creates a household is its admin and invites people who join as members once`() {
-        assertEquals(listOf(DONGHOON), service.create(DONGHOON.userId))
+        assertEquals(listOf(DONGHOON), service.create(DONGHOON.userId).users())
         val invitation = service.invite(DONGHOON.userId)
 
-        assertEquals(listOf(DONGHOON, SEUNGMIN), service.join(SEUNGMIN.userId, invitation.code))
+        assertEquals(listOf(DONGHOON, SEUNGMIN), service.join(SEUNGMIN.userId, invitation.code).users())
         assertEquals(HouseholdRole.ADMIN, households.findMembershipOf(DONGHOON.userId)?.role)
         assertEquals(HouseholdRole.MEMBER, households.findMembershipOf(SEUNGMIN.userId)?.role)
+        assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId).users())
         assertFailsWith<InvalidInvitationException> { service.join(GUEST.userId, invitation.code) }
     }
 
@@ -51,7 +55,7 @@ class HouseholdServiceTest {
 
         assertFailsWith<AlreadyInHouseholdException> { service.create(SEUNGMIN.userId) }
         service.create(GUEST.userId)
-        assertEquals(listOf(GUEST), service.create(GUEST.userId))
+        assertEquals(listOf(GUEST), service.create(GUEST.userId).users())
     }
 
     fun `an admin lists the unused invitations newest first and revokes one`() {
@@ -99,7 +103,7 @@ class HouseholdServiceTest {
 
         assertEquals(Instant.ofEpochMilli(now + Duration.ofDays(1).toMillis()), invitation.expiresAt)
         service.join(SEUNGMIN.userId, "  ${invitation.code.lowercase()} ")
-        assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(SEUNGMIN.userId))
+        assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(SEUNGMIN.userId).users())
     }
 
     @Test
@@ -119,13 +123,63 @@ class HouseholdServiceTest {
 
         assertFailsWith<AlreadyInHouseholdException> { service.join(SEUNGMIN.userId, service.invite(GUEST.userId).code) }
         service.join(GUEST.userId, service.invite(DONGHOON.userId).code)
-        assertEquals(listOf(GUEST, DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId))
+        assertEquals(listOf(GUEST, DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId).users())
+    }
+
+    @Test
+    fun `an admin removes a member, who is then in no household`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        service.removeMember(DONGHOON.userId, SEUNGMIN.userId)
+
+        assertFalse(service.isInHousehold(SEUNGMIN.userId))
+        assertEquals(listOf(DONGHOON), service.membersOf(DONGHOON.userId).users())
+    }
+
+    @Test
+    fun `an admin promotes a member, and an admin may step down while another admin is left`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        service.changeRole(DONGHOON.userId, SEUNGMIN.userId, HouseholdRole.ADMIN)
+        service.changeRole(SEUNGMIN.userId, DONGHOON.userId, HouseholdRole.MEMBER)
+
+        assertEquals(
+            listOf(HouseholdMember(DONGHOON, HouseholdRole.MEMBER), HouseholdMember(SEUNGMIN, HouseholdRole.ADMIN)),
+            service.membersOf(DONGHOON.userId),
+        )
+    }
+
+    @Test
+    fun `the last admin is neither removed nor demoted`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        assertFailsWith<LastAdminException> { service.removeMember(DONGHOON.userId, DONGHOON.userId) }
+        assertFailsWith<LastAdminException> { service.changeRole(DONGHOON.userId, DONGHOON.userId, HouseholdRole.MEMBER) }
+        assertTrue(service.isInHousehold(DONGHOON.userId))
+    }
+
+    @Test
+    fun `only an admin manages members, and only those of their own household`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+        service.create(GUEST.userId)
+
+        assertFailsWith<PermissionDeniedException> { service.removeMember(SEUNGMIN.userId, DONGHOON.userId) }
+        assertFailsWith<PermissionDeniedException> { service.changeRole(SEUNGMIN.userId, SEUNGMIN.userId, HouseholdRole.ADMIN) }
+        assertFailsWith<NotAHouseholdMemberException> { service.changeRole(DONGHOON.userId, GUEST.userId, HouseholdRole.MEMBER) }
+        service.removeMember(DONGHOON.userId, GUEST.userId)
+        assertTrue(service.isInHousehold(GUEST.userId))
     }
 
     @Test
     fun `someone in no household has no members`() {
         assertTrue(service.membersOf(GUEST.userId).isEmpty())
     }
+
+    private fun List<HouseholdMember>.users() = map { it.user }
 
     /** Keeps households as the storage does: one household per user, invitations by code hash. */
     private class InMemoryHouseholds : HouseholdRepository {
@@ -134,9 +188,11 @@ class HouseholdServiceTest {
 
         override fun findMembershipOf(userId: UserId): HouseholdMembership? = membership[userId]
 
-        override fun findMembersOf(userId: UserId): List<RegisteredUser> {
+        override fun findHouseholdMembersOf(userId: UserId): List<HouseholdMember> {
             val household = membership[userId]?.householdId ?: return emptyList()
-            return membership.filterValues { it.householdId == household }.keys.map(USERS::getValue).sortedBy { it.displayName }
+            return membership.values.filter { it.householdId == household }
+                .map { HouseholdMember(USERS.getValue(it.userId), it.role) }
+                .sortedBy { it.user.displayName }
         }
 
         override fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation? =
@@ -152,6 +208,10 @@ class HouseholdServiceTest {
                 .filter { it.householdId == householdId && it.expiresAt > now }
                 .sortedByDescending { it.createdAt }
                 .map { IssuedInvitation(it.invitationId, USERS.getValue(it.invitedBy), it.expiresAt) }
+
+        override fun deleteMembership(householdId: HouseholdId, userId: UserId) {
+            membership.remove(userId)?.takeIf { it.householdId != householdId }?.let { membership[userId] = it }
+        }
 
         override fun save(invitation: StoredInvitation): StoredInvitation {
             invitations[invitation.codeHash] = invitation

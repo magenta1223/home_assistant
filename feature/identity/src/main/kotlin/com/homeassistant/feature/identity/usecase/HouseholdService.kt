@@ -3,6 +3,9 @@ package com.homeassistant.feature.identity.usecase
 import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.household.Permission
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.application.port.inbound.household.LastAdminException
+import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
@@ -29,15 +32,15 @@ class HouseholdService(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Households, HouseholdMembershipCheck {
 
-    override fun membersOf(userId: UserId): List<RegisteredUser> = households.findMembersOf(userId)
+    override fun membersOf(userId: UserId): List<HouseholdMember> = households.findHouseholdMembersOf(userId)
 
     override fun isInHousehold(userId: UserId): Boolean = households.findMembershipOf(userId) != null
 
-    override fun create(userId: UserId): List<RegisteredUser> {
+    override fun create(userId: UserId): List<HouseholdMember> {
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()
         val household = HouseholdId("household-${UUID.randomUUID()}")
         households.save(HouseholdMembership(household, userId, clock(), HouseholdRole.ADMIN))
-        return households.findMembersOf(userId)
+        return households.findHouseholdMembersOf(userId)
     }
 
     override fun invite(userId: UserId): HouseholdInvitation {
@@ -68,20 +71,42 @@ class HouseholdService(
         households.deleteInvitation(household, invitationId)
     }
 
-    override fun join(userId: UserId, code: String): List<RegisteredUser> {
+    override fun join(userId: UserId, code: String): List<HouseholdMember> {
         val codeHash = secretHash(code.trim().uppercase())
         val invitation = households.findUnexpiredInvitation(codeHash, clock()) ?: throw InvalidInvitationException()
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()
         households.save(HouseholdMembership(invitation.householdId, userId, clock(), HouseholdRole.MEMBER))
         households.deleteInvitationByCodeHash(codeHash)
-        return households.findMembersOf(userId)
+        return households.findHouseholdMembersOf(userId)
+    }
+
+    override fun removeMember(userId: UserId, memberId: UserId) {
+        val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
+        val member = households.findMembershipOf(memberId)?.takeIf { it.householdId == household } ?: return
+        requireAnotherAdmin(member)
+        households.deleteMembership(household, memberId)
+    }
+
+    override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) {
+        val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
+        val member = households.findMembershipOf(memberId)?.takeIf { it.householdId == household }
+            ?: throw NotAHouseholdMemberException()
+        if (role != HouseholdRole.ADMIN) requireAnotherAdmin(member)
+        households.save(member.copy(role = role))
+    }
+
+    /** Refuses to take [member] out of the admins when no other admin of its household would be left. */
+    private fun requireAnotherAdmin(member: HouseholdMembership) {
+        if (member.role != HouseholdRole.ADMIN) return
+        val admins = households.findHouseholdMembersOf(member.userId).count { it.role == HouseholdRole.ADMIN }
+        if (admins <= 1) throw LastAdminException()
     }
 
     /** The membership of [userId] when its role grants [permission]. */
     private fun requirePermission(userId: UserId, permission: Permission): HouseholdMembership =
         households.findMembershipOf(userId)?.takeIf { it.role.grants(permission) } ?: throw PermissionDeniedException()
 
-    private fun sharesHouseholdWithOthers(userId: UserId): Boolean = households.findMembersOf(userId).size > 1
+    private fun sharesHouseholdWithOthers(userId: UserId): Boolean = households.findHouseholdMembersOf(userId).size > 1
 
     /** A code short enough to type on a phone, without letters that look like digits. */
     private fun newCode(): String {

@@ -203,7 +203,6 @@
       codeHint.textContent = new Date(invitation.expiresAt).toLocaleString('ko-KR') + '까지 한 번 쓸 수 있습니다.';
       codeHint.hidden = false;
       setStatus('', '');
-      loadMembers();
       loadInvitations();
     } catch (error) {
       showError(error, {});
@@ -256,7 +255,6 @@
   });
 
   function loadAll() {
-    loadMembers();
     loadInvitations();
     loadPaymentMethods();
   }
@@ -309,14 +307,44 @@
     });
   }
 
+  // Lists the members with their roles; an admin also gets buttons to change a role or remove a member.
   function showMembers(members) {
-    memberList.replaceChildren.apply(memberList, members.map(function (name) {
+    memberList.replaceChildren.apply(memberList, members.map(function (member) {
       const item = document.createElement('li');
-      item.textContent = name;
+      item.textContent = member.name + (member.role === 'ADMIN' ? ' (관리자)' : '') + ' ';
+      if (!invitationAdmin.hidden) {
+        item.appendChild(memberAction(member.role === 'ADMIN' ? '구성원으로' : '관리자로', function () {
+          return request('/api/household/members/' + encodeURIComponent(member.userId) + '/role', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN' })
+          });
+        }));
+        item.appendChild(memberAction('내보내기', function () {
+          return request('/api/household/members/' + encodeURIComponent(member.userId), { method: 'DELETE' });
+        }));
+      }
       return item;
     }));
     noMembers.hidden = members.length > 0;
     createHousehold.hidden = members.length > 0;
+  }
+
+  function memberAction(label, act) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', async function () {
+      button.disabled = true;
+      try {
+        await act();
+        loadMembers();
+      } catch (error) {
+        showError(error, { 409: '가족에는 관리자가 한 명 이상 있어야 합니다.' });
+        button.disabled = false;
+      }
+    });
+    return button;
   }
 
   // Shows the household's unused invitations to an admin; the section stays hidden from everyone else.
@@ -327,6 +355,7 @@
     } catch (_) {
       invitationAdmin.hidden = true;
     }
+    loadMembers();
   }
 
   function showInvitations(invitations) {

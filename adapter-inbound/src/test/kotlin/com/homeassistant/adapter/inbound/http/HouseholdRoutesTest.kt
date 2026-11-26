@@ -1,7 +1,12 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.application.port.inbound.household.LastAdminException
+import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
+import io.ktor.client.request.put
 import com.homeassistant.application.port.inbound.household.PendingInvitation
+import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import io.ktor.client.request.delete
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
@@ -52,7 +57,7 @@ class HouseholdRoutesTest {
         val response = client.get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertJson("""{"members":["김동훈","홍승민"]}""", response)
+        assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", response)
         assertEquals(listOf("membersOf operator"), households.calls)
     }
 
@@ -65,7 +70,7 @@ class HouseholdRoutesTest {
         households.sharing = true
 
         assertEquals(HttpStatusCode.Created, created.status)
-        assertJson("""{"members":["김동훈","홍승민"]}""", created)
+        assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", created)
         assertEquals(HttpStatusCode.Conflict, client.post(AppConfig.ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }.status)
     }
 
@@ -114,6 +119,36 @@ class HouseholdRoutesTest {
         assertEquals(HttpStatusCode.Forbidden, client.delete(invitationRoute("invitation-1")) { bearerAuth(API_TOKEN) }.status)
     }
 
+    @Test
+    fun `an admin removes a member and changes a role, or learns why not`() = testApplication {
+        val households = ScriptedHouseholds()
+        configure(households)
+
+        assertEquals(HttpStatusCode.NoContent, client.delete(memberRoute("member-2")) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Conflict, client.delete(memberRoute("member-1")) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.NoContent, changeRole("member-2", """{"role":"ADMIN"}""").status)
+        assertEquals(HttpStatusCode.NotFound, changeRole("stranger", """{"role":"ADMIN"}""").status)
+        assertEquals(HttpStatusCode.BadRequest, changeRole("member-2", """{"role":"OWNER"}""").status)
+        assertEquals(listOf("removeMember operator member-2", "changeRole operator member-2 ADMIN"), households.calls)
+    }
+
+    @Test
+    fun `someone who is not an admin is refused managing members`() = testApplication {
+        configure(ScriptedHouseholds(admin = false))
+
+        assertEquals(HttpStatusCode.Forbidden, client.delete(memberRoute("member-2")) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, changeRole("member-2", """{"role":"ADMIN"}""").status)
+    }
+
+    private fun memberRoute(userId: String) = AppConfig.ROUTE_HOUSEHOLD_MEMBER.replace("{userId}", userId)
+
+    private suspend fun ApplicationTestBuilder.changeRole(userId: String, body: String): HttpResponse =
+        client.put(AppConfig.ROUTE_HOUSEHOLD_MEMBER_ROLE.replace("{userId}", userId)) {
+            bearerAuth(API_TOKEN)
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+
     private fun invitationRoute(invitationId: String) =
         AppConfig.ROUTE_HOUSEHOLD_INVITATION.replace("{invitationId}", invitationId)
 
@@ -124,7 +159,7 @@ class HouseholdRoutesTest {
 
         val joined = join("""{"code":"ABCD2345"}""")
         assertEquals(HttpStatusCode.OK, joined.status)
-        assertJson("""{"members":["김동훈","홍승민"]}""", joined)
+        assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", joined)
         assertEquals(listOf("join operator ABCD2345"), households.calls)
 
         assertEquals(HttpStatusCode.BadRequest, join("""{"code":"$INVALID"}""").status)
@@ -173,12 +208,12 @@ class HouseholdRoutesTest {
         val calls = mutableListOf<String>()
         var sharing = false
 
-        override fun create(userId: UserId): List<RegisteredUser> {
+        override fun create(userId: UserId): List<HouseholdMember> {
             if (sharing) throw AlreadyInHouseholdException()
             return MEMBERS
         }
 
-        override fun membersOf(userId: UserId): List<RegisteredUser> {
+        override fun membersOf(userId: UserId): List<HouseholdMember> {
             calls += "membersOf ${userId.value}"
             return MEMBERS
         }
@@ -200,11 +235,23 @@ class HouseholdRoutesTest {
             calls += "revokeInvitation ${userId.value} $invitationId"
         }
 
+        override fun removeMember(userId: UserId, memberId: UserId) {
+            requireAdmin()
+            if (memberId.value == "member-1") throw LastAdminException()
+            calls += "removeMember ${userId.value} ${memberId.value}"
+        }
+
+        override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) {
+            requireAdmin()
+            if (memberId.value == "stranger") throw NotAHouseholdMemberException()
+            calls += "changeRole ${userId.value} ${memberId.value} $role"
+        }
+
         private fun requireAdmin() {
             if (!admin) throw PermissionDeniedException()
         }
 
-        override fun join(userId: UserId, code: String): List<RegisteredUser> = when (code) {
+        override fun join(userId: UserId, code: String): List<HouseholdMember> = when (code) {
             INVALID -> throw InvalidInvitationException()
             TAKEN -> throw AlreadyInHouseholdException()
             else -> MEMBERS.also { calls += "join ${userId.value} $code" }
@@ -217,7 +264,10 @@ class HouseholdRoutesTest {
         const val INVALID = "INVALID0"
         const val TAKEN = "TAKEN000"
         val OPERATOR = UserId("operator")
-        val MEMBERS = listOf(RegisteredUser(UserId("member-1"), "김동훈"), RegisteredUser(UserId("member-2"), "홍승민"))
+        val MEMBERS = listOf(
+            HouseholdMember(RegisteredUser(UserId("member-1"), "김동훈"), HouseholdRole.ADMIN),
+            HouseholdMember(RegisteredUser(UserId("member-2"), "홍승민"), HouseholdRole.MEMBER),
+        )
     }
 }
 

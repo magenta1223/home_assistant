@@ -1,6 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
 import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdInvitationTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
@@ -46,11 +47,19 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
 
     override fun findHouseholdOf(userId: UserId): HouseholdId? = findMembershipOf(userId)?.householdId
 
-    override fun findMembersOf(userId: UserId): List<RegisteredUser> = db.read {
-        UserTable.select(UserTable.userId, UserTable.displayName)
-            .where { UserTable.userId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId) }
+    override fun findMembersOf(userId: UserId): List<RegisteredUser> = findHouseholdMembersOf(userId).map { it.user }
+
+    override fun findHouseholdMembersOf(userId: UserId): List<HouseholdMember> = db.read {
+        HouseholdMemberTable.join(UserTable, JoinType.INNER, HouseholdMemberTable.userId, UserTable.userId)
+            .select(UserTable.userId, UserTable.displayName, HouseholdMemberTable.role)
+            .where { HouseholdMemberTable.userId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId) }
             .orderBy(UserTable.displayName.lowerCase())
-            .map { RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])) }
+            .map {
+                HouseholdMember(
+                    RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])),
+                    HouseholdRole.valueOf(it[HouseholdMemberTable.role]),
+                )
+            }
     }
 
     override fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation? = db.read {
@@ -95,6 +104,14 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
             it[role] = membership.role.name
         }
         membership
+    }
+
+    override fun deleteMembership(householdId: HouseholdId, userId: UserId) {
+        db.write {
+            HouseholdMemberTable.deleteWhere {
+                (HouseholdMemberTable.householdId eq householdId.value) and (HouseholdMemberTable.userId eq userId.value)
+            }
+        }
     }
 
     override fun save(invitation: StoredInvitation): StoredInvitation = db.write {

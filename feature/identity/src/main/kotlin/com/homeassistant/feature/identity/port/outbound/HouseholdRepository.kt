@@ -1,5 +1,6 @@
 package com.homeassistant.feature.identity.port.outbound
 
+import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.identity.RegisteredUser
@@ -10,8 +11,8 @@ interface HouseholdRepository {
     /** The membership of [userId], or null when [userId] is in no household. */
     fun findMembershipOf(userId: UserId): HouseholdMembership?
 
-    /** The members of the household [userId] belongs to, ordered by name; empty when [userId] is in none. */
-    fun findMembersOf(userId: UserId): List<RegisteredUser>
+    /** The members of the household [userId] belongs to with their roles, ordered by name; empty when [userId] is in none. */
+    fun findHouseholdMembersOf(userId: UserId): List<HouseholdMember>
 
     /** The invitation whose code hash is [codeHash] and whose expiry is after [now], or null. */
     fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation?
@@ -21,6 +22,9 @@ interface HouseholdRepository {
      * of the household they were in. Returns [membership].
      */
     fun save(membership: HouseholdMembership): HouseholdMembership
+
+    /** Takes [userId] out of [householdId]; someone not in it is left as they are. */
+    fun deleteMembership(householdId: HouseholdId, userId: UserId)
 
     /** The invitations of [householdId] whose expiry is after [now], with who issued each, newest first. */
     fun findPendingInvitations(householdId: HouseholdId, now: Long): List<IssuedInvitation>

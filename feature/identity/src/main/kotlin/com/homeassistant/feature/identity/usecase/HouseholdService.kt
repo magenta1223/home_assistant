@@ -1,6 +1,7 @@
 package com.homeassistant.feature.identity.usecase
 
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
@@ -15,13 +16,18 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** Forms households and lets people join them with one-time invitation codes kept in [households]. */
+/**
+ * Forms households and lets people join them with one-time invitation codes kept in [households], and tells whether
+ * someone is in one.
+ */
 class HouseholdService(
     private val households: HouseholdRepository,
     private val clock: () -> Long = System::currentTimeMillis,
-) : Households {
+) : Households, HouseholdMembershipCheck {
 
     override fun membersOf(userId: UserId): List<RegisteredUser> = households.findMembersOf(userId)
+
+    override fun isInHousehold(userId: UserId): Boolean = households.findHouseholdOf(userId) != null
 
     override fun invite(userId: UserId): HouseholdInvitation {
         val household = households.findHouseholdOf(userId) ?: formHousehold(userId)

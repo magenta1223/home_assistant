@@ -12,6 +12,7 @@ import com.homeassistant.application.port.inbound.chat.SearchMemory
 import com.homeassistant.adapter.inbound.mcp.contextToolServer
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.domain.identity.UserId
 import io.ktor.server.application.Application
@@ -19,8 +20,14 @@ import io.ktor.server.auth.authenticate
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.routing.routing
 
+/**
+ * Serves the pages, sign-in, and the protected API. Every protected route except the session check and the household
+ * routes, which let a caller join a household, is served only to callers in a household as [householdMembership] tells;
+ * so are the context tools.
+ */
 fun Application.configureRoutes(
     sourceImport: SourceImport,
+    householdMembership: HouseholdMembershipCheck,
     knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
     httpApiKeys: Map<String, UserId> = emptyMap(),
     users: UserRegistry = UserRegistry.NONE,
@@ -44,17 +51,19 @@ fun Application.configureRoutes(
         publicLoginRoutes(authentication)
         authenticate(*HTTP_AUTHENTICATION_NAMES) {
             sessionStatusRoute()
-            knowledgeInjectionRoutes(sourceImport, knowledgeAudience)
-            chatRoutes(chat)
-            financeImportRoutes(importFinanceTransactions)
-            financeSpendingRoutes(findMonthlySpending)
-            paymentMethodSettingRoutes(paymentMethodSettings)
             householdRoutes(households)
+            householdMembersOnly(householdMembership) {
+                knowledgeInjectionRoutes(sourceImport, knowledgeAudience)
+                chatRoutes(chat)
+                financeImportRoutes(importFinanceTransactions)
+                financeSpendingRoutes(findMonthlySpending)
+                paymentMethodSettingRoutes(paymentMethodSettings)
+            }
         }
     }
     // Context tools authenticate with the per-turn context token instead of a user login.
     if (contextAccess != null && searchMemory != null && findTransactions != null) {
-        contextToolServer(contextAccess, searchMemory, findTransactions)
+        contextToolServer(contextAccess, householdMembership, searchMemory, findTransactions)
     }
 }
 

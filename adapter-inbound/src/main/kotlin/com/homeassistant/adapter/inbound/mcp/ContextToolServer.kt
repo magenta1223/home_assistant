@@ -2,6 +2,7 @@ package com.homeassistant.adapter.inbound.mcp
 
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.chat.SearchMemory
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
 import com.homeassistant.configuration.AppConfig
@@ -36,15 +37,16 @@ import java.time.format.DateTimeParseException
 /**
  * Serves the context tools an agent calls while it answers, over MCP Streamable HTTP at
  * [AppConfig.ROUTE_CONTEXT_TOOLS]. Each request is answered statelessly as the user its bearer context token was
- * issued for, so the agent cannot name a user; a request without a valid token is rejected with 401 before any MCP
- * message is read.
+ * issued for, so the agent cannot name a user; a request without a valid token is rejected with 401, and one whose
+ * user is in no household as [householdMembership] tells with 403, before any MCP message is read.
  */
 fun Application.contextToolServer(
     contextAccess: ContextAccess,
+    householdMembership: HouseholdMembershipCheck,
     searchMemory: SearchMemory,
     findTransactions: FindTransactions,
 ) {
-    authenticateContextOwner(contextAccess)
+    authenticateContextOwner(contextAccess, householdMembership)
     mcpStatelessStreamableHttp(path = AppConfig.ROUTE_CONTEXT_TOOLS) {
         toolsFor(call.attributes[CONTEXT_OWNER], searchMemory, findTransactions)
     }
@@ -54,13 +56,18 @@ fun Application.contextToolServer(
  * Resolves the owner of each context tool request's bearer token and keeps it on the call. The MCP SDK serves its own
  * route, so the check runs as a call interceptor instead of a Ktor authentication provider.
  */
-private fun Application.authenticateContextOwner(contextAccess: ContextAccess) {
+private fun Application.authenticateContextOwner(contextAccess: ContextAccess, householdMembership: HouseholdMembershipCheck) {
     intercept(ApplicationCallPipeline.Plugins) {
         if (context.request.path() != AppConfig.ROUTE_CONTEXT_TOOLS) return@intercept
         val contextToken = context.request.headers[HttpHeaders.Authorization]?.removePrefix(BEARER)
         val owner = contextToken?.let(contextAccess::ownerOf)
         if (owner == null) {
             context.respond(HttpStatusCode.Unauthorized)
+            finish()
+            return@intercept
+        }
+        if (!withContext(Dispatchers.IO) { householdMembership.isInHousehold(owner) }) {
+            context.respond(HttpStatusCode.Forbidden)
             finish()
             return@intercept
         }

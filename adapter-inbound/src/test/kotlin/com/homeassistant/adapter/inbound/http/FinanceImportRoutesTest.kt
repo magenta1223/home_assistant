@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
@@ -87,6 +88,7 @@ class FinanceImportRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = OperatorRegistry,
                 importFinanceTransactions = ledger,
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
             )
         }
     }
@@ -140,3 +142,6 @@ class FinanceImportRoutesTest {
         )
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

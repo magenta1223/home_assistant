@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import io.ktor.client.request.get
@@ -15,7 +16,7 @@ class RetiredEpisodeTreeRoutesTest {
             configureRoutes(object : SourceImport {
                 override fun submit(request: SourceImportRequest) = error("unused")
                 override fun findJob(userId: String, jobId: Int) = error("unused")
-            })
+            }, householdMembership = EVERYONE_IN_A_HOUSEHOLD)
         }
         assertEquals(HttpStatusCode.NotFound, client.get("/episodes").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/api/episode/tree").status)
@@ -32,3 +33,6 @@ class RetiredEpisodeTreeRoutesTest {
         assertFalse(client.get("/assets/app-menu.js").bodyAsText().contains("/episodes"))
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

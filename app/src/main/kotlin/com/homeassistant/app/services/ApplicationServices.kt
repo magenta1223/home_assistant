@@ -11,6 +11,7 @@ import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.chat.SearchMemory
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.infrastructure.runtime.RuntimeState
@@ -19,6 +20,8 @@ import com.homeassistant.infrastructure.runtime.RuntimeState
 class ApplicationServices internal constructor(
     /** The source import use case. */
     val sourceImport: SourceImport,
+    /** Whether a user is in a household, which every protected feature but joining one requires. */
+    val householdMembership: HouseholdMembershipCheck,
     /** Whom a user may let read the knowledge they submit. */
     val knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
     /** Episode-backed conversations, or null when the selected agent backend CLI is unavailable. */

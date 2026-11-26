@@ -12,7 +12,6 @@ import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation
-import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
@@ -35,11 +34,10 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
     }
 
     override fun findMembersOf(userId: UserId): List<RegisteredUser> = db.read {
-        usersWhere(UserTable.userId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId))
-    }
-
-    override fun findHouseholdIncluding(userId: UserId): List<RegisteredUser> = db.read {
-        usersWhere(HouseholdCondition.inHouseholdIncluding(UserTable.userId, userId))
+        UserTable.select(UserTable.userId, UserTable.displayName)
+            .where { UserTable.userId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId) }
+            .orderBy(UserTable.displayName.lowerCase())
+            .map { RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])) }
     }
 
     override fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation? = db.read {
@@ -81,10 +79,4 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
         db.write { HouseholdInvitationTable.deleteWhere { HouseholdInvitationTable.codeHash eq codeHash } }
     }
 
-    /** The users matching [condition], ordered by name ignoring case, read inside the caller's transaction. */
-    private fun usersWhere(condition: Op<Boolean>): List<RegisteredUser> =
-        UserTable.select(UserTable.userId, UserTable.displayName)
-            .where(condition)
-            .orderBy(UserTable.displayName.lowerCase())
-            .map { RegisteredUser(UserId(it[UserTable.userId]), checkNotNull(it[UserTable.displayName])) }
 }

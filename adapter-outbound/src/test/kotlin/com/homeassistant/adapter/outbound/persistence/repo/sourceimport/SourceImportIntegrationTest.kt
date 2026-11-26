@@ -63,9 +63,6 @@ class SourceImportIntegrationTest {
 
     @Test
     fun `a household member may read the submission, someone outside the household may not`() = withDatabase { db ->
-        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, USER_ID, 0))
-        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, OTHER_USER_ID, 0))
-
         submission(db).submit(request("member", AccessControl.restricted(listOf(USER_ID, OTHER_USER_ID))))
         val rejected = assertFailsWith<InvalidAllowedUsersException> {
             submission(db).submit(request("outsider", AccessControl.restricted(listOf(OUTSIDER.userId))))
@@ -75,12 +72,7 @@ class SourceImportIntegrationTest {
     }
 
     @Test
-    fun `the audience is the submitter's household, or the submitter alone when in none`() = withDatabase { db ->
-        assertEquals(listOf(USER), submission(db).audienceOf(USER_ID))
-
-        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, USER_ID, 0))
-        HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, OTHER_USER_ID, 0))
-
+    fun `the audience is the submitter's household`() = withDatabase { db ->
         assertEquals(listOf(USER, OTHER_USER), submission(db).audienceOf(USER_ID))
     }
 
@@ -209,6 +201,7 @@ class SourceImportIntegrationTest {
         try {
             val db = DatabaseFactory.init(path.toString())
             listOf(USER, OTHER_USER, OUTSIDER).forEach { UserRepositoryImpl(db).save(UserRegistration(it, PasswordHash("hash"))) }
+            listOf(USER_ID, OTHER_USER_ID).forEach { HouseholdRepositoryImpl(db).save(HouseholdMembership(HOME, it, 0)) }
             block(db)
         }
         finally { Files.deleteIfExists(path) }

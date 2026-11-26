@@ -1,5 +1,8 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
+import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import kotlin.test.assertIs
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
@@ -98,7 +101,9 @@ class CanonicalEpisodeBatchRepositoryTest {
     private inline fun withDatabase(prefix: String, block: (SqliteDatabases) -> Unit) {
         val path = Files.createTempFile(prefix, ".db")
         try {
-            block(DatabaseFactory.init(path.toString()))
+            val db = DatabaseFactory.init(path.toString())
+            HouseholdRepositoryImpl(db).save(HouseholdMembership(HouseholdId("household-1"), USER, 0))
+            block(db)
         } finally {
             Files.deleteIfExists(path)
         }

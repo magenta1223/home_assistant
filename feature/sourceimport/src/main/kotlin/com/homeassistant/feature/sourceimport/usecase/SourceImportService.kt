@@ -55,7 +55,7 @@ class SourceImportService(
     }
 
     override fun audienceOf(userId: UserId): List<RegisteredUser> =
-        rethrowAsUnavailable { household.findHouseholdIncluding(userId) }
+        rethrowAsUnavailable { household.findMembersOf(userId) }
 
     override fun findJob(userId: String, jobId: Int): SourceImportJobReport? {
         val requester = UserId(userId)

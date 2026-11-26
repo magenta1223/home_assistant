@@ -4,6 +4,7 @@ import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.chat.SearchMemory
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.serialization.JsonSerializer
@@ -109,6 +110,17 @@ class ContextToolServerTest {
     }
 
     @Test
+    fun `a request from a user who is in no household is rejected with 403`() = testApplication {
+        val search = RecordingSearch()
+        application { serve(search, householdMembership = HouseholdMembershipCheck { false }) }
+
+        val response = rpc("tools/call", """{"name":"search_memory","arguments":{"query":"현관"}}""", TURN_TOKEN)
+
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        assertTrue(search.calls.isEmpty())
+    }
+
+    @Test
     fun `a request without a context token is rejected with 401`() = testApplication {
         val search = RecordingSearch()
         application { serve(search) }
@@ -125,9 +137,15 @@ class ContextToolServerTest {
     private fun Application.serve(
         searchMemory: SearchMemory,
         findTransactions: FindTransactions = RecordingTransactions(),
+        householdMembership: HouseholdMembershipCheck = HouseholdMembershipCheck { true },
     ) {
         install(ContentNegotiation) { json(JsonSerializer.json) }
-        contextToolServer(ContextAccess { token -> OWNER.takeIf { token == TURN_TOKEN } }, searchMemory, findTransactions)
+        contextToolServer(
+            ContextAccess { token -> OWNER.takeIf { token == TURN_TOKEN } },
+            householdMembership,
+            searchMemory,
+            findTransactions,
+        )
     }
 
     private suspend fun ApplicationTestBuilder.rpc(method: String, params: String, token: String): HttpResponse =

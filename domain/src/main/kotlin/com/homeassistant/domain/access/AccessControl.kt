@@ -24,8 +24,8 @@ data class AccessControl(
     }
 
     /**
-     * True when [requester] may read what this guards. [ownerHousehold] is the owner's household now, the owner
-     * included; it is the owner alone when the owner is in no household.
+     * True when [requester] may read what this guards. [ownerHousehold] holds the members of the owner's household
+     * now; it is empty when the owner is in no household, so then no one reads PUBLIC access.
      */
     fun isVisibleTo(requester: UserId, ownerHousehold: Set<UserId>): Boolean = when (visibility) {
         Visibility.PUBLIC -> requester in ownerHousehold

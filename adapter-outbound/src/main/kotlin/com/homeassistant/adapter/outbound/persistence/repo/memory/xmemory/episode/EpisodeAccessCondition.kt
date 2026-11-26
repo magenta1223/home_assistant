@@ -31,10 +31,10 @@ internal object EpisodeAccessCondition {
             sharedWithHouseholdOf(owner) or (EpisodeTable.id inSubQuery viewedByAll(access.allowedUserIds))
     }
 
-    /** PUBLIC episodes created by [userId] or by a member of their household. */
+    /** PUBLIC episodes created by a member of the household of [userId], none when [userId] is in no household. */
     private fun sharedWithHouseholdOf(userId: UserId): Op<Boolean> =
         (EpisodeTable.visibility eq Visibility.PUBLIC.name) and
-            HouseholdCondition.inHouseholdIncluding(EpisodeTable.createdByUserId, userId)
+            (EpisodeTable.createdByUserId inSubQuery HouseholdCondition.membersOfHouseholdOf(userId))
 
     private fun viewedByAll(userIds: Set<String>) = EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
         .where { EpisodeViewerTable.userId inList userIds }

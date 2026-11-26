@@ -30,23 +30,15 @@ class HouseholdVisibilityTest {
     }
 
     @Test
-    fun `someone in another household or in none reads no household episode or Component`() = withStores { stores ->
+    fun `someone in another household reads no household episode or Component`() = withStores { stores ->
         stores.join(HOME, listOf(CREATOR, MEMBER))
         stores.join(OTHER_HOME, listOf(NEIGHBOR))
         stores.saveEpisode(CREATOR, "현관 비밀번호는 매달 바뀐다")
 
-        listOf(NEIGHBOR, LONER).forEach { requester ->
+        listOf(NEIGHBOR).forEach { requester ->
             assertTrue(stores.episodes.findVisibleTo(requester).isEmpty())
             assertTrue(stores.components.findVisibleTo(requester).isEmpty())
         }
-    }
-
-    @Test
-    fun `a creator in no household still reads their own household episodes and Components`() = withStores { stores ->
-        val episode = stores.saveEpisode(LONER, "화분 물주기는 일요일")
-
-        assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(LONER).map { it.id })
-        assertEquals(listOf("fact"), stores.components.findVisibleTo(LONER).map { it.statement })
     }
 
     @Test
@@ -106,6 +98,5 @@ class HouseholdVisibilityTest {
         val CREATOR = UserId("creator")
         val MEMBER = UserId("member")
         val NEIGHBOR = UserId("neighbor")
-        val LONER = UserId("loner")
     }
 }

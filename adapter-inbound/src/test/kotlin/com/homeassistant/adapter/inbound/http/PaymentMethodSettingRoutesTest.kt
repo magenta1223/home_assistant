@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
 import com.homeassistant.application.port.inbound.identity.UserRegistry
@@ -101,6 +102,7 @@ class PaymentMethodSettingRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 users = OperatorRegistry,
                 paymentMethodSettings = settings,
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
             )
         }
     }
@@ -136,3 +138,6 @@ class PaymentMethodSettingRoutesTest {
         val OPERATOR = UserId("operator")
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

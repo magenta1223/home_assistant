@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
@@ -101,6 +102,7 @@ class HouseholdRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 users = OperatorRegistry,
                 households = households,
+                householdMembership = NO_ONE_IN_A_HOUSEHOLD,
             )
         }
     }
@@ -143,3 +145,6 @@ class HouseholdRoutesTest {
         val MEMBERS = listOf(RegisteredUser(UserId("member-1"), "김동훈"), RegisteredUser(UserId("member-2"), "홍승민"))
     }
 }
+
+/** The household routes serve callers in no household, so these tests run as one. */
+private val NO_ONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { false }

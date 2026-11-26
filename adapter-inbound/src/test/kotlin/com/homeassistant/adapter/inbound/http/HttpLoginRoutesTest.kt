@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -128,6 +129,7 @@ class HttpLoginRoutesTest {
                     configureRoutes(
                         sourceImport = unusedSourceImport(),
                         httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_KEY) to UserId("not-registered")),
+                        householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                     )
                 }
                 startApplication()
@@ -144,6 +146,7 @@ class HttpLoginRoutesTest {
                 override fun list() = listOf(MACHINE)
             },
             authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher),
+            householdMembership = EVERYONE_IN_A_HOUSEHOLD,
         )
     }
 
@@ -213,3 +216,6 @@ class HttpLoginRoutesTest {
         val MACHINE = RegisteredUser(UserId("kakao-exporter"), "카카오 내보내기")
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

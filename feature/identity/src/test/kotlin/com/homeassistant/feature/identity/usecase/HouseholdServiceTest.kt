@@ -13,6 +13,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class HouseholdServiceTest {
@@ -27,6 +28,17 @@ class HouseholdServiceTest {
         assertEquals(listOf(DONGHOON, SEUNGMIN), service.join(SEUNGMIN.userId, invitation.code))
         assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId))
         assertFailsWith<InvalidInvitationException> { service.join(GUEST.userId, invitation.code) }
+    }
+
+    @Test
+    fun `someone is in a household once they form or join one`() {
+        assertFalse(service.isInHousehold(SEUNGMIN.userId))
+
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        assertTrue(service.isInHousehold(DONGHOON.userId))
+        assertTrue(service.isInHousehold(SEUNGMIN.userId))
+        assertFalse(service.isInHousehold(GUEST.userId))
     }
 
     @Test

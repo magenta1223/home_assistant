@@ -31,8 +31,8 @@ sequenceDiagram
 
     Caller->>Import: submit(request)
     Import->>Access: request.userId 인가
-    Import->>Household: findHouseholdIncluding(request.userId)
-    Note over Import: restricted audience는 제출자 가구 구성원(가구가 없으면 본인)이어야 한다
+    Import->>Household: findMembersOf(request.userId)
+    Note over Import: restricted audience는 제출자 가구 구성원이어야 한다
     Import->>Sources: save(source, records, submittedBy, access)
     alt 동일 record가 다른 열람 범위로 저장됨
         Sources-->>Import: AccessConflict(existingAccess)

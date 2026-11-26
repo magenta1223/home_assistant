@@ -18,9 +18,8 @@ class AccessControlTest {
     }
 
     @Test
-    fun `household access of an owner in no household is visible to the owner alone`() {
-        assertTrue(AccessControl.PUBLIC.isVisibleTo(UserId("owner"), setOf(UserId("owner"))))
-        assertFalse(AccessControl.PUBLIC.isVisibleTo(UserId("member-1"), setOf(UserId("owner"))))
+    fun `household access of an owner in no household is visible to no one`() {
+        assertFalse(AccessControl.PUBLIC.isVisibleTo(UserId("owner"), emptySet()))
     }
 
     @Test

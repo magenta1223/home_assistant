@@ -104,7 +104,9 @@ class ComponentRepositoryTest {
     private fun withDatabase(block: (SqliteDatabases, String) -> Unit) {
         val path = Files.createTempFile("component-store", ".db")
         try {
-            block(DatabaseFactory.init(path.toString()), path.toString())
+            val db = DatabaseFactory.init(path.toString())
+            HouseholdRepositoryImpl(db).save(HouseholdMembership(HouseholdId("household-1"), CREATOR, 0))
+            block(db, path.toString())
         } finally {
             Files.deleteIfExists(path)
         }

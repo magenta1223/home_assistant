@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import io.ktor.client.request.get
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 class StaticPagesTest {
     @Test
     fun `pages and their shared assets are served from the static folder`() = testApplication {
-        application { configureRoutes(unusedAnalysis) }
+        application { configureRoutes(unusedAnalysis, householdMembership = EVERYONE_IN_A_HOUSEHOLD) }
 
         val page = client.get("/knowledge")
         assertEquals(HttpStatusCode.OK, page.status)
@@ -34,7 +35,7 @@ class StaticPagesTest {
 
     @Test
     fun `classpath files outside the static folder are not served`() = testApplication {
-        application { configureRoutes(unusedAnalysis) }
+        application { configureRoutes(unusedAnalysis, householdMembership = EVERYONE_IN_A_HOUSEHOLD) }
 
         for (path in listOf(
             "/kakao/korean-timestamp-export.txt",
@@ -50,3 +51,6 @@ class StaticPagesTest {
         override fun findJob(userId: String, jobId: Int) = error("unused")
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

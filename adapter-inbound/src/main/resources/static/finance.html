@@ -200,6 +200,7 @@
         showLogin();
         return;
       }
+      if (window.HomeSecondBrainAuth.toFamilyWhenOutsideHousehold(response)) return;
       if (!response.ok) throw new Error();
       showSpending(await response.json());
       setStatus('', '');

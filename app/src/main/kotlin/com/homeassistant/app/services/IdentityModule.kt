@@ -18,6 +18,6 @@ internal class IdentityModule(repositories: RepositoryStores) {
         Pbkdf2PasswordHasher(),
     )
 
-    /** Forms households by invitation. */
+    /** Forms households by invitation and tells whether someone is in one. */
     val households = HouseholdService(repositories.households)
 }

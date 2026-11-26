@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -85,6 +86,7 @@ class ChatRoutesTest {
                     RegisteredUser(UserId("member-2"), "둘째"),
                 ),
                 chat = conversation,
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
             )
         }
 
@@ -156,6 +158,7 @@ class ChatRoutesTest {
             httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("member-1")),
             users = FixedUserRegistry(RegisteredUser(UserId("member-1"), "첫째")),
             chat = chat,
+            householdMembership = EVERYONE_IN_A_HOUSEHOLD,
         )
     }
 
@@ -196,3 +199,6 @@ class ChatRoutesTest {
         const val SECOND_API_TOKEN = "second-test-token"
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

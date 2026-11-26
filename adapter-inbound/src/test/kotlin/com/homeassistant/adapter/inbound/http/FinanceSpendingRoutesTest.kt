@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.MonthlySpending
 import com.homeassistant.application.port.inbound.finance.SpendingGroup
@@ -96,6 +97,7 @@ class FinanceSpendingRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = OperatorRegistry,
                 findMonthlySpending = spending,
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
             )
         }
     }
@@ -153,3 +155,6 @@ class FinanceSpendingRoutesTest {
         )
     }
 }
+
+/** Every caller of these tests is in a household. */
+private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

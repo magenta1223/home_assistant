@@ -568,6 +568,7 @@
 
   async function loadUsers() {
     const response = await fetch('/api/knowledge/users');
+    if (window.HomeSecondBrainAuth.toFamilyWhenOutsideHousehold(response)) return;
     if (!response.ok) {
       showLogin();
       return;

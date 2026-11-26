@@ -16,6 +16,7 @@ class ApplicationServicesTest {
         val events = mutableListOf<String>()
         val services = ApplicationServices(
             sourceImport = unusedSourceImport(),
+            householdMembership = { true },
             runtimes = listOf(
                 RecordingRuntime("embedding", events),
                 RecordingRuntime("codex", events),
@@ -51,6 +52,7 @@ class ApplicationServicesTest {
         val embedding = RecordingRuntime("embedding", events)
         val services = ApplicationServices(
             sourceImport = unusedSourceImport(),
+            householdMembership = { true },
             runtimes = listOf(
                 embedding,
                 RecordingRuntime("expiry", events, stopFailure = IllegalStateException("stop failed")),

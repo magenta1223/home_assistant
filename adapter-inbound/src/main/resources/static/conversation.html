@@ -235,6 +235,7 @@
         body: JSON.stringify({ question: text })
       });
       const body = await readJson(response);
+      if (window.HomeSecondBrainAuth.toFamilyWhenOutsideHousehold(response)) return;
       if (!response.ok) throw new ConversationError(response.status, body.error);
       pending.className = 'message assistant';
       pending.querySelector('.bubble').textContent = body.answer;

@@ -31,6 +31,12 @@
     },
     logout: function () {
       return fetch('/api/auth/logout', { method: 'POST' });
+    },
+    // Sends a signed-in caller in no household to the family page to join one; returns whether it did.
+    toFamilyWhenOutsideHousehold: function (response) {
+      if (response.status !== 403) return false;
+      global.location.assign('/family');
+      return true;
     }
   });
 })(window);

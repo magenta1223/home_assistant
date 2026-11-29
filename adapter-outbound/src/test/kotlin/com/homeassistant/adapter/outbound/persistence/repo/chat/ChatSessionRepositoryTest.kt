@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.repo.episodeconversation
+package com.homeassistant.adapter.outbound.persistence.repo.chat
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.feature.chat.port.outbound.ChatId

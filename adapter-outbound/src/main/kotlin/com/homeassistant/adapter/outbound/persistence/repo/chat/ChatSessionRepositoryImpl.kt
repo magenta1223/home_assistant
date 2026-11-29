@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.repo.episodeconversation
+package com.homeassistant.adapter.outbound.persistence.repo.chat
 
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.ActiveChatSessionTable

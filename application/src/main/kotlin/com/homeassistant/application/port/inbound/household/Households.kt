@@ -20,7 +20,7 @@ interface Households {
     /**
      * A one-time code another person enters to join the household of [userId].
      *
-     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * @throws com.homeassistant.application.port.inbound.access.PermissionDeniedException when [userId] is not an
      * admin of a household
      */
     fun invite(userId: UserId): HouseholdInvitation
@@ -28,7 +28,7 @@ interface Households {
     /**
      * The invitations of the household of [userId] that are not used or expired yet, newest first.
      *
-     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * @throws com.homeassistant.application.port.inbound.access.PermissionDeniedException when [userId] is not an
      * admin of a household
      */
     fun pendingInvitations(userId: UserId): List<PendingInvitation>
@@ -36,7 +36,7 @@ interface Households {
     /**
      * Revokes invitation [invitationId] of the household of [userId]; an unknown invitation is already revoked.
      *
-     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * @throws com.homeassistant.application.port.inbound.access.PermissionDeniedException when [userId] is not an
      * admin of a household
      */
     fun revokeInvitation(userId: UserId, invitationId: String)
@@ -53,7 +53,7 @@ interface Households {
      * Takes [memberId] out of the household of [userId]; they then use nothing but joining a household. Someone not in
      * the household is already out of it.
      *
-     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * @throws com.homeassistant.application.port.inbound.access.PermissionDeniedException when [userId] is not an
      * admin of a household
      * @throws LastAdminException when [memberId] is the household's only admin
      */
@@ -62,7 +62,7 @@ interface Households {
     /**
      * Gives [memberId] of the household of [userId] the role [role].
      *
-     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId] is not an
+     * @throws com.homeassistant.application.port.inbound.access.PermissionDeniedException when [userId] is not an
      * admin of a household
      * @throws NotAHouseholdMemberException when [memberId] is not in the household of [userId]
      * @throws LastAdminException when the change would leave the household without an admin

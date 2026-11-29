@@ -5,7 +5,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupReposit
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
 import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding

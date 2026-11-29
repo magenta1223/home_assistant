@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.domain.household.HouseholdRole

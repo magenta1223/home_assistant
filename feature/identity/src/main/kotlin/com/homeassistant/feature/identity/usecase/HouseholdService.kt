@@ -1,6 +1,6 @@
 package com.homeassistant.feature.identity.usecase
 
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.household.Permission
 import com.homeassistant.domain.household.HouseholdMember

@@ -5,7 +5,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRep
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.domain.memory.xmemory.episode.Episode
-import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
 import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 

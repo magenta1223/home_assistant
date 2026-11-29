@@ -5,7 +5,7 @@ import com.homeassistant.application.port.inbound.household.LastAdminException
 import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
 import com.homeassistant.domain.household.HouseholdId

@@ -12,7 +12,7 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportReque
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.access.Visibility

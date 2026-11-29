@@ -14,7 +14,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.domain.memory.xmemory.group.Group
 import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
 import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.access.AccessControl

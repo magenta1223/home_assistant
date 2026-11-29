@@ -10,7 +10,7 @@ fun interface HouseholdImportBacklog {
      * How many import jobs the members of the household of [userId] submitted are pending, in progress or failed, and
      * the latest failures.
      *
-     * @throws com.homeassistant.application.port.inbound.identity.PermissionDeniedException when [userId]'s role does
+     * @throws com.homeassistant.application.port.inbound.access.PermissionDeniedException when [userId]'s role does
      * not grant seeing the sync status
      */
     fun backlogOf(userId: UserId): ImportBacklog

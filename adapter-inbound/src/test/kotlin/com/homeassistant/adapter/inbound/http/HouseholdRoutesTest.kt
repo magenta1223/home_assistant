@@ -6,7 +6,7 @@ import com.homeassistant.application.port.inbound.household.LastAdminException
 import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
 import io.ktor.client.request.put
 import com.homeassistant.application.port.inbound.household.PendingInvitation
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import io.ktor.client.request.delete
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException

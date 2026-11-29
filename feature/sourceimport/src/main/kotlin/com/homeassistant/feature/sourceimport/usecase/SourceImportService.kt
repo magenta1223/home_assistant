@@ -1,6 +1,6 @@
 package com.homeassistant.feature.sourceimport.usecase
 
-import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.FailedImport
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
@@ -9,7 +9,7 @@ import com.homeassistant.application.port.outbound.household.PermissionPolicy
 import com.homeassistant.domain.source.SourceImportJobStatus
 import java.time.Instant
 import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
 import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport

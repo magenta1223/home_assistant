@@ -1,7 +1,7 @@
 package com.homeassistant.feature.sourceimport.usecase
 
 import com.homeassistant.application.port.inbound.sourceimport.AnalyzeSubmittedSources
-import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisRoundResult
+import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
@@ -17,8 +17,8 @@ import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Claims submitted analyses from the [SourceImportJobQueue] one at a time, stores the records interpreted from their
- * reference, and records each outcome on the job. Episodes are extracted from the stored records by the memory update.
+ * Claims submitted analyses from the [SourceImportJobQueue] one at a time until none is ready, stores the records
+ * interpreted from their reference, and records each outcome on the job. Episodes are extracted from the stored records by the memory update.
  * A failed job is retried after [retryDelayMillis] until [maxAttempts]; a job left in progress longer than
  * [processingLeaseMillis] is reclaimed.
  */
@@ -37,22 +37,25 @@ class AnalyzeSubmittedSourcesService(
         require(maxAttempts > 0) { "maxAttempts must be positive" }
     }
 
-    override suspend fun analyzeNextJob(): SourceAnalysisRoundResult {
-        val job = claimNext() ?: return SourceAnalysisRoundResult.Idle
-        return runCatching { storeRecords(job.submission) }
+    override suspend fun analyzeReadyJobs(): List<SourceAnalysisResult> = buildList {
+        for (job in generateSequence(::claimNext)) add(analyze(job))
+    }
+
+    /** Stores the records [job] covers and records on it how that ended. */
+    private suspend fun analyze(job: SourceImportJob): SourceAnalysisResult =
+        runCatching { storeRecords(job.submission) }
             .fold(
                 onSuccess = { recordCount ->
                     jobs.markCompleted(job.id, job.attempt, recordCount, clock.millis())
-                    SourceAnalysisRoundResult.Completed(job.id, recordCount)
+                    SourceAnalysisResult.Completed(job.id, recordCount)
                 },
                 onFailure = { failure ->
                     if (failure is CancellationException) throw failure
                     val reason = failure.message ?: failure.javaClass.simpleName
                     jobs.markFailed(job.id, job.attempt, reason, clock.millis())
-                    SourceAnalysisRoundResult.Failed(job.id, reason)
+                    SourceAnalysisResult.Failed(job.id, reason)
                 },
             )
-    }
 
     /** The oldest job that is ready now. */
     private fun claimNext(): SourceImportJob? {

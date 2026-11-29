@@ -14,8 +14,8 @@ reference를 해석해 source record로 저장하고, job이 다루는 record �
 
 HTTP adapter가 인증된 principal의 application userId, source, access를 `SourceImport.submit`에 직접 전달하고,
 같은 사용자가 `SourceImport.findJob`으로 job의 상태·record 수·마지막 오류를 조회한다. 다른 사용자의 job은 찾지 못한다.
-scheduler adapter의 `SourceImportWorker`가 `AnalyzeSubmittedSources.analyzeNextJob`을 준비된 job이 없을 때까지
-한 스레드에서 차례로 호출하므로 두 job이 동시에 처리되지 않는다. job이 없으면 10초 뒤 다시 확인한다.
+`AnalyzeSubmittedSources.analyzeReadyJobs`는 준비된 job이 없을 때까지 job을 하나씩 차례로 분석하므로 두 job이 동시에
+처리되지 않는다. scheduler adapter의 `SourceImportWorker`는 한 스레드에서 이것을 10초 간격으로 한 번씩 호출하고 결과를 기록한다.
 사용자 목록 조회는 공통 `UserRegistry`를 사용한다. 채널 identity 해석과 등록 대기 workflow는 없다.
 
 ## 접수
@@ -61,11 +61,9 @@ sequenceDiagram
     participant Sources as SourceRecordRepository
     participant Reference as SourceReferenceInterpreter
 
-    Worker->>Round: analyzeNextJob()
-    Round->>Jobs: claimNext(now, retryBefore, staleProcessingBefore, maxAttempts)
-    alt 준비된 job 없음
-        Round-->>Worker: Idle
-    else job claim
+    Worker->>Round: analyzeReadyJobs()
+    loop 준비된 job이 있는 동안
+        Round->>Jobs: claimNext(now, retryBefore, staleProcessingBefore, maxAttempts)
         opt job에 reference가 있음
             Round->>Sources: findReferenceContent(referenceId)
             Round->>Reference: interpret(reference)
@@ -73,9 +71,9 @@ sequenceDiagram
             Round->>Sources: save(source, segment records, requestedBy, job access)
         end
         Round->>Jobs: markCompleted(recordCount)
-        Round-->>Worker: Completed(jobId, recordCount)
+        Note over Round,Jobs: 어느 단계든 실패하면 markFailed(reason) 후 Failed(jobId, reason)
     end
-    Note over Round,Jobs: 어느 단계든 실패하면 markFailed(reason) 후 Failed(jobId, reason)
+    Round-->>Worker: 분석한 job마다 Completed(jobId, recordCount) 또는 Failed(jobId, reason), 없으면 빈 목록
 ```
 
 PDF·이미지 reference는 최대 20MB까지 받는다. PDF는 네 페이지 단위로 렌더링하고 이미지와 함께

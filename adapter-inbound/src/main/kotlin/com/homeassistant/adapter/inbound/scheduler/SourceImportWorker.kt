@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.inbound.scheduler
 
 import com.homeassistant.application.port.inbound.sourceimport.AnalyzeSubmittedSources
-import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisRoundResult
+import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisResult
 import com.homeassistant.infrastructure.runtime.AbstractRuntime
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
@@ -10,8 +10,8 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs [AnalyzeSubmittedSources] every [intervalSeconds] until no job is ready and logs each outcome. Every round
- * runs on the one thread of [executor], so two analyses never call the language model at the same time.
+ * Runs [AnalyzeSubmittedSources] every [intervalSeconds] and logs how each analyzed job ended. Every run is on the one
+ * thread of [executor], so two analyses never call the language model at the same time.
  */
 class SourceImportWorker(
     private val analyzeSubmittedSources: AnalyzeSubmittedSources,
@@ -24,12 +24,10 @@ class SourceImportWorker(
         executor.scheduleWithFixedDelay(::analyzeReadyJobs, 0, intervalSeconds, TimeUnit.SECONDS)
     }
 
-    /**
-     * Analyzes ready jobs one at a time until none is left, so a queued job does not wait a whole interval behind
-     * another. Contains every failure: an exception escaping a scheduled task would cancel later runs.
-     */
+    /** Contains every failure: an exception escaping a scheduled task would cancel later runs. */
     internal fun analyzeReadyJobs() {
-        runCatching { runBlocking { analyzeUntilIdle() } }
+        runCatching { runBlocking { analyzeSubmittedSources.analyzeReadyJobs() } }
+            .onSuccess { analyzed -> analyzed.forEach(::log) }
             .onFailure { log.warn("Source import round failed", it) }
     }
 
@@ -37,20 +35,12 @@ class SourceImportWorker(
         executor.shutdownNow()
     }
 
-    private suspend fun analyzeUntilIdle() {
-        do {
-            val round = analyzeSubmittedSources.analyzeNextJob()
-            log(round)
-        } while (round != SourceAnalysisRoundResult.Idle)
-    }
-
-    private fun log(round: SourceAnalysisRoundResult) {
-        when (round) {
-            SourceAnalysisRoundResult.Idle -> Unit
-            is SourceAnalysisRoundResult.Completed ->
-                log.info("Source import job completed jobId={} records={}", round.jobId, round.recordCount)
-            is SourceAnalysisRoundResult.Failed ->
-                log.warn("Source import job failed jobId={} reason={}", round.jobId, round.reason)
+    private fun log(analysis: SourceAnalysisResult) {
+        when (analysis) {
+            is SourceAnalysisResult.Completed ->
+                log.info("Source import job completed jobId={} records={}", analysis.jobId, analysis.recordCount)
+            is SourceAnalysisResult.Failed ->
+                log.warn("Source import job failed jobId={} reason={}", analysis.jobId, analysis.reason)
         }
     }
 

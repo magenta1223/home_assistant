@@ -19,7 +19,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episod
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUsersException
 import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
-import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisRoundResult
+import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisResult
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretation
@@ -84,8 +84,8 @@ class SourceImportIntegrationTest {
     fun `an admin sees how the household's imports are going, without other households' jobs`() = withDatabase { db ->
         val reference = SourceReferenceDraft("broken.pdf", "application/pdf", "broken".toByteArray())
         submission(db).submit(referenceRequest(reference))
+        worker(db, SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }).analyzeReadyJobs()
         submission(db).submit(request("waiting"))
-        worker(db, SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }).analyzeNextJob()
         SourceImportJobQueueRepository(db).enqueue(
             SourceImportSubmission(OUTSIDER.userId, HouseholdId("household-2"), SourceDescriptor("test", "outside"), emptyList(), null, AccessControl.HOUSEHOLD),
             now = 0,
@@ -107,9 +107,9 @@ class SourceImportIntegrationTest {
     fun `a completed job stores the submitter's records for extraction without extracting Episodes`() = withDatabase { db ->
         val submitted = submission(db).submit(request("a"))
 
-        val round = worker(db).analyzeNextJob()
+        val analyzed = worker(db).analyzeReadyJobs()
 
-        assertEquals(SourceAnalysisRoundResult.Completed(submitted.jobId, 1), round)
+        assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), analyzed)
         val claim = waitingRecords(db)
         assertEquals(USER_ID, claim.submittedBy)
         assertEquals(listOf("a"), claim.document.records.map { it.deduplicationKey })
@@ -128,13 +128,13 @@ class SourceImportIntegrationTest {
         assertEquals(1, submitted.importedRecordCount)
         assertEquals(2, submitted.alreadyStoredRecordCount)
         assertEquals(Visibility.HOUSEHOLD, submitted.visibility)
-        assertEquals(SourceAnalysisRoundResult.Completed(submitted.jobId, 1), worker(db).analyzeNextJob())
+        assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), worker(db).analyzeReadyJobs())
     }
 
     @Test
     fun `only the submitter can see how the job went`() = withDatabase { db ->
         val submitted = submission(db).submit(request("a"))
-        worker(db).analyzeNextJob()
+        worker(db).analyzeReadyJobs()
 
         val report = submission(db).findJob(USER_ID.value, submitted.jobId)
 
@@ -157,10 +157,10 @@ class SourceImportIntegrationTest {
         }
         val submitted = submission(db).submit(referenceRequest(reference))
 
-        val round = worker(db, interpreter).analyzeNextJob()
+        val analyzed = worker(db, interpreter).analyzeReadyJobs()
 
         assertEquals(1, submitted.importedRecordCount)
-        assertEquals(SourceAnalysisRoundResult.Completed(submitted.jobId, 3), round)
+        assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 3)), analyzed)
         val records = waitingRecords(db).document.records
         assertEquals(listOf("typed", "reference:${reference.sha256}:page-1", "reference:${reference.sha256}:page-2"), records.map { it.deduplicationKey })
         assertTrue(records[1].content.contains("첫 페이지 해석"))
@@ -174,10 +174,22 @@ class SourceImportIntegrationTest {
         val interpreter = SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }
         val submitted = submission(db).submit(referenceRequest(reference))
 
-        val round = worker(db, interpreter).analyzeNextJob()
+        val analyzed = worker(db, interpreter).analyzeReadyJobs()
 
-        assertEquals(SourceAnalysisRoundResult.Failed(submitted.jobId, "PDF reference could not be opened"), round)
+        assertEquals(listOf(SourceAnalysisResult.Failed(submitted.jobId, "PDF reference could not be opened")), analyzed)
         assertEquals(listOf("typed"), waitingRecords(db).document.records.map { it.deduplicationKey })
+    }
+
+    @Test
+    fun `ready jobs are analyzed oldest first until none is ready`() = withDatabase { db ->
+        val first = submission(db).submit(request("a"))
+        val second = submission(db).submit(request("b"))
+
+        assertEquals(
+            listOf(SourceAnalysisResult.Completed(first.jobId, 1), SourceAnalysisResult.Completed(second.jobId, 1)),
+            worker(db).analyzeReadyJobs(),
+        )
+        assertTrue(worker(db).analyzeReadyJobs().isEmpty())
     }
 
     private fun submission(db: SqliteDatabases) = SourceImportService(
@@ -195,7 +207,6 @@ class SourceImportIntegrationTest {
         jobs = SourceImportJobQueueRepository(db),
         sourceRecords = SourceRecordRepositoryImpl(db),
         referenceInterpreter = interpreter,
-        retryDelayMillis = 0,
     )
 
     /** The stored records waiting for xMemory extraction, claimed the way the memory update claims them. */

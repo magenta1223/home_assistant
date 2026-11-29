@@ -21,7 +21,7 @@ import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUse
 import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
 import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisResult
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretation
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter

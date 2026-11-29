@@ -4,7 +4,7 @@ import com.homeassistant.domain.household.HouseholdId
 import kotlin.test.assertFailsWith
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey

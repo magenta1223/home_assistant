@@ -6,7 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal

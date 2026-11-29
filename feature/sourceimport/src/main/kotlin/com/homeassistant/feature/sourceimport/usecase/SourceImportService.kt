@@ -23,8 +23,8 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.application.port.outbound.household.HouseholdMembers
-import com.homeassistant.application.port.outbound.source.SourceRecordRepository
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.application.port.outbound.identity.UserAccessPolicy

@@ -4,7 +4,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.source.SourceImportJobStatus
 import com.homeassistant.domain.identity.UserId

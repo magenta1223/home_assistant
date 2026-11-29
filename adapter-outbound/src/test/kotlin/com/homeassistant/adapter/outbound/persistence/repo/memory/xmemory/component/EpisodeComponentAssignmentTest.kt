@@ -2,7 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.compo
 
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.EpisodeEmbeddingRepositoryImpl
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch

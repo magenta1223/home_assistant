@@ -3,7 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.identity.UserId

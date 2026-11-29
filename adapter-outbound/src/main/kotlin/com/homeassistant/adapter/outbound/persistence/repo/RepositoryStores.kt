@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo
 
-import com.homeassistant.application.port.outbound.source.SourceRecordRepository
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue

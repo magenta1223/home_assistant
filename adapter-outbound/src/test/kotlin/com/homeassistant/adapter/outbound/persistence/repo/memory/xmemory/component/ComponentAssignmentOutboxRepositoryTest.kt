@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
-import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory

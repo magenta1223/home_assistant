@@ -11,15 +11,12 @@ import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.domain.memory.xmemory.group.Group
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
 import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
-import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.memory.xmemory.component.Component
 import kotlin.test.*
@@ -31,7 +28,6 @@ class ComponentSearcherTest {
     private val north = EmbeddingVector.normalized(listOf(0.0, 1.0))
     private val northEast = EmbeddingVector.normalized(listOf(1.0, 1.0))
     private val onlyB = AccessControl.restricted(listOf(UserId("b")))
-    private val ab = AccessControl.restricted(listOf(a, UserId("b")))
 
     @Test fun `backbone components the requester can read are kept`() {
         val fixture = Fixture(
@@ -89,12 +85,6 @@ class ComponentSearcherTest {
         assertEquals(setOf(1, 2, 3), fixture.searcher().search(a, "q").map { it.id }.toSet())
     }
 
-    @Test fun `a component whose source episode the reader no longer shows is dropped`() {
-        val fixture = Fixture(component(1, east, 11, ab), component(2, north, 12))
-        fixture.visible = setOf(12)
-        assertEquals(listOf(2), fixture.searcher().search(a, "q").map { it.id })
-    }
-
     @Test fun `no component needs no embedding and an unauthorized user is rejected`() {
         val empty = Fixture()
         assertTrue(empty.searcher().search(a, "q").isEmpty())
@@ -115,7 +105,6 @@ class ComponentSearcherTest {
         private val vectors = components.associate { it.first.statement to it.second }
         val queries = mutableListOf<String>()
         val groups = mutableListOf<StoredGroup>()
-        var visible: Set<Int>? = null
 
         private val reader = object : ComponentRepository {
             override fun findCovering(access: AccessControl, household: HouseholdId) = byId.values.filter { it.access.covers(access) }
@@ -151,25 +140,6 @@ class ComponentSearcherTest {
                     override fun save(change: GroupChange) = error("search never saves Groups")
                 },
                 embeddings,
-                object : EpisodeRepository {
-                    override fun findVisibleTo(userId: UserId) = byId.values
-                        .filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
-                        .map { it.sourceEpisodeId }
-                        .distinct()
-                        .filter { visible == null || it in visible!! }
-                        .map {
-                            Episode(
-                                it,
-                                "creator",
-                                "title $it",
-                                "episode $it",
-                                AccessControl.HOUSEHOLD,
-                                listOf(1),
-                                it.toLong()
-                            )
-                        }
-                    override fun save(batch: EpisodeBatch) = error("search never saves episodes")
-                },
                 componentEmbeddings,
                 UserAccessPolicy { authorized },
                 settings,

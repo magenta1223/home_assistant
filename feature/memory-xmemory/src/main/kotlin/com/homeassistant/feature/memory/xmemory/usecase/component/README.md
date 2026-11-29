@@ -68,16 +68,14 @@ sequenceDiagram
     participant Query as EmbeddingGenerator
     participant Groups as GroupRepository
     participant Components as ComponentRepository
-    participant Episodes as EpisodeRepository
     Caller->>Search: 1. search(userId, question)
     Search->>Search: 2. 사용자 인가 확인
-    Search->>Components: 3. findVisibleTo(userId): 사용자가 읽을 수 있는 Component와 문장 벡터
+    Search->>Components: 3. findVisibleTo(userId): 출처 Episode를 사용자가 읽을 수 있는 Component와 문장 벡터
     Search->>Query: 4. 질문 벡터 (같은 모델, query: 규약)
-    Search->>Episodes: 5. findVisibleTo(userId): 사용자가 읽을 수 있는 Episode
-    Search->>Groups: 6. findVisibleTo(userId): 읽을 수 있는 소속이 있는 Group의 중심과 그 소속 Component
-    Search->>Search: 7. 가까운 Group 5개와 kNN 이웃 Group(합쳐 20개까지) 중 backbone 3개의 Component ∪ 가까운 Component 20개
-    Search->>Search: 8. 출처 Episode가 보이는 후보 중 backbone Component 5개
-    Search-->>Caller: 9. Component별 출처 Episode(앞 Component에 나온 Episode는 빼고)
+    Search->>Groups: 5. findVisibleTo(userId): 읽을 수 있는 소속이 있는 Group의 중심과 그 소속 Component
+    Search->>Search: 6. 가까운 Group 5개와 kNN 이웃 Group(합쳐 20개까지) 중 backbone 3개의 Component ∪ 가까운 Component 20개
+    Search->>Search: 7. 후보 중 backbone Component 5개
+    Search-->>Caller: 8. Component별 출처 Episode(앞 Component에 나온 Episode는 빼고)
 ```
 
 - backbone 선택은 domain의 `BackboneSelection`(xMemory 식 4)이며 Group과 Component 두 단계가 같은 것을 쓴다.

@@ -62,7 +62,6 @@ internal class XMemoryModule(
             components = repositories.components,
             groups = repositories.groups,
             queries = embeddings,
-            episodes = repositories.episodes,
             componentEmbeddings = componentEmbeddings,
             accessPolicy = repositories.userAccess,
         ),

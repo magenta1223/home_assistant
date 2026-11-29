@@ -56,7 +56,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
                 override fun embedQuery(text: String) = east
             }
             val search = ComponentSearcher(
-                stores.components, stores.groups, texts, stores.episodes,
+                stores.components, stores.groups, texts,
                 PrepareComponentEmbedding(texts, stores.componentEmbeddings),
                 UserAccessPolicy { it == member },
             )

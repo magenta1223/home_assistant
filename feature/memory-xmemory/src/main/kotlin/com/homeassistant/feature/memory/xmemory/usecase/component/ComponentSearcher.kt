@@ -2,7 +2,6 @@ package com.homeassistant.feature.memory.xmemory.usecase.component
 
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.domain.embedding.EmbeddingVector
@@ -16,14 +15,13 @@ import com.homeassistant.domain.memory.xmemory.retrieval.BackboneSelection
 /**
  * xMemory-style search. Candidate Groups are the nearest Groups and their kNN neighbor Groups, which reach context
  * next to the question that the question itself is not near. Candidate Components are the Components of the backbone Groups,
- * plus the nearest Components directly, so a Component not yet in a Group is still found. Of the candidates whose source
- * episode the requester can read, the backbone Components are kept.
+ * plus the nearest Components directly, so a Component not yet in a Group is still found. Candidates are only Components
+ * whose source episode the requester can read, and of them the backbone Components are kept.
  */
 class ComponentSearcher(
     private val components: ComponentRepository,
     private val groups: GroupRepository,
     private val queries: EmbeddingGenerator,
-    private val episodes: EpisodeRepository,
     private val componentEmbeddings: PrepareComponentEmbedding,
     private val accessPolicy: UserAccessPolicy,
     private val settings: ComponentSearchSettings = ComponentSearchSettings(),
@@ -35,9 +33,7 @@ class ComponentSearcher(
         val vectors = readable.associate { it.id to componentEmbeddings.prepare(it).vector }
         if (vectors.isEmpty()) return emptyList()
         val question = queries.embedQuery(query.trim())
-        val withReadableSource = withReadableSource(userId, readable)
-        val kept = backbone.select(candidateComponents(userId, question, vectors) intersect withReadableSource, vectors, question,
-            settings.componentLimit)
+        val kept = backbone.select(candidateComponents(userId, question, vectors), vectors, question, settings.componentLimit)
         val byId = readable.associateBy { it.id }
         return kept.map { byId.getValue(it) }
     }
@@ -68,12 +64,6 @@ class ComponentSearcher(
             .sortedWith(compareByDescending<Pair<Int, Double>> { it.second }.thenBy { it.first })
             .map { it.first }
         return (nearGroups + linked).distinct().take(settings.groupCandidates).toSet()
-    }
-
-    /** The ids of [readable] whose source episode the requester can read too. */
-    private fun withReadableSource(userId: UserId, readable: List<Component>): Set<Int> {
-        val visible = episodes.findVisibleTo(userId).map { it.id }.toSet()
-        return readable.filter { it.sourceEpisodeId in visible }.map { it.id }.toSet()
     }
 
     private fun nearest(question: EmbeddingVector, vectors: Map<Int, EmbeddingVector>, limit: Int): List<Int> =

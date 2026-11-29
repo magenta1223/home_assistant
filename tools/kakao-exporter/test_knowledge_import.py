@@ -57,7 +57,7 @@ class SendExportTest(unittest.TestCase):
             {
                 "sourceType": "KAKAO",
                 "sourceName": "hongseungmin",
-                "isPublic": False,
+                "householdVisible": False,
                 "allowedUserIds": ["member-a", "member-b"],
                 "text": "exported text",
             },

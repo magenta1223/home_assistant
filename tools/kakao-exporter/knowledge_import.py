@@ -59,7 +59,7 @@ def import_body(source, text):
     return {
         "sourceType": "KAKAO",
         "sourceName": source.name,
-        "isPublic": source.is_public,
+        "householdVisible": source.is_public,
         "allowedUserIds": list(source.allowed_user_ids),
         "text": text,
     }

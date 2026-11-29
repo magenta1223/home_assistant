@@ -220,6 +220,34 @@ class GroupRepositoryTest {
         assertEquals(1, repository.findSnapshot(TEST_HOUSEHOLD).groups.size)
     }
 
+    @Test fun `group vectors of another dimension require rebuild`() = withDatabase { db, _ ->
+        val embeddings = seed(db, 2)
+        val repository = GroupRepositoryImpl(db)
+        repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings))
+        db.write { exec("DELETE FROM component_embeddings WHERE component_id = 2") }
+        val longer = ComponentEmbeddingRepositoryImpl(db)
+            .save(embeddings.getValue(2).copy(vector = EmbeddingVector.normalized(listOf(1.0, 0.0, 0.0))))
+
+        assertFailsWith<GroupRebuildRequired> {
+            repository.save(change(incoming = setOf(2), parts = listOf(setOf(2)), embeddings = mapOf(2 to longer)))
+        }
+        assertEquals(1, repository.findSnapshot(TEST_HOUSEHOLD).groups.size)
+    }
+
+    @Test fun `another household's Groups of another model do not block this household`() = withDatabase { db, _ ->
+        val repository = GroupRepositoryImpl(db)
+        val store = ComponentEmbeddingRepositoryImpl(db)
+        val theirs = seed(db, 1, key = "neighbor", household = NEIGHBORS).mapValues { (_, embedding) ->
+            store.save(embedding.copy(key = embedding.key.copy(space = EmbeddingSpace("new", "v1"))))
+        }
+        repository.save(change(incoming = theirs.keys, parts = listOf(theirs.keys), embeddings = theirs, household = NEIGHBORS))
+        val ours = seed(db, 1)
+
+        repository.save(change(incoming = ours.keys, parts = listOf(ours.keys), embeddings = ours))
+
+        assertEquals(1, repository.findSnapshot(TEST_HOUSEHOLD).groups.size)
+    }
+
     private fun seed(
         db: SqliteDatabases,
         count: Int,

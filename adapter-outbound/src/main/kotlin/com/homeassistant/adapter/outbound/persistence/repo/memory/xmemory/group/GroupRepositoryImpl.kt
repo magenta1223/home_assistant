@@ -9,6 +9,7 @@ import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeAccessCondition
 import com.homeassistant.domain.identity.UserId
+import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.*
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
@@ -104,17 +105,33 @@ internal class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepos
         val versions = ComponentTable.selectAll().where { ComponentTable.id inList stored.keys }
             .associate { it[ComponentTable.id] to ComponentEmbeddingRepositoryImpl.version(it) }
         if (stored.values.any { versions[it.key.componentId] != it.key.version }) throw concurrentChange()
-        val activeKeys = GroupMembershipTable.selectAll().map { it[GroupMembershipTable.embeddingKey] }
-        val active = ComponentEmbeddingTable.selectAll().where { ComponentEmbeddingTable.key inList activeKeys }
-            .map { ComponentEmbeddingRepositoryImpl.decode(it) }
-        val combined = active + stored.values
-        if (combined.map { it.key.space }.distinct().size != 1 || combined.map { it.vector.dimension }.distinct().size != 1) {
+        val incoming = stored.values.map { it.key.space to it.vector.dimension }.toSet()
+        if (incoming.size > 1 || incoming.any { (space, dimension) -> holdsOtherEmbeddings(change.household, space, dimension) }) {
             throw GroupRebuildRequired("cannot mix group embedding models, formats or dimensions")
         }
         change.resultingGroups.forEach { result ->
             val centroid = EmbeddingGeometry.centroid(result.componentIds.sorted().map { stored.getValue(it).vector })
             require(centroid == result.centroid) { "centroid does not match membership vectors" }
         }
+    }
+
+    /** Whether a Group of [household] already holds a Component whose vector is not of [space] and [dimension]. */
+    private fun holdsOtherEmbeddings(household: HouseholdId, space: EmbeddingSpace, dimension: Int): Boolean {
+        val storedDimension = CustomFunction("json_array_length", IntegerColumnType(), ComponentEmbeddingTable.vector)
+        val other = exists(
+            GroupMembershipTable
+                .join(GroupTable, JoinType.INNER, GroupMembershipTable.groupId, GroupTable.id)
+                .join(ComponentEmbeddingTable, JoinType.INNER, GroupMembershipTable.embeddingKey, ComponentEmbeddingTable.key)
+                .select(GroupMembershipTable.componentId)
+                .where {
+                    (GroupTable.householdId eq household.value) and (
+                        (ComponentEmbeddingTable.model neq space.model) or
+                            (ComponentEmbeddingTable.inputFormat neq space.inputFormat) or
+                            (storedDimension neq dimension)
+                        )
+                },
+        )
+        return Table.Dual.select(listOf(other)).single()[other]
     }
 
     private fun replaceGroups(change: GroupChange): List<Int> {

@@ -1,0 +1,126 @@
+package com.homeassistant.adapter.outbound.persistence.db
+
+import com.homeassistant.adapter.outbound.persistence.db.tables.*
+import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.*
+import org.jetbrains.exposed.sql.SchemaUtils
+import java.io.File
+import java.nio.file.Files
+import java.sql.Connection
+import java.sql.DriverManager
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SchemaMigrationTest {
+    @Test fun `an empty database gets the schema the tables describe, without a backup`() = withDirectory { dir ->
+        val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
+
+        assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*ALL_TABLES) })
+        assertEquals(listOf("1", "2", "3", "4", "5", "6"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
+        assertFalse(dir.resolve("backups").exists())
+    }
+
+    @Test fun `a database from before migrations is backed up, then moved into households with its rows kept`() = withDirectory { dir ->
+        val file = dir.resolve("home.sqlite")
+        createLegacyDatabase(file)
+
+        val db = DatabaseFactory.init(file.path)
+
+        assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*ALL_TABLES) })
+        assertEquals(listOf("alice:h1:ADMIN", "bob:h1:MEMBER", "carol:h1:MEMBER"),
+            query(file, "SELECT user_id || ':' || household_id || ':' || role FROM household_members ORDER BY user_id"))
+        assertEquals(listOf("1:h1:HOUSEHOLD", "2:h1:RESTRICTED"),
+            query(file, "SELECT id || ':' || household_id || ':' || visibility FROM source_records ORDER BY id"))
+        assertEquals(listOf("7:h1:HOUSEHOLD:a day out"),
+            query(file, "SELECT id || ':' || household_id || ':' || visibility || ':' || title FROM episodes"))
+        assertEquals(listOf("3:h1:HOUSEHOLD"), query(file, "SELECT id || ':' || household_id || ':' || visibility FROM source_import_jobs"))
+        assertEquals(listOf("4:h1"), query(file, "SELECT id || ':' || household_id FROM component_groups"))
+        assertEquals(listOf("1:4"), query(file, "SELECT component_id || ':' || group_id FROM component_group_memberships"))
+        assertEquals(listOf("episodes:9"), query(file, "SELECT name || ':' || seq FROM sqlite_sequence WHERE name = 'episodes'"))
+        assertEquals(emptyList(), query(file, "SELECT invitation_id FROM household_invitations"))
+        assertEquals(emptyList(), query(file, "PRAGMA foreign_key_check"))
+        val backup = dir.resolve("backups").listFiles()!!.single()
+        assertTrue(backup.name.matches(Regex("""home-pre-V2-\d{8}-\d{6}\.sqlite""")), backup.name)
+        assertEquals(listOf("PUBLIC"), query(backup, "SELECT visibility FROM episodes"))
+    }
+
+    @Test fun `users with no household at all are put in a new one led by the first to register`() = withDirectory { dir ->
+        val file = dir.resolve("home.sqlite")
+        execute(file, schemaVersion1() + listOf(
+            "INSERT INTO registered_users VALUES ('later', 'Later', 20, 20)",
+            "INSERT INTO registered_users VALUES ('first', 'First', 10, 10)",
+        ))
+
+        DatabaseFactory.init(file.path)
+
+        assertEquals(listOf("first:ADMIN", "later:MEMBER"), query(file, "SELECT user_id || ':' || role FROM household_members ORDER BY user_id"))
+        assertEquals(1, query(file, "SELECT DISTINCT household_id FROM household_members").size)
+        assertEquals(query(file, "SELECT household_id FROM households"), query(file, "SELECT DISTINCT household_id FROM household_members"))
+    }
+
+    @Test fun `a database already on the latest schema starts without migrating or backing up`() = withDirectory { dir ->
+        val file = dir.resolve("home.sqlite")
+        createLegacyDatabase(file)
+        DatabaseFactory.init(file.path)
+        val history = query(file, "SELECT installed_rank || ':' || version FROM flyway_schema_history")
+
+        DatabaseFactory.init(file.path)
+
+        assertEquals(history, query(file, "SELECT installed_rank || ':' || version FROM flyway_schema_history"))
+        assertEquals(1, dir.resolve("backups").listFiles()!!.size)
+    }
+
+    /**
+     * Household h1 with alice and bob joined at the same time (alice registered first), carol in no household, and
+     * shared rows written before households stamped them.
+     */
+    private fun createLegacyDatabase(file: File) = execute(file, schemaVersion1() + listOf(
+        "INSERT INTO registered_users VALUES ('bob', 'Bob', 2, 2), ('alice', 'Alice', 1, 1), ('carol', 'Carol', 3, 3)",
+        "INSERT INTO households VALUES ('h1', 100)",
+        "INSERT INTO household_members VALUES ('h1', 'bob', 200), ('h1', 'alice', 200)",
+        "INSERT INTO source_records VALUES (1, 'chat', 'talk', 'content', 'k1', 300, 'bob', 'PUBLIC', NULL)",
+        "INSERT INTO source_records VALUES (2, 'chat', 'note', 'content', 'k2', 300, 'carol', 'RESTRICTED', NULL)",
+        "INSERT INTO source_record_viewers VALUES (2, 'carol')",
+        "INSERT INTO source_import_jobs VALUES (3, 'carol', 'chat', 'talk', NULL, 'PUBLIC', 'DONE', 1, 1, NULL, 300)",
+        "INSERT INTO episodes VALUES (7, 'alice', 'a day out', 'content', 'PUBLIC', 'e7', 400)",
+        "UPDATE sqlite_sequence SET seq = 9 WHERE name = 'episodes'",
+        "INSERT INTO episode_evidence VALUES (7, 1)",
+        "INSERT INTO components VALUES (1, 'went out', 7)",
+        "INSERT INTO component_embeddings VALUES ('c1', 1, 'v', 'm', 'f', '[1.0]')",
+        "INSERT INTO component_groups VALUES (4, 1, '[1.0]')",
+        "INSERT INTO component_group_memberships VALUES (1, 4, 'c1')",
+        "INSERT INTO household_invitations VALUES ('code', 'h1', 500)",
+    ))
+
+    private fun schemaVersion1(): List<String> =
+        javaClass.getResource("/db/migration/V1__baseline.sql")!!.readText().split(";").filter { it.lines().any { line -> line.isNotBlank() && !line.startsWith("--") } }
+
+    private fun execute(file: File, statements: List<String>) = connect(file).use { connection ->
+        connection.createStatement().use { statement -> statements.forEach(statement::execute) }
+    }
+
+    private fun query(file: File, sql: String): List<String> = connect(file).use { connection ->
+        connection.createStatement().use { statement ->
+            statement.executeQuery(sql).use { rows -> generateSequence { if (rows.next()) rows.getString(1) else null }.toList() }
+        }
+    }
+
+    private fun connect(file: File): Connection = DriverManager.getConnection("jdbc:sqlite:${file.path}")
+
+    private fun withDirectory(block: (File) -> Unit) {
+        val dir = Files.createTempDirectory("schema-migration").toFile()
+        try { block(dir) } finally { dir.deleteRecursively() }
+    }
+
+    private companion object {
+        val ALL_TABLES = arrayOf(
+            EpisodeTable, EpisodeEvidenceTable, EpisodeViewerTable, ComponentTable, ComponentExtractionTable,
+            EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, SourceReferenceTable,
+            SourceRecordTable, SourceRecordViewerTable, ComponentAssignmentOutboxTable, SourceRecordExtractionTable,
+            SourceImportJobTable, SourceImportJobRecordTable, SourceImportJobViewerTable, ChatSessionTable,
+            ActiveChatSessionTable, UserTable, UserCredentialTable, UserSessionTable, HouseholdTable,
+            HouseholdMemberTable, HouseholdInvitationTable, FinanceTransactionTable, PaymentMethodSettingTable,
+        )
+    }
+}

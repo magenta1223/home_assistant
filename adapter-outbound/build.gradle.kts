@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
     implementation(libs.sqlite.jdbc)
+    implementation(libs.flyway.core)
     implementation(libs.logback.classic)
     implementation(libs.pdfbox)
 

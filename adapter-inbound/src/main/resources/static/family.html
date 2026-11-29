@@ -82,7 +82,6 @@
     #members { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     #members li { padding: 8px 12px; border-radius: 999px; background: #e8eee9; color: #1e5b46; font-weight: 800; }
     .empty { margin: 0; color: #738079; font-size: 13px; }
-    .code { margin-top: 12px; font-size: 28px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
     .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
     .panel { overflow-y: auto; }
     #payment-methods { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
@@ -132,15 +131,6 @@
       <p id="no-payment-methods" class="empty" hidden>아직 주입된 거래가 없습니다.</p>
       <button id="save-payment-methods" type="button" hidden>저장</button>
     </div>
-    <div id="invitation-admin" class="section" hidden>
-      <h2>가족 초대 (관리자)</h2>
-      <button id="invite" type="button">초대 코드 만들기</button>
-      <div id="code" class="code" hidden></div>
-      <div id="code-hint" class="hint" hidden></div>
-      <h3>아직 쓰지 않은 초대</h3>
-      <ul id="invitations"></ul>
-      <p id="no-invitations" class="empty" hidden>쓰지 않은 초대가 없습니다.</p>
-    </div>
     <div class="section">
       <h2>초대 코드로 합류</h2>
       <form id="join-form" class="join">
@@ -161,12 +151,6 @@
   const memberList = document.getElementById('members');
   const noMembers = document.getElementById('no-members');
   const createHousehold = document.getElementById('create-household');
-  const invite = document.getElementById('invite');
-  const invitationAdmin = document.getElementById('invitation-admin');
-  const invitationList = document.getElementById('invitations');
-  const noInvitations = document.getElementById('no-invitations');
-  const code = document.getElementById('code');
-  const codeHint = document.getElementById('code-hint');
   const joinCode = document.getElementById('join-code');
   const join = document.getElementById('join');
   const paymentMethodList = document.getElementById('payment-methods');
@@ -191,23 +175,6 @@
       showError(error, { 409: '이미 다른 가족과 함께입니다.' });
     } finally {
       createHousehold.disabled = false;
-    }
-  });
-
-  invite.addEventListener('click', async function () {
-    invite.disabled = true;
-    try {
-      const invitation = await request('/api/household/invitations', { method: 'POST' });
-      code.textContent = invitation.code;
-      code.hidden = false;
-      codeHint.textContent = new Date(invitation.expiresAt).toLocaleString('ko-KR') + '까지 한 번 쓸 수 있습니다.';
-      codeHint.hidden = false;
-      setStatus('', '');
-      loadInvitations();
-    } catch (error) {
-      showError(error, {});
-    } finally {
-      invite.disabled = false;
     }
   });
 
@@ -255,7 +222,7 @@
   });
 
   function loadAll() {
-    loadInvitations();
+    loadMembers();
     loadPaymentMethods();
   }
 
@@ -307,78 +274,15 @@
     });
   }
 
-  // Lists the members with their roles; an admin also gets buttons to change a role or remove a member.
+  // Lists the members with their roles; managing them is on the admin page.
   function showMembers(members) {
     memberList.replaceChildren.apply(memberList, members.map(function (member) {
       const item = document.createElement('li');
-      item.textContent = member.name + (member.role === 'ADMIN' ? ' (관리자)' : '') + ' ';
-      if (!invitationAdmin.hidden) {
-        item.appendChild(memberAction(member.role === 'ADMIN' ? '구성원으로' : '관리자로', function () {
-          return request('/api/household/members/' + encodeURIComponent(member.userId) + '/role', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role: member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN' })
-          });
-        }));
-        item.appendChild(memberAction('내보내기', function () {
-          return request('/api/household/members/' + encodeURIComponent(member.userId), { method: 'DELETE' });
-        }));
-      }
+      item.textContent = member.name + (member.role === 'ADMIN' ? ' (관리자)' : '');
       return item;
     }));
     noMembers.hidden = members.length > 0;
     createHousehold.hidden = members.length > 0;
-  }
-
-  function memberAction(label, act) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    button.addEventListener('click', async function () {
-      button.disabled = true;
-      try {
-        await act();
-        loadMembers();
-      } catch (error) {
-        showError(error, { 409: '가족에는 관리자가 한 명 이상 있어야 합니다.' });
-        button.disabled = false;
-      }
-    });
-    return button;
-  }
-
-  // Shows the household's unused invitations to an admin; the section stays hidden from everyone else.
-  async function loadInvitations() {
-    try {
-      showInvitations((await request('/api/household/invitations')).invitations);
-      invitationAdmin.hidden = false;
-    } catch (_) {
-      invitationAdmin.hidden = true;
-    }
-    loadMembers();
-  }
-
-  function showInvitations(invitations) {
-    invitationList.replaceChildren.apply(invitationList, invitations.map(function (invitation) {
-      const item = document.createElement('li');
-      item.textContent = invitation.invitedBy + ' · ' + new Date(invitation.expiresAt).toLocaleString('ko-KR') + '까지 ';
-      const revoke = document.createElement('button');
-      revoke.type = 'button';
-      revoke.textContent = '취소';
-      revoke.addEventListener('click', async function () {
-        revoke.disabled = true;
-        try {
-          await request('/api/household/invitations/' + encodeURIComponent(invitation.invitationId), { method: 'DELETE' });
-          loadInvitations();
-        } catch (error) {
-          showError(error, {});
-          revoke.disabled = false;
-        }
-      });
-      item.appendChild(revoke);
-      return item;
-    }));
-    noInvitations.hidden = invitations.length > 0;
   }
 
   async function request(url, options) {

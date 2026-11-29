@@ -17,8 +17,12 @@
     .panel { background: #fffdf8; border: 1px solid #d8d1c3; border-radius: 16px; }
     .section { padding: 20px 24px; }
     h2 { margin: 0 0 12px; font-size: 1.05rem; }
-    #failures { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    #failures li { padding: 12px 14px; border: 1px solid #ece6da; border-radius: 12px; }
+    #failures, #members, #invitations { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    #failures li, #members li, #invitations li { padding: 12px 14px; border: 1px solid #ece6da; border-radius: 12px; }
+    .section button { font: inherit; height: 44px; border: 0; border-radius: 13px; padding: 0 18px; background: #1e5b46; color: white; font-weight: 800; cursor: pointer; }
+    .section li button { height: 32px; margin: 4px 0 0 8px; padding: 0 12px; border-radius: 10px; background: #e8eee9; color: #1e5b46; }
+    .section button:disabled { opacity: .55; cursor: wait; }
+    .code { margin-top: 12px; font-size: 28px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
     .detail { color: #5d6b66; font-size: .9rem; margin-top: 4px; }
     .empty, #status { color: #5d6b66; }
   </style>
@@ -28,6 +32,19 @@
 <main>
   <section class="panel" aria-label="관리">
     <p id="status" class="section" role="status"></p>
+    <div id="members-section" class="section" hidden>
+      <h2>구성원</h2>
+      <ul id="members"></ul>
+    </div>
+    <div id="invitations-section" class="section" hidden>
+      <h2>가족 초대</h2>
+      <button id="invite" type="button">초대 코드 만들기</button>
+      <div id="code" class="code" hidden></div>
+      <div id="code-hint" class="detail" hidden></div>
+      <h3>아직 쓰지 않은 초대</h3>
+      <ul id="invitations"></ul>
+      <p id="no-invitations" class="empty" hidden>쓰지 않은 초대가 없습니다.</p>
+    </div>
     <div id="backlog-section" class="section" hidden>
       <h2>지식 주입 분석</h2>
       <p id="backlog-counts"></p>
@@ -43,6 +60,24 @@
   'use strict';
 
   const status = document.getElementById('status');
+  const invite = document.getElementById('invite');
+
+  invite.addEventListener('click', async function () {
+    invite.disabled = true;
+    try {
+      const invitation = await request('/api/household/invitations', { method: 'POST' });
+      document.getElementById('code').textContent = invitation.code;
+      document.getElementById('code').hidden = false;
+      document.getElementById('code-hint').textContent =
+        new Date(invitation.expiresAt).toLocaleString('ko-KR') + '까지 한 번 쓸 수 있습니다.';
+      document.getElementById('code-hint').hidden = false;
+      loadInvitations();
+    } catch (error) {
+      showStatus('초대 코드를 만들지 못했습니다.');
+    } finally {
+      invite.disabled = false;
+    }
+  });
 
   loadBacklog();
 
@@ -67,6 +102,81 @@
     document.getElementById('no-failures').hidden = backlog.recentFailures.length > 0;
     document.getElementById('backlog-section').hidden = false;
     showStatus('');
+    loadMembers();
+    loadInvitations();
+  }
+
+  // The members with a button to change each one's role and one to remove them.
+  async function loadMembers() {
+    const members = (await request('/api/household/members')).members;
+    const list = document.getElementById('members');
+    list.replaceChildren.apply(list, members.map(function (member) {
+      const item = document.createElement('li');
+      item.textContent = member.name + (member.role === 'ADMIN' ? ' (관리자)' : '');
+      item.appendChild(memberAction(member.role === 'ADMIN' ? '구성원으로' : '관리자로', function () {
+        return request('/api/household/members/' + encodeURIComponent(member.userId) + '/role', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN' })
+        });
+      }));
+      item.appendChild(memberAction('내보내기', function () {
+        return request('/api/household/members/' + encodeURIComponent(member.userId), { method: 'DELETE' });
+      }));
+      return item;
+    }));
+    document.getElementById('members-section').hidden = false;
+  }
+
+  function memberAction(label, act) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', async function () {
+      button.disabled = true;
+      try {
+        await act();
+        showStatus('');
+        loadMembers();
+      } catch (error) {
+        showStatus(error.status === 409 ? '가족에는 관리자가 한 명 이상 있어야 합니다.' : '요청을 처리하지 못했습니다.');
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+
+  // The unused invitations, each with a button to revoke it.
+  async function loadInvitations() {
+    const invitations = (await request('/api/household/invitations')).invitations;
+    const list = document.getElementById('invitations');
+    list.replaceChildren.apply(list, invitations.map(function (invitation) {
+      const item = document.createElement('li');
+      item.textContent = invitation.invitedBy + ' · ' + new Date(invitation.expiresAt).toLocaleString('ko-KR') + '까지';
+      const revoke = document.createElement('button');
+      revoke.type = 'button';
+      revoke.textContent = '취소';
+      revoke.addEventListener('click', async function () {
+        revoke.disabled = true;
+        try {
+          await request('/api/household/invitations/' + encodeURIComponent(invitation.invitationId), { method: 'DELETE' });
+          loadInvitations();
+        } catch (error) {
+          showStatus('초대를 취소하지 못했습니다.');
+          revoke.disabled = false;
+        }
+      });
+      item.appendChild(revoke);
+      return item;
+    }));
+    document.getElementById('no-invitations').hidden = invitations.length > 0;
+    document.getElementById('invitations-section').hidden = false;
+  }
+
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw { status: response.status };
+    return response.status === 204 ? null : response.json();
   }
 
   function showStatus(text) {

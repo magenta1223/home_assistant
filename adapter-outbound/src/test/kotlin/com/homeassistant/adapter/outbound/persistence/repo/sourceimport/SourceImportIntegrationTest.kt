@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
-import com.homeassistant.feature.identity.usecase.HouseholdService
 import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
@@ -186,7 +185,7 @@ class SourceImportIntegrationTest {
         jobs = SourceImportJobQueueRepository(db),
         accessPolicy = { it == USER_ID || it == OTHER_USER_ID },
         household = HouseholdRepositoryImpl(db),
-        permissions = HouseholdService(HouseholdRepositoryImpl(db)),
+        permissions = HouseholdRepositoryImpl(db),
     )
 
     private fun worker(

@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.identity
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.domain.household.Permission
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.domain.household.HouseholdId
@@ -14,6 +15,7 @@ import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -110,6 +112,16 @@ class HouseholdRepositoryTest {
         households.deleteMembership(HOME, SEUNGMIN.userId)
         assertNull(households.findMembershipOf(SEUNGMIN.userId))
         assertEquals(listOf(DONGHOON), stores.householdMembers.findMembersOf(DONGHOON.userId))
+    }
+
+    @Test
+    fun `a permission is granted only to members whose role grants it`() = withStores { stores ->
+        stores.households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN))
+        stores.households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 2, HouseholdRole.MEMBER))
+
+        assertTrue(stores.permissions.isGranted(DONGHOON.userId, Permission.MANAGE_MEMBERS))
+        assertFalse(stores.permissions.isGranted(SEUNGMIN.userId, Permission.MANAGE_MEMBERS))
+        assertFalse(stores.permissions.isGranted(GUEST.userId, Permission.VIEW_IMPORT_STATUS))
     }
 
     private fun withStores(test: (RepositoryStores) -> Unit) {

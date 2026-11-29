@@ -19,10 +19,10 @@ object ApplicationServicesFactory {
         val repositories = RepositoryFactory.create(dbPath)
         val identity = IdentityModule(repositories)
         val embeddings = EmbeddingModule()
-        val sourceImport = SourceImportModule(repositories, completionClient, identity.users, identity.households)
+        val sourceImport = SourceImportModule(repositories, completionClient)
         val memory = when (memoryMethod()) {
             MemoryMethod.XMEMORY ->
-                XMemoryModule(repositories, embeddings.generator, completionClient, identity.users, groupSettings)
+                XMemoryModule(repositories, embeddings.generator, completionClient, groupSettings)
         }
         val chat = ChatModule(backend = agentBackend, repositories = repositories, memoryContext = memory.context)
         val finance = FinanceModule(repositories)

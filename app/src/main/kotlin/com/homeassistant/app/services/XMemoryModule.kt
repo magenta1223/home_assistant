@@ -16,7 +16,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.domain.identity.UserAccessPolicy
 import com.homeassistant.domain.memory.xmemory.group.GroupMergePolicy
 import com.homeassistant.domain.memory.xmemory.group.GroupOrganizationPlanner
 import com.homeassistant.domain.memory.xmemory.group.GroupPlacementPolicy
@@ -32,7 +31,6 @@ internal class XMemoryModule(
     repositories: RepositoryStores,
     embeddings: EmbeddingGenerator,
     completionClient: CompletionClient,
-    accessPolicy: UserAccessPolicy,
     groupSettings: GroupPolicySettings,
 ) {
     private val episodeEmbeddings = PrepareEpisodeEmbedding(embeddings, repositories.episodeEmbeddings)
@@ -66,8 +64,8 @@ internal class XMemoryModule(
             queries = embeddings,
             episodes = repositories.episodes,
             componentEmbeddings = componentEmbeddings,
-            accessPolicy = accessPolicy,
+            accessPolicy = repositories.userAccess,
         ),
-        EpisodeSearcher(repositories.episodes, embeddings, episodeEmbeddings, accessPolicy),
+        EpisodeSearcher(repositories.episodes, embeddings, episodeEmbeddings, repositories.userAccess),
     )
 }

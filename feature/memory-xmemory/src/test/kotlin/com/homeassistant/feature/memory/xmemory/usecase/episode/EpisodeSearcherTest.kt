@@ -12,7 +12,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisode
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
-import com.homeassistant.domain.identity.UserAccessPolicy
+import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import kotlin.test.*
 

@@ -1,14 +1,13 @@
 # Identity use case
 
-`UserRegistryService`는 등록된 application 사용자 목록을 제공하는 `UserRegistry` input port이면서,
-등록 여부를 판단하는 `UserAccessPolicy` 구현이기도 하다.
+`UserRegistryService`는 등록된 application 사용자 목록을 제공하는 `UserRegistry` input port다.
 
 `UserAuthenticationService`는 이름과 비밀번호로 사용자를 등록하고 세션으로 로그인 상태를 유지하는
 `UserAuthentication` input port다.
 
 `HouseholdService`는 초대 코드로 가구(household)를 이루고 구성원을 보여 주는 `Households` input port다.
 
-## 목록과 인가
+## 목록
 
 ```mermaid
 sequenceDiagram
@@ -20,11 +19,6 @@ sequenceDiagram
     Registry->>Users: findAll()
     Users-->>Registry: 표시 이름이 있는 RegisteredUser 목록
     Registry-->>Caller: RegisteredUser 목록
-
-    Caller->>Registry: isAuthorized(userId)
-    Registry->>Users: findById(userId)
-    Users-->>Registry: RegisteredUser 또는 null
-    Registry-->>Caller: authorization result
 ```
 
 ## 등록과 로그인

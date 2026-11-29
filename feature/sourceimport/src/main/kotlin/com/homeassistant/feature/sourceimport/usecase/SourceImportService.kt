@@ -5,7 +5,7 @@ import com.homeassistant.application.port.inbound.sourceimport.FailedImport
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
 import com.homeassistant.domain.household.Permission
-import com.homeassistant.domain.household.PermissionPolicy
+import com.homeassistant.application.port.outbound.household.PermissionPolicy
 import com.homeassistant.domain.source.SourceImportJobStatus
 import java.time.Instant
 import com.homeassistant.domain.household.HouseholdId
@@ -27,7 +27,7 @@ import com.homeassistant.application.port.outbound.source.SourceRecordRepository
 import com.homeassistant.application.port.outbound.source.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserAccessPolicy
+import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceReference

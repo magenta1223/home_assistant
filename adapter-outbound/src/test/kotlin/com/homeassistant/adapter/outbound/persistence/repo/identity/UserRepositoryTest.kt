@@ -1,6 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
+import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict
@@ -14,7 +15,9 @@ import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class UserRepositoryTest {
     @Test
@@ -46,10 +49,26 @@ class UserRepositoryTest {
         assertNull(users.findById(UserId("member-2")))
     }
 
-    private fun withUsers(block: (UserRepository, Path) -> Unit) {
+    @Test
+    fun `only registered users with a display name are authorized`() = withStores { stores, path ->
+        stores.users.save(UserRegistration(FIRST, HASH))
+        DriverManager.getConnection("jdbc:sqlite:$path").use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeUpdate("INSERT INTO registered_users VALUES ('member-2', NULL, 100, 100)")
+            }
+        }
+
+        assertTrue(stores.userAccess.isAuthorized(FIRST.userId))
+        assertFalse(stores.userAccess.isAuthorized(UserId("member-2")))
+        assertFalse(stores.userAccess.isAuthorized(UserId("member-3")))
+    }
+
+    private fun withUsers(block: (UserRepository, Path) -> Unit) = withStores { stores, path -> block(stores.users, path) }
+
+    private fun withStores(block: (RepositoryStores, Path) -> Unit) {
         val path = Files.createTempFile("registered-user", ".db")
         try {
-            block(RepositoryFactory.create(path.toString()).users, path)
+            block(RepositoryFactory.create(path.toString()), path)
         } finally {
             Files.deleteIfExists(path)
         }

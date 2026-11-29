@@ -1,6 +1,5 @@
 package com.homeassistant.feature.identity.usecase
 
-import com.homeassistant.domain.household.PermissionPolicy
 import com.homeassistant.application.port.inbound.identity.PermissionDeniedException
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.household.Permission
@@ -31,14 +30,11 @@ import java.util.UUID
 class HouseholdService(
     private val households: HouseholdRepository,
     private val clock: () -> Long = System::currentTimeMillis,
-) : Households, HouseholdMembershipCheck, PermissionPolicy {
+) : Households, HouseholdMembershipCheck {
 
     override fun membersOf(userId: UserId): List<HouseholdMember> = households.findHouseholdMembersOf(userId)
 
     override fun isInHousehold(userId: UserId): Boolean = households.findMembershipOf(userId) != null
-
-    override fun isGranted(userId: UserId, permission: Permission): Boolean =
-        households.findMembershipOf(userId)?.role?.grants(permission) == true
 
     override fun create(userId: UserId): List<HouseholdMember> {
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()

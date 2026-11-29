@@ -20,6 +20,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.finance.PaymentMethod
 object RepositoryFactory {
     fun create(dbPath: String): RepositoryStores {
         val db = DatabaseFactory.init(dbPath)
+        val users = UserRepositoryImpl(db)
         val households = HouseholdRepositoryImpl(db)
         return RepositoryStores(
             sourceRecords = SourceRecordRepositoryImpl(db),
@@ -32,11 +33,13 @@ object RepositoryFactory {
             componentAssignmentOutbox = ComponentAssignmentOutboxRepository(db),
             episodeEmbeddings = EpisodeEmbeddingRepositoryImpl(db),
             chatSessions = ChatSessionRepositoryImpl(db),
-            users = UserRepositoryImpl(db),
+            users = users,
+            userAccess = users,
             userSessions = UserSessionRepositoryImpl(db),
             households = households,
             financeTransactions = FinanceTransactionRepositoryImpl(db),
             householdMembers = households,
+            permissions = households,
             paymentMethodSettings = PaymentMethodSettingRepositoryImpl(db),
         )
     }

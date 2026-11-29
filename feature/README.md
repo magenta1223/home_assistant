@@ -8,7 +8,7 @@ payload 형식은 여기에서 직접 다루지 않는다.
 
 | 패키지 | 책임 | 상세 문서 |
 |---|---|---|
-| `identity` `usecase` | 사용자를 이름·비밀번호로 등록·로그인시키고, 목록을 제공하고 인가한다. | [identity](identity/src/main/kotlin/com/homeassistant/feature/identity/usecase/README.md) |
+| `identity` `usecase` | 사용자를 이름·비밀번호로 등록·로그인시키고, 목록을 제공한다. | [identity](identity/src/main/kotlin/com/homeassistant/feature/identity/usecase/README.md) |
 | `memory-xmemory` `usecase/group` | 저장된 Component를 Group에 배치·분할하고 원자 확정한다. 명시적 내부 호출 전용이다. | [group](memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/group/README.md) |
 | `memory-xmemory` `usecase/component` | Episode에서 장기 지식을 Component로 추출한 뒤 Group 정리까지 이어가고, 대화용 Component 검색을 읽을 수 있는 출처 Episode로 거른다. | [component](memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/component/README.md) |
 | `memory-xmemory` `usecase/embedding` | Episode·Component 벡터를 저장된 것이 있으면 재사용하고 없으면 만들어 저장한다. 추출·Group·검색이 함께 쓴다. | - |

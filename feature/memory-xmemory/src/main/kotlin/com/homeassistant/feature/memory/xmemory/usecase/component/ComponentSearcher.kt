@@ -7,7 +7,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.component.Componen
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.application.port.inbound.identity.UserAccessDeniedException
-import com.homeassistant.domain.identity.UserAccessPolicy
+import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.domain.memory.xmemory.component.Component

@@ -116,7 +116,7 @@ class ChatService(
     /** The user's active session renewed now, or null when there is none; an idle one is released instead. */
     private fun resumeActiveSession(userId: UserId): ChatSession? {
         val active = sessions.findActiveByUser(userId) ?: return null
-        if (active.isIdleAt(now())) {
+        if (active.isIdleNow()) {
             release(active)
             return null
         }
@@ -160,7 +160,7 @@ class ChatService(
         return null
     }
 
-    private fun ChatSession.isIdleAt(now: Long): Boolean = now - lastActiveAt >= SESSION_IDLE_TIMEOUT_MILLIS
+    private fun ChatSession.isIdleNow(): Boolean = now() - lastActiveAt >= SESSION_IDLE_TIMEOUT_MILLIS
 
     private fun now(): Long = clock.millis()
 

@@ -63,8 +63,7 @@ internal class XMemoryModule(
             groups = repositories.groups,
             queries = embeddings,
             componentEmbeddings = componentEmbeddings,
-            accessPolicy = repositories.userAccess,
         ),
-        EpisodeSearcher(repositories.episodes, embeddings, episodeEmbeddings, repositories.userAccess),
+        EpisodeSearcher(repositories.episodes, embeddings, episodeEmbeddings),
     )
 }

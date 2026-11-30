@@ -176,7 +176,12 @@ class KnowledgeInjectionRoutesTest {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
-                sourceImport = SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), { true }, OperatorHousehold, { _, _ -> false }),
+                sourceImport = SourceImportService(
+                    AlreadyStoredSourceRecords(),
+                    UnusedJobQueue(),
+                    OperatorHousehold,
+                    { _, _ -> false }
+                ),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,

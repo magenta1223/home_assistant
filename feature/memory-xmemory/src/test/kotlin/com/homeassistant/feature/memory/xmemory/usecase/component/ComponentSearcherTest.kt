@@ -15,7 +15,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareCompone
 import com.homeassistant.domain.memory.xmemory.group.Group
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.memory.xmemory.component.Component
@@ -29,7 +28,8 @@ class ComponentSearcherTest {
     private val northEast = EmbeddingVector.normalized(listOf(1.0, 1.0))
     private val onlyB = AccessControl.restricted(listOf(UserId("b")))
 
-    @Test fun `backbone components the requester can read are kept`() {
+    @Test
+    fun `backbone components the requester can read are kept`() {
         val fixture = Fixture(
             component(1, east, 10),
             component(2, east, 20, onlyB),
@@ -43,7 +43,8 @@ class ComponentSearcherTest {
         assertEquals(listOf(1, 3), matches.map { it.id })
     }
 
-    @Test fun `a component outside the nearest components is found through its backbone group`() {
+    @Test
+    fun `a component outside the nearest components is found through its backbone group`() {
         val fixture = Fixture(component(1, east, 10), component(2, north, 20))
         val narrow = ComponentSearchSettings(componentPool = 1)
 
@@ -52,7 +53,8 @@ class ComponentSearcherTest {
         assertEquals(listOf(1, 2), fixture.searcher(narrow).search(a, "q").map { it.id })
     }
 
-    @Test fun `a component of a neighbor group outside the nearest groups is found`() {
+    @Test
+    fun `a component of a neighbor group outside the nearest groups is found`() {
         val fixture = Fixture(component(1, east, 10), component(2, north, 20), component(3, north, 30))
         fixture.groups += listOf(
             StoredGroup(Group(1, setOf(1)), 1, east),
@@ -65,7 +67,8 @@ class ComponentSearcherTest {
         assertEquals(listOf(1, 2), matches.map { it.id })
     }
 
-    @Test fun `neighbor groups fill the candidates by their similarity to the group they neighbor, not to the question`() {
+    @Test
+    fun `neighbor groups fill the candidates by their similarity to the group they neighbor, not to the question`() {
         val fixture = Fixture(component(1, east, 10), component(2, northEast, 20), component(3, north, 30))
         // At -20°, -60° and 30° from the question: group 3 is nearer to the question than group 2 but less similar to
         // group 1, so the cap of 2 keeps group 2.
@@ -79,19 +82,18 @@ class ComponentSearcherTest {
         assertEquals(setOf(1, 2), fixture.searcher(narrow).search(a, "q").map { it.id }.toSet())
     }
 
-    @Test fun `components from the same source episode are all kept`() {
+    @Test
+    fun `components from the same source episode are all kept`() {
         val fixture = Fixture(component(1, east, 10), component(2, northEast, 10), component(3, north, 20))
 
         assertEquals(setOf(1, 2, 3), fixture.searcher().search(a, "q").map { it.id }.toSet())
     }
 
-    @Test fun `no component needs no embedding and an unauthorized user is rejected`() {
+    @Test
+    fun `no component needs no embedding`() {
         val empty = Fixture()
         assertTrue(empty.searcher().search(a, "q").isEmpty())
         assertTrue(empty.queries.isEmpty())
-        assertFailsWith<UserAccessDeniedException> {
-            Fixture(component(1, east, 10)).searcher(authorized = false).search(a, "q")
-        }
     }
 
     private fun degrees(angle: Double) =
@@ -127,7 +129,7 @@ class ComponentSearcherTest {
             },
         )
 
-        fun searcher(settings: ComponentSearchSettings = ComponentSearchSettings(), authorized: Boolean = true) =
+        fun searcher(settings: ComponentSearchSettings = ComponentSearchSettings()) =
             ComponentSearcher(
                 reader,
                 object : GroupRepository {
@@ -141,7 +143,6 @@ class ComponentSearcherTest {
                 },
                 embeddings,
                 componentEmbeddings,
-                UserAccessPolicy { authorized },
                 settings,
             )
     }

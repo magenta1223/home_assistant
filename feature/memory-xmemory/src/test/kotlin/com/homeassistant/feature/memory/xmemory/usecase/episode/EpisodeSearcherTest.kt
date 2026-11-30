@@ -11,8 +11,6 @@ import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import kotlin.test.*
 
@@ -22,7 +20,8 @@ class EpisodeSearcherTest {
     private val north = EmbeddingVector.normalized(listOf(0.0, 1.0))
     private val nearEast = EmbeddingVector.normalized(listOf(1.0, 0.2))
 
-    @Test fun `readable episodes come nearest the question first, up to the limit`() {
+    @Test
+    fun `readable episodes come nearest the question first, up to the limit`() {
         val fixture = Fixture(mapOf("north" to north, "east" to east, "near east" to nearEast))
 
         val matches = fixture.searcher(limit = 2).search(user, "  question  ")
@@ -31,7 +30,8 @@ class EpisodeSearcherTest {
         assertEquals(listOf(2, 3), matches.map { it.id })
     }
 
-    @Test fun `an episode is embedded once and then read from the store`() {
+    @Test
+    fun `an episode is embedded once and then read from the store`() {
         val fixture = Fixture(mapOf("east" to east))
 
         fixture.searcher().search(user, "q")
@@ -40,11 +40,11 @@ class EpisodeSearcherTest {
         assertEquals(listOf("east"), fixture.generated)
     }
 
-    @Test fun `no readable episode needs no embedding and an unauthorized user is rejected`() {
+    @Test
+    fun `no readable episode needs no embedding`() {
         val empty = Fixture(emptyMap())
         assertTrue(empty.searcher().search(user, "q").isEmpty())
         assertTrue(empty.queries.isEmpty())
-        assertFailsWith<UserAccessDeniedException> { Fixture(mapOf("east" to east)).searcher(authorized = false).search(user, "q") }
     }
 
     private inner class Fixture(private val vectors: Map<String, EmbeddingVector>) {
@@ -62,7 +62,7 @@ class EpisodeSearcherTest {
             override fun embedQuery(text: String): EmbeddingVector { queries.add(text); return east }
         }
 
-        fun searcher(limit: Int = 10, authorized: Boolean = true) = EpisodeSearcher(
+        fun searcher(limit: Int = 10) = EpisodeSearcher(
             object : EpisodeRepository {
                 override fun findVisibleTo(userId: UserId) = episodes
                 override fun save(batch: EpisodeBatch) = error("search never saves episodes")
@@ -72,7 +72,6 @@ class EpisodeSearcherTest {
                 override fun find(key: EpisodeEmbeddingKey) = stored[key]
                 override fun save(embedding: Embedding<EpisodeEmbeddingKey>) = stored.getOrPut(embedding.key) { embedding }
             }),
-            UserAccessPolicy { authorized },
             limit,
         )
     }

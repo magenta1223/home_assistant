@@ -190,7 +190,6 @@ class SourceImportIntegrationTest {
     private fun submission(db: SqliteDatabases) = SourceImportService(
         sourceRecords = SourceRecordRepositoryImpl(db),
         jobs = SourceImportJobQueueRepository(db),
-        accessPolicy = { it == USER_ID || it == OTHER_USER_ID },
         household = HouseholdRepositoryImpl(db),
         permissions = HouseholdRepositoryImpl(db),
     )

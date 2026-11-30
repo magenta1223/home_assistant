@@ -34,7 +34,6 @@ object RepositoryFactory {
             episodeEmbeddings = EpisodeEmbeddingRepositoryImpl(db),
             chatSessions = ChatSessionRepositoryImpl(db),
             users = users,
-            userAccess = users,
             userSessions = UserSessionRepositoryImpl(db),
             households = households,
             financeTransactions = FinanceTransactionRepositoryImpl(db),

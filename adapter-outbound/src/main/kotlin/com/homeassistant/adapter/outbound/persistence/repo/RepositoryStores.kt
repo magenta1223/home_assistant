@@ -16,7 +16,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupReposit
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.application.port.outbound.household.PermissionPolicy
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 
 data class RepositoryStores(
@@ -31,7 +30,6 @@ data class RepositoryStores(
     val episodeEmbeddings: EpisodeEmbeddingRepository,
     val chatSessions: ChatSessionRepository,
     val users: UserRepository,
-    val userAccess: UserAccessPolicy,
     val userSessions: UserSessionRepository,
     val households: HouseholdRepository,
     val financeTransactions: FinanceTransactionRepository,

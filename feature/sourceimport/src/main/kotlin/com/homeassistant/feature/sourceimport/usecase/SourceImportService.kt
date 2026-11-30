@@ -26,7 +26,6 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordReposito
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceReference
@@ -40,14 +39,12 @@ import java.time.Clock
 class SourceImportService(
     private val sourceRecords: SourceRecordRepository,
     private val jobs: SourceImportJobQueue,
-    private val accessPolicy: UserAccessPolicy,
     private val household: HouseholdMembers,
     private val permissions: PermissionPolicy,
     private val clock: Clock = Clock.systemUTC(),
 ) : SourceImport, HouseholdImportBacklog {
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
         val userId = UserId(request.userId)
-        requireAuthorized(userId)
         val household = household.findHouseholdOf(userId) ?: throw UserAccessDeniedException()
         requireAudienceIn(audienceOf(userId), request.access.allowedUserIds)
         val saved = saveSourceRecords(request.source, userId, household, request.access)
@@ -123,10 +120,6 @@ class SourceImportService(
             access = request.access,
         )
         return rethrowAsUnavailable { jobs.enqueue(submission, clock.millis()) }
-    }
-
-    private fun requireAuthorized(userId: UserId) {
-        if (!accessPolicy.isAuthorized(userId)) throw UserAccessDeniedException()
     }
 
     /** Rejects [userIds] that are not all in [audience]. */

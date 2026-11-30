@@ -17,7 +17,6 @@ internal class SourceImportModule(
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
         jobs = repositories.sourceImportJobQueue,
-        accessPolicy = repositories.userAccess,
         household = repositories.householdMembers,
         permissions = repositories.permissions,
     )

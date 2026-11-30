@@ -1,16 +1,14 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.domain.memory.xmemory.component.Component
 import com.homeassistant.domain.memory.xmemory.retrieval.BackboneSelection
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
+import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 
 /**
  * xMemory-style search. Candidate Groups are the nearest Groups and their kNN neighbor Groups, which reach context
@@ -23,12 +21,10 @@ class ComponentSearcher(
     private val groups: GroupRepository,
     private val queries: EmbeddingGenerator,
     private val componentEmbeddings: PrepareComponentEmbedding,
-    private val accessPolicy: UserAccessPolicy,
     private val settings: ComponentSearchSettings = ComponentSearchSettings(),
     private val backbone: BackboneSelection = BackboneSelection(),
 ) {
     fun search(userId: UserId, query: String): List<Component> {
-        if (!accessPolicy.isAuthorized(userId)) throw UserAccessDeniedException()
         val readable = components.findVisibleTo(userId)
         val vectors = readable.associate { it.id to componentEmbeddings.prepare(it).vector }
         if (vectors.isEmpty()) return emptyList()

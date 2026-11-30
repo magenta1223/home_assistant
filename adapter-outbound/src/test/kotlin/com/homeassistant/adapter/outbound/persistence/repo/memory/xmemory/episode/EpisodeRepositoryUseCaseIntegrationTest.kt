@@ -19,7 +19,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareCompone
 import com.homeassistant.feature.chat.usecase.ContextAssembler
 import com.homeassistant.feature.memory.xmemory.usecase.XMemoryContextProvider
 import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.domain.access.AccessControl
@@ -58,11 +57,12 @@ class EpisodeRepositoryUseCaseIntegrationTest {
             val search = ComponentSearcher(
                 stores.components, stores.groups, texts,
                 PrepareComponentEmbedding(texts, stores.componentEmbeddings),
-                UserAccessPolicy { it == member },
             )
 
             val episodeSearch = EpisodeSearcher(
-                stores.episodes, texts, PrepareEpisodeEmbedding(texts, stores.episodeEmbeddings), UserAccessPolicy { it == member },
+                stores.episodes,
+                texts,
+                PrepareEpisodeEmbedding(texts, stores.episodeEmbeddings),
             )
 
             val conversationContext = ContextAssembler(listOf(XMemoryContextProvider(search, episodeSearch))).context(member, "question")

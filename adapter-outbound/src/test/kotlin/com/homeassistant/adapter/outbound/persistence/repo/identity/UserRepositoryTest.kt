@@ -49,20 +49,6 @@ class UserRepositoryTest {
         assertNull(users.findById(UserId("member-2")))
     }
 
-    @Test
-    fun `only registered users with a display name are authorized`() = withStores { stores, path ->
-        stores.users.save(UserRegistration(FIRST, HASH))
-        DriverManager.getConnection("jdbc:sqlite:$path").use { connection ->
-            connection.createStatement().use { statement ->
-                statement.executeUpdate("INSERT INTO registered_users VALUES ('member-2', NULL, 100, 100)")
-            }
-        }
-
-        assertTrue(stores.userAccess.isAuthorized(FIRST.userId))
-        assertFalse(stores.userAccess.isAuthorized(UserId("member-2")))
-        assertFalse(stores.userAccess.isAuthorized(UserId("member-3")))
-    }
-
     private fun withUsers(block: (UserRepository, Path) -> Unit) = withStores { stores, path -> block(stores.users, path) }
 
     private fun withStores(block: (RepositoryStores, Path) -> Unit) {

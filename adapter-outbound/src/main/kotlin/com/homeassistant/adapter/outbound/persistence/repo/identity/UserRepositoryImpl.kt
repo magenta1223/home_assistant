@@ -10,11 +10,9 @@ import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.feature.identity.port.outbound.UserRepository
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
-import com.homeassistant.application.port.outbound.identity.UserAccessPolicy
 import org.jetbrains.exposed.sql.JoinType
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
@@ -26,7 +24,7 @@ import org.jetbrains.exposed.sql.trim
 internal class UserRepositoryImpl(
     private val db: SqliteDatabases,
     private val clock: () -> Long = System::currentTimeMillis,
-) : UserRepository, UserAccessPolicy {
+) : UserRepository {
     override fun findAll(): List<RegisteredUser> = db.read {
         UserTable.selectAll()
             .where { hasDisplayName() }
@@ -40,8 +38,6 @@ internal class UserRepositoryImpl(
             .singleOrNull()
             ?.toRegisteredUser()
     }
-
-    override fun isAuthorized(userId: UserId): Boolean = findById(userId) != null
 
     override fun findCredentialByName(name: String): StoredCredential? = db.read {
         UserTable.join(UserCredentialTable, JoinType.INNER, UserTable.userId, UserCredentialTable.userId)

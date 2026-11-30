@@ -38,12 +38,12 @@ class ApplicationServices internal constructor(
     val paymentMethodSettings: PaymentMethodSettings,
     /** Forms households by invitation. */
     val households: Households,
-    /** Whose context an agent's context token reads, or null when chats receive their context up front. */
-    val contextAccess: ContextAccess? = null,
-    /** Searches stored memory for an agent during a chat turn, or null when chats receive their context up front. */
-    val searchMemory: SearchMemory? = null,
-    /** Finds transactions for an agent during a chat turn, or null when chats receive their context up front. */
-    val findTransactions: FindTransactions? = null,
+    /** Whose context an agent's context token reads. */
+    val contextAccess: ContextAccess,
+    /** Searches stored memory for an agent during a chat turn. */
+    val searchMemory: SearchMemory,
+    /** Finds transactions for an agent during a chat turn. */
+    val findTransactions: FindTransactions,
     private val runtimes: List<Runtime>,
 ) : AutoCloseable {
     /** Whether every managed runtime is running. */

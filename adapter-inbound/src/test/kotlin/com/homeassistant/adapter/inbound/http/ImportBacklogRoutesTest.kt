@@ -1,5 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedContextAccess
+import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
+import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
@@ -66,6 +69,9 @@ class ImportBacklogRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 users = OperatorRegistry,
                 importBacklog = backlog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,

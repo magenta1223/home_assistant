@@ -1,5 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedContextAccess
+import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
+import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
@@ -69,6 +72,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -89,6 +95,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -124,6 +133,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -168,6 +180,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -219,6 +234,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -262,6 +280,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -298,6 +319,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
         val original = "%PDF-reference".toByteArray()
@@ -342,6 +366,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -369,6 +396,9 @@ class KnowledgeInjectionRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
 
@@ -394,6 +424,9 @@ class KnowledgeInjectionRoutesTest {
                         findMonthlySpending = UnusedMonthlySpending,
                         paymentMethodSettings = UnusedPaymentMethodSettings,
                         importBacklog = UnusedImportBacklog,
+                        contextAccess = UnusedContextAccess,
+                        searchMemory = UnusedSearchMemory,
+                        findTransactions = UnusedFindTransactions,
                     )
                 }
                 client.get(AppConfig.ROUTE_HEALTH)

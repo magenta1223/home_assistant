@@ -1,5 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedContextAccess
+import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
+import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
@@ -108,6 +111,9 @@ class FinanceSpendingRoutesTest {
                 importFinanceTransactions = UnusedFinanceImport,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
     }

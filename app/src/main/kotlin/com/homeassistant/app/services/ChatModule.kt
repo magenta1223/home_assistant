@@ -7,7 +7,6 @@ import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.chat.SearchMemory
-import com.homeassistant.feature.chat.usecase.ChatContextDelivery
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ExpireIdleChatsService
 import com.homeassistant.feature.chat.usecase.ContextAssembler
@@ -24,65 +23,56 @@ import org.slf4j.LoggerFactory
 import java.time.Duration
 
 /**
- * Assembles memory-backed conversations on the [backend]'s chat client, when the backend offers one, answering from
- * the [memoryContext] of the chosen memory method.
+ * Assembles memory-backed conversations on the [backend]'s chat client, in which the agent looks up the [memoryContext]
+ * of the chosen memory method and the user's transactions with the context tools. Codex cannot call the context tools,
+ * so with it chats are unavailable.
  */
 internal class ChatModule(
     backend: AgentBackend,
     private val repositories: RepositoryStores,
     memoryContext: ContextProvider,
 ) {
-    private val chatClient = AgentClientFactory.conversation(backend = backend, timeout = agentTimeout())
+    private val chatClient = when (backend) {
+        AgentBackend.CLAUDE -> AgentClientFactory.conversation(backend = backend, timeout = agentTimeout())
+        AgentBackend.CODEX -> null
+    }
     private val chatGateway = chatClient?.let { AgentChatGateway(it, CONTEXT_TOOL_URL) }
-    private val memory = ContextAssembler(listOf(memoryContext))
     private val contextGrants = ContextGrants(agentTimeout())
-    private val delivery = contextDelivery(backend)
 
-    /** Memory-backed conversations, or null when the backend offers no chat client. */
+    /** Memory-backed conversations, or null when the backend offers no chat client that can call the context tools. */
     val chat: Chat? = chatGateway?.let(::memoryBackedChat)
 
-    /** Whose context an agent's context token reads, or null when chats receive their context up front. */
-    val contextAccess: ContextAccess? = (delivery as? ChatContextDelivery.OnRequest)?.grants
+    /** Whose context an agent's context token reads. */
+    val contextAccess: ContextAccess = contextGrants
 
-    /** The memory search agents call during a turn, or null when chats receive their context up front. */
-    val searchMemory: SearchMemory? = contextAccess?.let { SearchMemoryService(memory) }
+    /** The memory search agents call during a turn. */
+    val searchMemory: SearchMemory = SearchMemoryService(ContextAssembler(listOf(memoryContext)))
 
-    /** The transaction search agents call during a turn, or null when chats receive their context up front. */
-    val findTransactions: FindTransactions? =
-        contextAccess?.let { FindTransactionsService(repositories.financeTransactions) }
+    /** The transaction search agents call during a turn. */
+    val findTransactions: FindTransactions = FindTransactionsService(repositories.financeTransactions)
 
     /** The chat client and the worker that expires idle chats. */
     val runtimes: List<Runtime> = listOfNotNull(chatClient, chatGateway?.let(::expiryWorker))
 
     init {
         LoggerFactory.getLogger(ChatModule::class.java).info(
-            "Agent backend={} conversation={} contextDelivery={}",
+            "Agent backend={} conversation={}",
             backend,
             if (chatGateway == null) "unavailable" else "enabled",
-            delivery.javaClass.simpleName,
         )
     }
 
-    /** Serves chats with memory context. */
+    /** Serves chats whose agent looks context up with the context tools. */
     private fun memoryBackedChat(gateway: AgentChatGateway): Chat =
         ChatService(
             sessions = repositories.chatSessions,
-            contextDelivery = delivery,
+            grants = contextGrants,
             chatGateway = gateway,
         )
 
     private fun expiryWorker(gateway: AgentChatGateway) = IdleChatExpiryWorker(
         ExpireIdleChatsService(sessions = repositories.chatSessions, chatGateway = gateway),
     )
-
-    /**
-     * Claude looks context up itself with the context tools; Codex cannot call them, so its chats receive the
-     * retrieved reference with each question.
-     */
-    private fun contextDelivery(backend: AgentBackend): ChatContextDelivery = when (backend) {
-        AgentBackend.CLAUDE -> ChatContextDelivery.OnRequest(contextGrants)
-        AgentBackend.CODEX -> ChatContextDelivery.Prefetch(memory)
-    }
 
     private fun agentTimeout(): Duration = Duration.ofSeconds(
         Env[AppConfig.ENV_VAR_AGENT_TIMEOUT_SECONDS]?.toLongOrNull() ?: AppConfig.DEFAULT_AGENT_TIMEOUT_SECONDS,

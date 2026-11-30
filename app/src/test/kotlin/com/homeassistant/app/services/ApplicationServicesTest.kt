@@ -23,6 +23,9 @@ class ApplicationServicesTest {
             findMonthlySpending = unused(),
             paymentMethodSettings = unused(),
             households = unused(),
+            contextAccess = unused(),
+            searchMemory = unused(),
+            findTransactions = unused(),
             runtimes = listOf(
                 RecordingRuntime("embedding", events),
                 RecordingRuntime("codex", events),
@@ -66,6 +69,9 @@ class ApplicationServicesTest {
             findMonthlySpending = unused(),
             paymentMethodSettings = unused(),
             households = unused(),
+            contextAccess = unused(),
+            searchMemory = unused(),
+            findTransactions = unused(),
             runtimes = listOf(
                 embedding,
                 RecordingRuntime("expiry", events, stopFailure = IllegalStateException("stop failed")),

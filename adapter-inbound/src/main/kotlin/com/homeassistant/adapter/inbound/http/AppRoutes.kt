@@ -37,9 +37,9 @@ fun Application.configureRoutes(
     paymentMethodSettings: PaymentMethodSettings,
     households: Households,
     importBacklog: HouseholdImportBacklog,
-    contextAccess: ContextAccess? = null,
-    searchMemory: SearchMemory? = null,
-    findTransactions: FindTransactions? = null,
+    contextAccess: ContextAccess,
+    searchMemory: SearchMemory,
+    findTransactions: FindTransactions,
     readiness: () -> Boolean = { true },
 ) {
     validateHttpUsers(httpApiKeys.values, users)
@@ -63,9 +63,7 @@ fun Application.configureRoutes(
         }
     }
     // Context tools authenticate with the per-turn context token instead of a user login.
-    if (contextAccess != null && searchMemory != null && findTransactions != null) {
-        contextToolServer(contextAccess, householdMembership, searchMemory, findTransactions)
-    }
+    contextToolServer(contextAccess, householdMembership, searchMemory, findTransactions)
 }
 
 private fun validateHttpUsers(

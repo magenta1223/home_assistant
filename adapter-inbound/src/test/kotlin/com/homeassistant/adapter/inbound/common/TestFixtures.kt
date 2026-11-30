@@ -1,6 +1,9 @@
 package com.homeassistant.adapter.inbound.common
 
+import com.homeassistant.application.port.inbound.chat.ContextAccess
+import com.homeassistant.application.port.inbound.chat.SearchMemory
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
+import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
@@ -56,3 +59,12 @@ object UnusedPaymentMethodSettings : PaymentMethodSettings {
     override fun listOf(userId: UserId): List<PaymentMethodSetting> = error("unused")
     override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> = error("unused")
 }
+
+/** Context access a route under test never asks. */
+val UnusedContextAccess = ContextAccess { error("unused") }
+
+/** A memory search a route under test never calls. */
+val UnusedSearchMemory = SearchMemory { _, _ -> error("unused") }
+
+/** A transaction search a route under test never calls. */
+val UnusedFindTransactions = FindTransactions { _, _ -> error("unused") }

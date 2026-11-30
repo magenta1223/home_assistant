@@ -21,13 +21,12 @@ class AgentChatGatewayTest {
 
         val conversationId = gateway.begin().getOrThrow()
         val reply = assertIs<ChatGatewayResult.Success>(
-            gateway.chat(conversationId, ChatTurn.WithReference("prompt")),
+            gateway.chat(conversationId, ChatTurn("prompt", "turn-token")),
         )
         gateway.end(conversationId)
 
         assertEquals(ChatId("conversation-1"), conversationId)
         assertEquals("answer", reply.answer)
-        assertEquals(listOf<Turn>(Triple("conversation-1", "prompt", null)), client.turns)
         assertEquals(listOf("conversation-1"), client.ended)
     }
 
@@ -40,14 +39,14 @@ class AgentChatGatewayTest {
 
         assertEquals(
             ChatGatewayResult.Failure,
-            gateway.chat(ChatId("conversation-1"), ChatTurn.WithReference("prompt")),
+            gateway.chat(ChatId("conversation-1"), ChatTurn("prompt", "turn-token")),
         )
     }
 
     @Test
-    fun `a turn with context tools gives the agent the context tool server with the turn's token`() {
+    fun `a turn gives the agent the context tool server with the turn's token`() {
         val client = RecordingClient()
-        val turn = ChatTurn.WithContextTools("prompt", "turn-token")
+        val turn = ChatTurn("prompt", "turn-token")
 
         AgentChatGateway(client, TOOL_URL).chat(ChatId("conversation-1"), turn)
 

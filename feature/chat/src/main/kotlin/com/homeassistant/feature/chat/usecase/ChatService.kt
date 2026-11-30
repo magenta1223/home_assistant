@@ -20,76 +20,27 @@ import java.time.Duration
 
 /**
  * Answers a question from what the user can read, in a provider conversation. The conversation is resumed while the
- * user was active within [SESSION_IDLE_TIMEOUT_MILLIS] and started anew otherwise. [contextDelivery] decides whether
- * the reference is retrieved before the provider is called or the provider looks it up itself during the turn.
+ * user was active within [SESSION_IDLE_TIMEOUT_MILLIS] and started anew otherwise. The provider looks the context up
+ * itself during the turn with a token [grants] issues for it.
  */
 class ChatService(
     private val sessions: ChatSessionRepository,
-    private val contextDelivery: ChatContextDelivery,
+    private val grants: ContextGrants,
     private val chatGateway: ChatGateway,
     private val clock: Clock = Clock.systemUTC(),
 ) : Chat {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    override fun answer(request: ChatRequest): ChatResult {
-        val activeSession = resumeActiveSession(request.userId)
-        return when (contextDelivery) {
-            is ChatContextDelivery.Prefetch -> answerFromReference(request, activeSession, contextDelivery.source)
-            is ChatContextDelivery.OnRequest -> answerWithContextTools(request, activeSession, contextDelivery.grants)
-        }
-    }
-
-    /**
-     * Answers from a reference retrieved first; a question with no matching entry gets [NO_MATCH_ANSWER] without
-     * calling the provider.
-     */
-    private fun answerFromReference(
-        request: ChatRequest,
-        activeSession: ChatSession?,
-        source: ContextAssembler,
-    ): ChatResult {
-        val chatContext = retrieveContext(request, source) ?: return ChatResult.Failed
-        if (!chatContext.hasMatches) return ChatResult.AnswerReady(NO_MATCH_ANSWER)
-        val session = activeSession ?: createSession(request) ?: return ChatResult.Failed
-        val prompt = ChatPromptBuilder.build(chatContext.reference, request.question)
-        return converse(session, ChatTurn.WithReference(prompt))
-    }
-
     /** Lets the provider look up the user's context during the turn with a token that is revoked when the turn ends. */
-    private fun answerWithContextTools(
-        request: ChatRequest,
-        activeSession: ChatSession?,
-        grants: ContextGrants,
-    ): ChatResult {
-        val session = activeSession ?: createSession(request) ?: return ChatResult.Failed
+    override fun answer(request: ChatRequest): ChatResult {
+        val session = resumeActiveSession(request.userId) ?: createSession(request) ?: return ChatResult.Failed
         val contextToken = grants.issue(request.userId)
-        val prompt = ChatPromptBuilder.buildWithContextTools(request.question)
+        val prompt = ChatPromptBuilder.build(request.question)
         return try {
-            converse(session, ChatTurn.WithContextTools(prompt, contextToken))
+            converse(session, ChatTurn(prompt, contextToken))
         } finally {
             grants.revoke(contextToken)
         }
-    }
-
-    /** The reference matching [request]'s question, or null when the retrieval failed. */
-    private fun retrieveContext(request: ChatRequest, source: ContextAssembler): ChatContext? {
-        val startedAt = System.nanoTime()
-        val context = try {
-            source.context(request.userId, request.question)
-        } catch (error: Exception) {
-            log.warn(
-                "Episode context retrieval failed category={} elapsedMs={}",
-                error.javaClass.simpleName,
-                elapsedMillis(startedAt),
-            )
-            return null
-        }
-        log.info(
-            "Latency stage=episode-conversation-context elapsedMs={} hasMatches={}",
-            elapsedMillis(startedAt),
-            context.hasMatches,
-        )
-        return context
     }
 
     /** The provider's answer to [turn] in [session]; the session is renewed on success and released on failure. */
@@ -169,6 +120,5 @@ class ChatService(
 
     companion object {
         const val SESSION_IDLE_TIMEOUT_MILLIS = 600_000L
-        const val NO_MATCH_ANSWER = "저장된 기억에서 관련 내용을 찾지 못했습니다."
     }
 }

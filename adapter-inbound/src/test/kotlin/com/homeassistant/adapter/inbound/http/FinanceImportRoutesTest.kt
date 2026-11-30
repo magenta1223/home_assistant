@@ -3,6 +3,9 @@ package com.homeassistant.adapter.inbound.http
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
+import com.homeassistant.adapter.inbound.common.UnusedContextAccess
+import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
+import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
@@ -99,6 +102,9 @@ class FinanceImportRoutesTest {
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 importBacklog = UnusedImportBacklog,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
             )
         }
     }

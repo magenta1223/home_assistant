@@ -12,9 +12,10 @@ payload 형식은 여기에서 직접 다루지 않는다.
 | `memory-xmemory` `usecase/group` | 저장된 Component를 Group에 배치·분할하고 원자 확정한다. 명시적 내부 호출 전용이다. | [group](memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/group/README.md) |
 | `memory-xmemory` `usecase/component` | Episode에서 장기 지식을 Component로 추출한 뒤 Group 정리까지 이어가고, 대화용 Component 검색을 읽을 수 있는 출처 Episode로 거른다. | [component](memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/component/README.md) |
 | `memory-xmemory` `usecase/embedding` | Episode·Component 벡터를 저장된 것이 있으면 재사용하고 없으면 만들어 저장한다. 추출·Group·검색이 함께 쓴다. | - |
+| `memory-xmemory` `usecase` | `SearchMemory`를 구현한다. Component·Episode 검색 결과를 `## Components`·`## Episodes` 아래 `- entry` 줄로 쓰고(Episode는 `[savedAt=...]` 접두), 줄 단위로 최대 8,000자까지 담으며 entry 없이 남은 마지막 title은 버린다. 담을 것이 없으면 no-match 문구를 반환한다. | - |
 | `memory-xmemory` `usecase/episode` | 대화용으로 질문에 가까운, 사용자가 읽을 수 있는 Episode를 찾는다. | - |
 | `sourceimport` `usecase` | source record와 reference 원본을 저장하고 주입 job을 접수한 뒤, worker round에서 job을 하나씩 꺼내 reference 해석 record를 저장한다. | [sourceimport](sourceimport/src/main/kotlin/com/homeassistant/feature/sourceimport/usecase/README.md) |
-| `chat` `usecase` | 질문 멱등성, 10분 세션 lease, context와 provider conversation을 관리한다. | [conversation](chat/src/main/kotlin/com/homeassistant/feature/chat/usecase/README.md) |
+| `chat` `usecase` | 10분 세션 lease와 provider conversation을 관리하고, agent가 turn 중 context tool로 context를 찾게 한다. | [conversation](chat/src/main/kotlin/com/homeassistant/feature/chat/usecase/README.md) |
 | `memory-xmemory` `usecase/episode` | proposal을 원자적으로 저장하고 Component 할당 outbox를 같은 transaction으로 남긴다. | - |
 
 ## 전체 episode 쓰기 흐름
@@ -56,36 +57,41 @@ canonical commit에 추출 표시와 Component 할당 outbox를 함께 남긴다
 
 HTTP 지식 입력은 인증된 application userId로 `SourceImport`를 직접 호출하고, 같은 사용자가 job 상태를 조회한다.
 
-## HTTP episode 응답 흐름
+## HTTP chat 응답 흐름
 
 ```mermaid
 sequenceDiagram
     actor User
     participant HTTP as Authenticated HTTP adapter
-    participant Conversation as EpisodeConversation
+    participant Chat as ChatService
     participant Sessions as ChatSessionRepository
-    participant Context as ContextAssembler
-    participant Gateway as ConversationGateway
+    participant Gateway as ChatGateway
+    participant Tools as Context tool server
+    participant Memory as SearchMemory
 
     User->>HTTP: question
-    HTTP->>Conversation: answer(authenticated user, question)
-    Conversation->>Sessions: findActiveByUser + save(Renewal)
-    Conversation->>Context: context(userId, question)
-    opt 활성 session 없음 및 검색 결과 있음
-        Conversation->>Gateway: begin()
-        Gateway-->>Conversation: conversationId
+    HTTP->>Chat: answer(authenticated user, question)
+    Chat->>Sessions: findActiveByUser + save(Renewal)
+    opt 활성 session 없음
+        Chat->>Gateway: begin()
+        Gateway-->>Chat: chatId
     end
-    opt 검색 결과 있음
-        Conversation->>Gateway: continueConversation(conversationId, prompt)
-        Gateway-->>Conversation: answer
+    Chat->>Gateway: chat(chatId, prompt + contextToken)
+    loop agent가 필요한 만큼
+        Gateway->>Tools: search_memory / find_transactions
+        opt search_memory
+            Tools->>Memory: search(owner, query)
+        end
+        Tools-->>Gateway: tool result
     end
-    Conversation-->>HTTP: AnswerReady / Failed
+    Gateway-->>Chat: answer
+    Chat-->>HTTP: AnswerReady / Failed
     HTTP-->>User: HTTP response
 ```
 
 사용자 목록과 application UserId는 공통 identity 기능이다. Slack 등록·최초 질문 재개·
 명령과 DM 처리는 제거했다. HTTP 인증은 사람의 이름·비밀번호 로그인 세션 cookie와 기계의 Bearer API key를 받는다.
-세션 격리와 10분 idle 만료는 `EpisodeConversation`이 관리한다.
+세션 격리와 10분 idle 만료는 `ChatService`가 관리한다.
 
 ## 문서 유지 규칙
 

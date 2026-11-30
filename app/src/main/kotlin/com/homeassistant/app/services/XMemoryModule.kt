@@ -5,8 +5,8 @@ import com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction.Episo
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.application.port.inbound.memory.UpdateMemory
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.application.port.outbound.context.ContextProvider
-import com.homeassistant.feature.memory.xmemory.usecase.XMemoryContextProvider
+import com.homeassistant.application.port.inbound.memory.SearchMemory
+import com.homeassistant.feature.memory.xmemory.usecase.XMemorySearchService
 import com.homeassistant.feature.memory.xmemory.usecase.XMemoryUpdateService
 import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
 import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
@@ -25,7 +25,7 @@ import com.homeassistant.llm.CompletionClient
 
 /**
  * Assembles the xMemory method: Episodes extracted from stored source records, Components and Groups built from them,
- * and the chat context searched from both. Only [updateMemory] and [context] leave this module.
+ * and the memory search agents call over both. Only [updateMemory] and [searchMemory] leave this module.
  */
 internal class XMemoryModule(
     repositories: RepositoryStores,
@@ -56,8 +56,8 @@ internal class XMemoryModule(
         MergeSmallGroups(repositories.groups, GroupMergePolicy(groupSettings)),
     )
 
-    /** The Components and Episodes a chat answers from. */
-    val context: ContextProvider = XMemoryContextProvider(
+    /** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */
+    val searchMemory: SearchMemory = XMemorySearchService(
         ComponentSearcher(
             components = repositories.components,
             groups = repositories.groups,

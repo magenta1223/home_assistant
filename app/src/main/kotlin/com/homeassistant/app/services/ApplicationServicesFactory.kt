@@ -24,7 +24,7 @@ object ApplicationServicesFactory {
             MemoryMethod.XMEMORY ->
                 XMemoryModule(repositories, embeddings.generator, completionClient, groupSettings)
         }
-        val chat = ChatModule(backend = agentBackend, repositories = repositories, memoryContext = memory.context)
+        val chat = ChatModule(backend = agentBackend, repositories = repositories)
         val finance = FinanceModule(repositories)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
@@ -38,7 +38,7 @@ object ApplicationServicesFactory {
             findMonthlySpending = finance.findMonthlySpending,
             paymentMethodSettings = finance.paymentMethodSettings,
             contextAccess = chat.contextAccess,
-            searchMemory = chat.searchMemory,
+            searchMemory = memory.searchMemory,
             findTransactions = chat.findTransactions,
             runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes,
         )

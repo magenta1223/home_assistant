@@ -16,8 +16,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearc
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.feature.chat.usecase.ContextAssembler
-import com.homeassistant.feature.memory.xmemory.usecase.XMemoryContextProvider
+import com.homeassistant.feature.memory.xmemory.usecase.XMemorySearchService
 import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.episode.Episode
@@ -35,7 +34,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
     private val member = UserId("member-1")
 
     @Test
-    fun `conversation context reads only the components and episodes the user can see`() {
+    fun `memory search reads only the components and episodes the user can see`() {
         withRepositories("component-search-integration") { stores ->
             val east = EmbeddingVector.normalized(listOf(1.0, 0.0))
             val publicEpisode = stores.saveEpisode(member, "public", AccessControl.HOUSEHOLD)
@@ -65,13 +64,12 @@ class EpisodeRepositoryUseCaseIntegrationTest {
                 PrepareEpisodeEmbedding(texts, stores.episodeEmbeddings),
             )
 
-            val conversationContext = ContextAssembler(listOf(XMemoryContextProvider(search, episodeSearch))).context(member, "question")
+            val reference = XMemorySearchService(search, episodeSearch).search(member, "question")
 
-            assertTrue(conversationContext.hasMatches)
-            assertTrue(conversationContext.reference.contains(publicEpisode.content))
-            assertFalse(conversationContext.reference.contains(otherRestrictedEpisode.content))
-            assertFalse(conversationContext.reference.contains(hiddenEpisode.content))
-            assertTrue(conversationContext.reference.lines().contains("- fact of ${publicEpisode.content}"))
+            assertTrue(reference.contains(publicEpisode.content))
+            assertFalse(reference.contains(otherRestrictedEpisode.content))
+            assertFalse(reference.contains(hiddenEpisode.content))
+            assertTrue(reference.lines().contains("- fact of ${publicEpisode.content}"))
         }
     }
 

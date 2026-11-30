@@ -3,7 +3,7 @@ package com.homeassistant.adapter.inbound.mcp
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
-import com.homeassistant.application.port.inbound.chat.SearchMemory
+import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.identity.UserId

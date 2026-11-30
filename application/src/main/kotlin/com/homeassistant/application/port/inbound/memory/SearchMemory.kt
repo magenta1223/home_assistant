@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.inbound.chat
+package com.homeassistant.application.port.inbound.memory
 
 import com.homeassistant.domain.identity.UserId
 

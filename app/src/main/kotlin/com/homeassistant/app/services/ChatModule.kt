@@ -6,14 +6,10 @@ import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
-import com.homeassistant.application.port.inbound.chat.SearchMemory
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ExpireIdleChatsService
-import com.homeassistant.feature.chat.usecase.ContextAssembler
-import com.homeassistant.application.port.outbound.context.ContextProvider
 import com.homeassistant.feature.chat.usecase.ContextGrants
 import com.homeassistant.feature.finance.usecase.FindTransactionsService
-import com.homeassistant.feature.chat.usecase.SearchMemoryService
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
 import com.homeassistant.infrastructure.runtime.Runtime
@@ -23,14 +19,13 @@ import org.slf4j.LoggerFactory
 import java.time.Duration
 
 /**
- * Assembles memory-backed conversations on the [backend]'s chat client, in which the agent looks up the [memoryContext]
+ * Assembles memory-backed conversations on the [backend]'s chat client, in which the agent looks up the memory
  * of the chosen memory method and the user's transactions with the context tools. Codex cannot call the context tools,
  * so with it chats are unavailable.
  */
 internal class ChatModule(
     backend: AgentBackend,
     private val repositories: RepositoryStores,
-    memoryContext: ContextProvider,
 ) {
     private val chatClient = when (backend) {
         AgentBackend.CLAUDE -> AgentClientFactory.conversation(backend = backend, timeout = agentTimeout())
@@ -44,9 +39,6 @@ internal class ChatModule(
 
     /** Whose context an agent's context token reads. */
     val contextAccess: ContextAccess = contextGrants
-
-    /** The memory search agents call during a turn. */
-    val searchMemory: SearchMemory = SearchMemoryService(ContextAssembler(listOf(memoryContext)))
 
     /** The transaction search agents call during a turn. */
     val findTransactions: FindTransactions = FindTransactionsService(repositories.financeTransactions)

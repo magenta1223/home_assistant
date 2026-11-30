@@ -5,7 +5,6 @@ import com.homeassistant.adapter.inbound.text.PlainTextSourceParser
 import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
 import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUsersException
-import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -13,6 +12,7 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmi
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.access.Visibility
@@ -34,7 +34,7 @@ import java.util.Base64
 
 internal fun Route.knowledgeInjectionRoutes(
     sourceImport: SourceImport,
-    audience: KnowledgeAudience,
+    households: Households,
 ) {
     get(AppConfig.ROUTE_KNOWLEDGE_USERS) {
         val principal = call.principal<HttpUserPrincipal>()
@@ -42,8 +42,8 @@ internal fun Route.knowledgeInjectionRoutes(
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
             return@get
         }
-        val users = withContext(Dispatchers.IO) { audience.audienceOf(principal.userId) }
-        call.respond(KnowledgeUsersResponse(users.map { KnowledgeUserResponse(it.userId.value, it.displayName) }))
+        val users = withContext(Dispatchers.IO) { households.membersOf(principal.userId) }
+        call.respond(KnowledgeUsersResponse(users.map { KnowledgeUserResponse(it.user.userId.value, it.user.displayName) }))
     }
 
     post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {

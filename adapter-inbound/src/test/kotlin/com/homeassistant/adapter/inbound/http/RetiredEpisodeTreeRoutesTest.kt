@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -13,10 +14,12 @@ class RetiredEpisodeTreeRoutesTest {
     @Test
     fun `tree routes are retired but shared auth and remaining pages stay available`() = testApplication {
         application {
-            configureRoutes(object : SourceImport {
-                override fun submit(request: SourceImportRequest) = error("unused")
-                override fun findJob(userId: String, jobId: Int) = error("unused")
-            }, householdMembership = EVERYONE_IN_A_HOUSEHOLD)
+            configureRoutes(
+                object : SourceImport {
+                    override fun submit(request: SourceImportRequest) = error("unused")
+                    override fun findJob(userId: String, jobId: Int) = error("unused")
+                }, householdMembership = EVERYONE_IN_A_HOUSEHOLD, households = FixedHouseholds()
+            )
         }
         assertEquals(HttpStatusCode.NotFound, client.get("/episodes").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/api/episode/tree").status)

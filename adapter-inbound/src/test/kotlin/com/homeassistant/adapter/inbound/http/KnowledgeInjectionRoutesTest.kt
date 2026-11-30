@@ -1,8 +1,10 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
-import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -51,7 +53,11 @@ class KnowledgeInjectionRoutesTest {
     fun `episode answers are not exposed over HTTP`() = testApplication {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
-            configureRoutes(RecordingSourceImport(), householdMembership = EVERYONE_IN_A_HOUSEHOLD)
+            configureRoutes(
+                RecordingSourceImport(),
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
+            )
         }
 
         assertEquals(HttpStatusCode.NotFound, client.post("/api/episodes/answer").status)
@@ -61,7 +67,11 @@ class KnowledgeInjectionRoutesTest {
     fun `knowledge page is hosted without exposing data`() = testApplication {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
-            configureRoutes(RecordingSourceImport(), householdMembership = EVERYONE_IN_A_HOUSEHOLD)
+            configureRoutes(
+                RecordingSourceImport(),
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
+            )
         }
 
         val response = client.get("/knowledge")
@@ -83,10 +93,14 @@ class KnowledgeInjectionRoutesTest {
                 sourceImport = analysis,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
-                knowledgeAudience = KnowledgeAudience { requester ->
-                    listOf(RegisteredUser(requester, "운영자"), RegisteredUser(UserId("member-1"), "첫째"), RegisteredUser(UserId("member-2"), "둘째"))
-                },
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds { requester ->
+                    listOf(
+                        HouseholdMember(RegisteredUser(requester, "운영자"), HouseholdRole.ADMIN),
+                        HouseholdMember(RegisteredUser(UserId("member-1"), "첫째"), HouseholdRole.MEMBER),
+                        HouseholdMember(RegisteredUser(UserId("member-2"), "둘째"), HouseholdRole.MEMBER),
+                    )
+                },
             )
         }
 
@@ -125,6 +139,7 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
 
@@ -165,6 +180,7 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
 
@@ -202,6 +218,7 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
 
@@ -232,6 +249,7 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
         val original = "%PDF-reference".toByteArray()
@@ -270,6 +288,7 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
 
@@ -291,6 +310,7 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
 
@@ -310,6 +330,7 @@ class KnowledgeInjectionRoutesTest {
                         httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("unknown")),
                         users = operatorRegistry(),
                         householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                        households = FixedHouseholds()
                     )
                 }
                 client.get(AppConfig.ROUTE_HEALTH)

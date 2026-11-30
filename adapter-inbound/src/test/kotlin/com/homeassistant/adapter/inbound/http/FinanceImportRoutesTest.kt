@@ -3,6 +3,7 @@ package com.homeassistant.adapter.inbound.http
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -89,6 +90,7 @@ class FinanceImportRoutesTest {
                 users = OperatorRegistry,
                 importFinanceTransactions = ledger,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
     }

@@ -76,11 +76,6 @@ class SourceImportIntegrationTest {
     }
 
     @Test
-    fun `the audience is the submitter's household`() = withDatabase { db ->
-        assertEquals(listOf(USER, OTHER_USER), submission(db).audienceOf(USER_ID))
-    }
-
-    @Test
     fun `an admin sees how the household's imports are going, without other households' jobs`() = withDatabase { db ->
         val reference = SourceReferenceDraft("broken.pdf", "application/pdf", "broken".toByteArray())
         submission(db).submit(referenceRequest(reference))

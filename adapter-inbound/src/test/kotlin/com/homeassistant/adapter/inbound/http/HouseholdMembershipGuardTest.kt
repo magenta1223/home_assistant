@@ -1,13 +1,14 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.identity.UserRegistry
-import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.configuration.AppConfig
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.serialization.JsonSerializer
@@ -75,10 +76,10 @@ class HouseholdMembershipGuardTest {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
                 sourceImport = UnusedSourceImport,
-                householdMembership = HouseholdMembershipCheck { it in householdMembers },
-                knowledgeAudience = KnowledgeAudience { listOf(RegisteredUser(it, "운영자")) },
+                householdMembership = { it in householdMembers },
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 users = OperatorRegistry,
+                households = FixedHouseholds { listOf(HouseholdMember(RegisteredUser(it, "운영자"), HouseholdRole.ADMIN)) },
             )
         }
     }

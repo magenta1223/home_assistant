@@ -13,7 +13,7 @@ internal class SourceImportModule(
     repositories: RepositoryStores,
     completionClient: CompletionClient,
 ) {
-    /** Accepts submitted source records, tells whom their submitter may share them with and shows the household's backlog. */
+    /** Accepts submitted source records and shows the household's import backlog. */
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
         jobs = repositories.sourceImportJobQueue,

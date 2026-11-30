@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
@@ -103,6 +104,7 @@ class PaymentMethodSettingRoutesTest {
                 users = OperatorRegistry,
                 paymentMethodSettings = settings,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
     }

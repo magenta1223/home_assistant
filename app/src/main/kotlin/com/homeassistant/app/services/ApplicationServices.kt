@@ -3,7 +3,6 @@ package com.homeassistant.app.services
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.identity.UserRegistry
-import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
@@ -23,8 +22,6 @@ class ApplicationServices internal constructor(
     val sourceImport: SourceImport,
     /** Whether a user is in a household, which every protected feature but joining one requires. */
     val householdMembership: HouseholdMembershipCheck,
-    /** Whom a user may let read the knowledge they submit. */
-    val knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
     /** How the imports a household's members submitted are going, for its admins. */
     val importBacklog: HouseholdImportBacklog? = null,
     /** Episode-backed conversations, or null when the selected agent backend CLI is unavailable. */
@@ -40,7 +37,7 @@ class ApplicationServices internal constructor(
     /** Keeps which payment methods each user shares with their household and what they call them. */
     val paymentMethodSettings: PaymentMethodSettings? = null,
     /** Forms households by invitation. */
-    val households: Households? = null,
+    val households: Households,
     /** Whose context an agent's context token reads, or null when chats receive their context up front. */
     val contextAccess: ContextAccess? = null,
     /** Searches stored memory for an agent during a chat turn, or null when chats receive their context up front. */

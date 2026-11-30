@@ -1,7 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
-import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.identity.UserRegistry
@@ -29,7 +28,6 @@ import io.ktor.server.routing.routing
 fun Application.configureRoutes(
     sourceImport: SourceImport,
     householdMembership: HouseholdMembershipCheck,
-    knowledgeAudience: KnowledgeAudience = KnowledgeAudience.NONE,
     httpApiKeys: Map<String, UserId> = emptyMap(),
     users: UserRegistry = UserRegistry.NONE,
     authentication: UserAuthentication = UserAuthentication.NONE,
@@ -37,7 +35,7 @@ fun Application.configureRoutes(
     importFinanceTransactions: ImportFinanceTransactions? = null,
     findMonthlySpending: FindMonthlySpending? = null,
     paymentMethodSettings: PaymentMethodSettings? = null,
-    households: Households? = null,
+    households: Households,
     importBacklog: HouseholdImportBacklog? = null,
     contextAccess: ContextAccess? = null,
     searchMemory: SearchMemory? = null,
@@ -55,7 +53,7 @@ fun Application.configureRoutes(
             sessionStatusRoute()
             householdRoutes(households)
             householdMembersOnly(householdMembership) {
-                knowledgeInjectionRoutes(sourceImport, knowledgeAudience)
+                knowledgeInjectionRoutes(sourceImport, households)
                 chatRoutes(chat)
                 financeImportRoutes(importFinanceTransactions)
                 financeSpendingRoutes(findMonthlySpending)

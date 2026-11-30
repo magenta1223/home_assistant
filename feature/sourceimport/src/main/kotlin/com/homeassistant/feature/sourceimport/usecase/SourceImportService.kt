@@ -11,7 +11,6 @@ import java.time.Instant
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
-import com.homeassistant.application.port.inbound.sourceimport.KnowledgeAudience
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -45,7 +44,7 @@ class SourceImportService(
     private val household: HouseholdMembers,
     private val permissions: PermissionPolicy,
     private val clock: Clock = Clock.systemUTC(),
-) : SourceImport, KnowledgeAudience, HouseholdImportBacklog {
+) : SourceImport, HouseholdImportBacklog {
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
         val userId = UserId(request.userId)
         requireAuthorized(userId)
@@ -66,7 +65,7 @@ class SourceImportService(
         )
     }
 
-    override fun audienceOf(userId: UserId): List<RegisteredUser> =
+    private fun audienceOf(userId: UserId): List<RegisteredUser> =
         rethrowAsUnavailable { household.findMembersOf(userId) }
 
     override fun backlogOf(userId: UserId): ImportBacklog {

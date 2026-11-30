@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -87,6 +88,7 @@ class ChatRoutesTest {
                 ),
                 chat = conversation,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
 
@@ -159,6 +161,7 @@ class ChatRoutesTest {
             users = FixedUserRegistry(RegisteredUser(UserId("member-1"), "첫째")),
             chat = chat,
             householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+            households = FixedHouseholds()
         )
     }
 

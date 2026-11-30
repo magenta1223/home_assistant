@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.MonthlySpending
@@ -98,6 +99,7 @@ class FinanceSpendingRoutesTest {
                 users = OperatorRegistry,
                 findMonthlySpending = spending,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds()
             )
         }
     }

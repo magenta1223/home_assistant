@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.identity.UserRegistry
@@ -57,10 +58,11 @@ class ImportBacklogRoutesTest {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
                 sourceImport = UnusedSourceImport,
-                householdMembership = HouseholdMembershipCheck { true },
+                householdMembership = { true },
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 users = OperatorRegistry,
                 importBacklog = backlog,
+                households = FixedHouseholds()
             )
         }
     }

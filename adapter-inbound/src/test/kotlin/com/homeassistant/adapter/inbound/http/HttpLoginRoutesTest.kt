@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -130,6 +131,7 @@ class HttpLoginRoutesTest {
                         sourceImport = unusedSourceImport(),
                         httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_KEY) to UserId("not-registered")),
                         householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                        households = FixedHouseholds()
                     )
                 }
                 startApplication()
@@ -147,6 +149,7 @@ class HttpLoginRoutesTest {
             },
             authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher),
             householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+            households = FixedHouseholds()
         )
     }
 

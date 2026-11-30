@@ -1,10 +1,18 @@
 package com.homeassistant.adapter.inbound.common
 
+import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
+import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
+import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.PendingInvitation
+import com.homeassistant.application.port.inbound.identity.UserAuthentication
+import com.homeassistant.application.port.inbound.identity.UserRegistry
+import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
+import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.domain.identity.Password
 import com.homeassistant.domain.identity.UserId
 
 /** Households whose members of a user are [members]; a route under test calls nothing else on it. */
@@ -19,4 +27,32 @@ class FixedHouseholds(
     override fun join(userId: UserId, code: String): List<HouseholdMember> = error("unused")
     override fun removeMember(userId: UserId, memberId: UserId) = error("unused")
     override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
+}
+
+/** A user registry a route under test never reads. */
+object UnusedUserRegistry : UserRegistry {
+    override fun list() = error("unused")
+}
+
+/** Authentication a route under test never calls. */
+object UnusedAuthentication : UserAuthentication {
+    override fun signUp(name: String, password: Password) = error("unused")
+    override fun login(name: String, password: Password) = error("unused")
+    override fun logout(sessionId: String) = error("unused")
+    override fun resolveSession(sessionId: String) = error("unused")
+}
+
+/** An import backlog a route under test never reads. */
+val UnusedImportBacklog = HouseholdImportBacklog { error("unused") }
+
+/** A finance import a route under test never calls. */
+val UnusedFinanceImport = ImportFinanceTransactions { error("unused") }
+
+/** A monthly spending query a route under test never calls. */
+val UnusedMonthlySpending = FindMonthlySpending { _, _, _, _ -> error("unused") }
+
+/** Payment method settings a route under test never reads or saves. */
+object UnusedPaymentMethodSettings : PaymentMethodSettings {
+    override fun listOf(userId: UserId): List<PaymentMethodSetting> = error("unused")
+    override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> = error("unused")
 }

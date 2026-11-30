@@ -1,6 +1,11 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
+import com.homeassistant.adapter.inbound.common.UnusedAuthentication
+import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
+import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
+import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -88,7 +93,12 @@ class ChatRoutesTest {
                 ),
                 chat = conversation,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -161,7 +171,12 @@ class ChatRoutesTest {
             users = FixedUserRegistry(RegisteredUser(UserId("member-1"), "첫째")),
             chat = chat,
             householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-            households = FixedHouseholds()
+            households = FixedHouseholds(),
+            authentication = UnusedAuthentication,
+            importFinanceTransactions = UnusedFinanceImport,
+            findMonthlySpending = UnusedMonthlySpending,
+            paymentMethodSettings = UnusedPaymentMethodSettings,
+            importBacklog = UnusedImportBacklog,
         )
     }
 

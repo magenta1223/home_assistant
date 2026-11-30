@@ -1,5 +1,10 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedAuthentication
+import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
+import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
+import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.application.port.inbound.household.LastAdminException
@@ -190,6 +195,11 @@ class HouseholdRoutesTest {
                 users = OperatorRegistry,
                 households = households,
                 householdMembership = NO_ONE_IN_A_HOUSEHOLD,
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
     }

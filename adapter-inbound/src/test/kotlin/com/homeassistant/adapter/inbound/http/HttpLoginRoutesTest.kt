@@ -1,6 +1,11 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
+import com.homeassistant.adapter.inbound.common.UnusedAuthentication
+import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
+import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
+import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -131,7 +136,15 @@ class HttpLoginRoutesTest {
                         sourceImport = unusedSourceImport(),
                         httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_KEY) to UserId("not-registered")),
                         householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                        households = FixedHouseholds()
+                        households = FixedHouseholds(),
+                        users = object : UserRegistry {
+                            override fun list() = emptyList<RegisteredUser>()
+                        },
+                        authentication = UnusedAuthentication,
+                        importFinanceTransactions = UnusedFinanceImport,
+                        findMonthlySpending = UnusedMonthlySpending,
+                        paymentMethodSettings = UnusedPaymentMethodSettings,
+                        importBacklog = UnusedImportBacklog,
                     )
                 }
                 startApplication()
@@ -149,7 +162,11 @@ class HttpLoginRoutesTest {
             },
             authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher),
             householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-            households = FixedHouseholds()
+            households = FixedHouseholds(),
+            importFinanceTransactions = UnusedFinanceImport,
+            findMonthlySpending = UnusedMonthlySpending,
+            paymentMethodSettings = UnusedPaymentMethodSettings,
+            importBacklog = UnusedImportBacklog,
         )
     }
 

@@ -18,15 +18,11 @@ import java.util.Base64
  * Imports a Banksalad xlsx export as the ledger of the authenticated user and answers how many transactions were
  * saved. Re-importing an export saves the same transactions again with their latest type, categories and memo.
  */
-internal fun Route.financeImportRoutes(importFinanceTransactions: ImportFinanceTransactions?) {
+internal fun Route.financeImportRoutes(importFinanceTransactions: ImportFinanceTransactions) {
     post(AppConfig.ROUTE_FINANCE_IMPORT) {
         val principal = call.principal<HttpUserPrincipal>()
         if (principal == null) {
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@post
-        }
-        if (importFinanceTransactions == null) {
-            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "finance import unavailable"))
             return@post
         }
         val request = call.receive<FinanceImportRequest>()

@@ -1,6 +1,12 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
+import com.homeassistant.adapter.inbound.common.UnusedAuthentication
+import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
+import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
+import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
+import com.homeassistant.adapter.inbound.common.UnusedUserRegistry
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
@@ -56,7 +62,13 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 RecordingSourceImport(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                users = UnusedUserRegistry,
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -70,7 +82,13 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 RecordingSourceImport(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                users = UnusedUserRegistry,
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -101,6 +119,11 @@ class KnowledgeInjectionRoutesTest {
                         HouseholdMember(RegisteredUser(UserId("member-2"), "둘째"), HouseholdRole.MEMBER),
                     )
                 },
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -139,7 +162,12 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -185,7 +213,12 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -223,7 +256,12 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -254,7 +292,12 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
         val original = "%PDF-reference".toByteArray()
@@ -293,7 +336,12 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -315,7 +363,12 @@ class KnowledgeInjectionRoutesTest {
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
 
@@ -335,7 +388,12 @@ class KnowledgeInjectionRoutesTest {
                         httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("unknown")),
                         users = operatorRegistry(),
                         householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                        households = FixedHouseholds()
+                        households = FixedHouseholds(),
+                        authentication = UnusedAuthentication,
+                        importFinanceTransactions = UnusedFinanceImport,
+                        findMonthlySpending = UnusedMonthlySpending,
+                        paymentMethodSettings = UnusedPaymentMethodSettings,
+                        importBacklog = UnusedImportBacklog,
                     )
                 }
                 client.get(AppConfig.ROUTE_HEALTH)

@@ -4,6 +4,10 @@ import com.homeassistant.application.port.inbound.household.HouseholdMembershipC
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
+import com.homeassistant.adapter.inbound.common.UnusedAuthentication
+import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
+import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
@@ -90,7 +94,11 @@ class FinanceImportRoutesTest {
                 users = OperatorRegistry,
                 importFinanceTransactions = ledger,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds()
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                findMonthlySpending = UnusedMonthlySpending,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                importBacklog = UnusedImportBacklog,
             )
         }
     }

@@ -16,15 +16,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /** Shows a household's admins how the imports its members submitted are going. */
-internal fun Route.importBacklogRoutes(importBacklog: HouseholdImportBacklog?) {
+internal fun Route.importBacklogRoutes(importBacklog: HouseholdImportBacklog) {
     get(AppConfig.ROUTE_ADMIN_IMPORT_JOBS) {
         val principal = call.principal<HttpUserPrincipal>()
         if (principal == null) {
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
-        if (importBacklog == null) {
-            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "import backlog unavailable"))
             return@get
         }
         try {

@@ -25,15 +25,11 @@ import java.time.format.DateTimeParseException
  * `paymentMethod`. Payment methods are named by their owners' aliases, and in the household scope each expense names
  * its owner.
  */
-internal fun Route.financeSpendingRoutes(findMonthlySpending: FindMonthlySpending?) {
+internal fun Route.financeSpendingRoutes(findMonthlySpending: FindMonthlySpending) {
     get(AppConfig.ROUTE_FINANCE_SPENDING) {
         val principal = call.principal<HttpUserPrincipal>()
         if (principal == null) {
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
-        if (findMonthlySpending == null) {
-            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "finance spending unavailable"))
             return@get
         }
         val month = call.request.queryParameters["month"]?.let(::yearMonthOrNull)

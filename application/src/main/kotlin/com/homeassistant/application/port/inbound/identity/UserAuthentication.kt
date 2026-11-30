@@ -26,20 +26,6 @@ interface UserAuthentication {
 
     /** Returns the user of a session that has not expired, or null when there is none. */
     fun resolveSession(sessionId: String): UserId?
-
-    companion object {
-        val NONE: UserAuthentication = object : UserAuthentication {
-            override fun signUp(name: String, password: Password): RegisteredUser =
-                throw UserNameTakenException(name)
-
-            override fun login(name: String, password: Password): LoginSession =
-                throw InvalidCredentialsException()
-
-            override fun logout(sessionId: String) = Unit
-
-            override fun resolveSession(sessionId: String): UserId? = null
-        }
-    }
 }
 
 /** A started session. [id] is the secret the client presents; only its hash is stored. */

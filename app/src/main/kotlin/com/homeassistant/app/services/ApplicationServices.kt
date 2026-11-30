@@ -23,19 +23,19 @@ class ApplicationServices internal constructor(
     /** Whether a user is in a household, which every protected feature but joining one requires. */
     val householdMembership: HouseholdMembershipCheck,
     /** How the imports a household's members submitted are going, for its admins. */
-    val importBacklog: HouseholdImportBacklog? = null,
+    val importBacklog: HouseholdImportBacklog,
     /** Episode-backed conversations, or null when the selected agent backend CLI is unavailable. */
     val chat: Chat? = null,
     /** Registered application users, which HTTP API keys must belong to. */
-    val users: UserRegistry = UserRegistry.NONE,
+    val users: UserRegistry,
     /** Registers people and keeps them logged in with sessions. */
-    val authentication: UserAuthentication = UserAuthentication.NONE,
+    val authentication: UserAuthentication,
     /** Imports household finance ledgers. */
-    val importFinanceTransactions: ImportFinanceTransactions? = null,
+    val importFinanceTransactions: ImportFinanceTransactions,
     /** Shows the spending of a month of a user or of their household. */
-    val findMonthlySpending: FindMonthlySpending? = null,
+    val findMonthlySpending: FindMonthlySpending,
     /** Keeps which payment methods each user shares with their household and what they call them. */
-    val paymentMethodSettings: PaymentMethodSettings? = null,
+    val paymentMethodSettings: PaymentMethodSettings,
     /** Forms households by invitation. */
     val households: Households,
     /** Whose context an agent's context token reads, or null when chats receive their context up front. */

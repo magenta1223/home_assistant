@@ -1,15 +1,8 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.application.port.inbound.sourceimport.SourceImport
-import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
-import com.homeassistant.application.port.inbound.household.HouseholdInvitation
-import com.homeassistant.application.port.inbound.household.Households
-import com.homeassistant.application.port.inbound.household.PendingInvitation
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.runtime.AbstractRuntime
 import com.homeassistant.infrastructure.runtime.RuntimeState
+import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -21,9 +14,15 @@ class ApplicationServicesTest {
     fun `starts runtimes in order and stops them in reverse order`() {
         val events = mutableListOf<String>()
         val services = ApplicationServices(
-            sourceImport = unusedSourceImport(),
+            sourceImport = unused(),
             householdMembership = { true },
-            households = unusedHouseholds(),
+            importBacklog = unused(),
+            users = unused(),
+            authentication = unused(),
+            importFinanceTransactions = unused(),
+            findMonthlySpending = unused(),
+            paymentMethodSettings = unused(),
+            households = unused(),
             runtimes = listOf(
                 RecordingRuntime("embedding", events),
                 RecordingRuntime("codex", events),
@@ -58,9 +57,15 @@ class ApplicationServicesTest {
         val events = mutableListOf<String>()
         val embedding = RecordingRuntime("embedding", events)
         val services = ApplicationServices(
-            sourceImport = unusedSourceImport(),
+            sourceImport = unused(),
             householdMembership = { true },
-            households = unusedHouseholds(),
+            importBacklog = unused(),
+            users = unused(),
+            authentication = unused(),
+            importFinanceTransactions = unused(),
+            findMonthlySpending = unused(),
+            paymentMethodSettings = unused(),
+            households = unused(),
             runtimes = listOf(
                 embedding,
                 RecordingRuntime("expiry", events, stopFailure = IllegalStateException("stop failed")),
@@ -77,21 +82,11 @@ class ApplicationServicesTest {
         assertEquals(RuntimeState.TERMINATED, embedding.state)
     }
 
-    private fun unusedSourceImport() = object : SourceImport {
-        override fun submit(request: SourceImportRequest) = error("unused")
-        override fun findJob(userId: String, jobId: Int) = error("unused")
-    }
-
-    private fun unusedHouseholds() = object : Households {
-        override fun membersOf(userId: UserId): List<HouseholdMember> = error("unused")
-        override fun create(userId: UserId): List<HouseholdMember> = error("unused")
-        override fun invite(userId: UserId): HouseholdInvitation = error("unused")
-        override fun pendingInvitations(userId: UserId): List<PendingInvitation> = error("unused")
-        override fun revokeInvitation(userId: UserId, invitationId: String) = error("unused")
-        override fun join(userId: UserId, code: String): List<HouseholdMember> = error("unused")
-        override fun removeMember(userId: UserId, memberId: UserId) = error("unused")
-        override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
-    }
+    /** An implementation of [T] whose every call fails; the runtimes under test never call it. */
+    private inline fun <reified T : Any> unused(): T =
+        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
+            error("unused: ${method.name}")
+        } as T
 
     private class RecordingRuntime(
         private val name: String,

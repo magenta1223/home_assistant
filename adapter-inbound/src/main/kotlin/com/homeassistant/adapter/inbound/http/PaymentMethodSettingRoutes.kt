@@ -20,15 +20,11 @@ import kotlinx.serialization.Serializable
  * Lists the authenticated user's payment methods with whether their household sees each and its alias, and stores
  * the user's choices.
  */
-internal fun Route.paymentMethodSettingRoutes(paymentMethodSettings: PaymentMethodSettings?) {
+internal fun Route.paymentMethodSettingRoutes(paymentMethodSettings: PaymentMethodSettings) {
     get(AppConfig.ROUTE_FINANCE_PAYMENT_METHODS) {
         val principal = call.principal<HttpUserPrincipal>()
         if (principal == null) {
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
-        if (paymentMethodSettings == null) {
-            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "payment method settings unavailable"))
             return@get
         }
         val settings = withContext(Dispatchers.IO) { paymentMethodSettings.listOf(principal.userId) }
@@ -38,10 +34,6 @@ internal fun Route.paymentMethodSettingRoutes(paymentMethodSettings: PaymentMeth
         val principal = call.principal<HttpUserPrincipal>()
         if (principal == null) {
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@put
-        }
-        if (paymentMethodSettings == null) {
-            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "payment method settings unavailable"))
             return@put
         }
         val settings = try {

@@ -34,7 +34,7 @@ class OutboundPortConventionTest {
             "com.homeassistant.application.port.outbound..",
             "com.homeassistant.feature..port.outbound..",
         )
-        val IMPLEMENTATION_NAMES = Regex("\\b(qdrant|sqlite|codex|ollama)\\b", RegexOption.IGNORE_CASE)
+        val IMPLEMENTATION_NAMES = Regex("\\b(qdrant|sqlite|claude|ollama)\\b", RegexOption.IGNORE_CASE)
         val REPOSITORY_FUNCTION_PREFIXES = listOf("find", "save", "delete")
     }
 }

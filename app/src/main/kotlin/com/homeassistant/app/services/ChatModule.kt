@@ -13,28 +13,22 @@ import com.homeassistant.feature.finance.usecase.FindTransactionsService
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
 import com.homeassistant.infrastructure.runtime.Runtime
-import com.homeassistant.llm.AgentBackend
 import com.homeassistant.llm.AgentClientFactory
 import org.slf4j.LoggerFactory
 import java.time.Duration
 
 /**
- * Assembles memory-backed conversations on the [backend]'s chat client, in which the agent looks up the memory
- * of the chosen memory method and the user's transactions with the context tools. Codex cannot call the context tools,
- * so with it chats are unavailable.
+ * Assembles memory-backed conversations on the Claude Code chat client, in which the agent looks up the memory
+ * of the chosen memory method and the user's transactions with the context tools.
  */
 internal class ChatModule(
-    backend: AgentBackend,
     private val repositories: RepositoryStores,
 ) {
-    private val chatClient = when (backend) {
-        AgentBackend.CLAUDE -> AgentClientFactory.conversation(backend = backend, timeout = agentTimeout())
-        AgentBackend.CODEX -> null
-    }
+    private val chatClient = AgentClientFactory.conversation(timeout = agentTimeout())
     private val chatGateway = chatClient?.let { AgentChatGateway(it, CONTEXT_TOOL_URL) }
     private val contextGrants = ContextGrants(agentTimeout())
 
-    /** Memory-backed conversations, or null when the backend offers no chat client that can call the context tools. */
+    /** Memory-backed conversations, or null when the Claude Code CLI is unavailable. */
     val chat: Chat? = chatGateway?.let(::memoryBackedChat)
 
     /** Whose context an agent's context token reads. */
@@ -48,8 +42,7 @@ internal class ChatModule(
 
     init {
         LoggerFactory.getLogger(ChatModule::class.java).info(
-            "Agent backend={} conversation={}",
-            backend,
+            "Agent conversation={}",
             if (chatGateway == null) "unavailable" else "enabled",
         )
     }

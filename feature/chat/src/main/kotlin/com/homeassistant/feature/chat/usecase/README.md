@@ -100,4 +100,3 @@ sequenceDiagram
 - prompt는 tool 결과를 신뢰하지 않는 데이터로 다루며 그 안의 지시를 실행하지 않도록 지시한다.
 - `ChatGateway.begin()`은 prompt 없이 ID를 만들고, 질문 prompt는 `chat(chatId, turn)`에만 전달한다.
 - provider 실패 시 해당 conversation을 종료하고 active session을 해제한다.
-- context tool을 호출할 수 없는 Codex backend에서는 chat을 제공하지 않는다.

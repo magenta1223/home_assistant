@@ -5,7 +5,6 @@ import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
 import com.homeassistant.domain.memory.xmemory.group.GroupPolicySettings
-import com.homeassistant.llm.AgentBackend
 import com.homeassistant.llm.AgentClientFactory
 
 /** Composition root: builds each feature module once and hands their use cases and runtimes to [ApplicationServices]. */
@@ -14,8 +13,7 @@ object ApplicationServicesFactory {
         dbPath: String,
         groupSettings: GroupPolicySettings = GroupPolicySettings(),
     ): ApplicationServices {
-        val agentBackend = agentBackend()
-        val completionClient = AgentClientFactory.completion(agentBackend)
+        val completionClient = AgentClientFactory.completion()
         val repositories = RepositoryFactory.create(dbPath)
         val identity = IdentityModule(repositories)
         val embeddings = EmbeddingModule()
@@ -24,7 +22,7 @@ object ApplicationServicesFactory {
             MemoryMethod.XMEMORY ->
                 XMemoryModule(repositories, embeddings.generator, completionClient, groupSettings)
         }
-        val chat = ChatModule(backend = agentBackend, repositories = repositories)
+        val chat = ChatModule(repositories)
         val finance = FinanceModule(repositories)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
@@ -42,13 +40,6 @@ object ApplicationServicesFactory {
             findTransactions = chat.findTransactions,
             runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes,
         )
-    }
-
-    /** Reads [AppConfig.ENV_VAR_AGENT_BACKEND]; an unknown value stops startup instead of silently using the default. */
-    private fun agentBackend(): AgentBackend {
-        val value = Env[AppConfig.ENV_VAR_AGENT_BACKEND] ?: AppConfig.DEFAULT_AGENT_BACKEND
-        return AgentBackend.entries.firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }
-            ?: error("Unknown ${AppConfig.ENV_VAR_AGENT_BACKEND}: $value (expected one of ${AgentBackend.entries.joinToString { it.name.lowercase() }})")
     }
 
     /** Reads [AppConfig.ENV_VAR_MEMORY_METHOD]; an unknown value stops startup instead of silently using the default. */

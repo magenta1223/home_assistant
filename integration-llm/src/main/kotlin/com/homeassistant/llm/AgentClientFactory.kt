@@ -2,20 +2,13 @@ package com.homeassistant.llm
 
 import com.homeassistant.llm.claude.completion.ClaudeCliCompletionClient
 import com.homeassistant.llm.claude.chat.ClaudeChatClientFactory
-import com.homeassistant.llm.codex.completion.CodexCompletionClient
-import com.homeassistant.llm.codex.conversation.CodexChatClientFactory
 import java.time.Duration
 
-/** Routes completion and conversation clients to the selected [AgentBackend]. */
+/** Builds the completion and conversation clients served by the locally logged-in Claude Code CLI. */
 object AgentClientFactory {
-    fun completion(backend: AgentBackend): CompletionClient = when (backend) {
-        AgentBackend.CODEX -> CodexCompletionClient()
-        AgentBackend.CLAUDE -> ClaudeCliCompletionClient()
-    }
+    /** Returns a client that runs each completion as one ephemeral Claude Code turn. */
+    fun completion(): CompletionClient = ClaudeCliCompletionClient()
 
-    /** Returns null when the backend's local CLI is unavailable or [timeout] is invalid. */
-    fun conversation(backend: AgentBackend, timeout: Duration): ChatClient? = when (backend) {
-        AgentBackend.CODEX -> CodexChatClientFactory.create(timeout)
-        AgentBackend.CLAUDE -> ClaudeChatClientFactory.create(timeout)
-    }
+    /** Returns null when the Claude Code CLI is unavailable or [timeout] is invalid. */
+    fun conversation(timeout: Duration): ChatClient? = ClaudeChatClientFactory.create(timeout)
 }

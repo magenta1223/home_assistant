@@ -83,9 +83,9 @@ PDF·이미지 reference는 최대 20MB까지 받는다. PDF는 네 페이지 �
 해석 record는 요청에서 지정한 동일한 access scope를 상속한다. job이 이 access를 함께 저장하므로 reference만
 제출한 경우에도 worker가 해석 record를 같은 범위로 저장한다.
 
-분석은 `integration-llm`의 `CompletionClient`로 실행한다. backend는 `AGENT_BACKEND`(`claude` 기본, `codex`)로
-고르며, 어느 쪽이든 호출마다 일회성 세션에서 호출자가 준 output schema로 응답을 받고 요청 종료 시 임시 파일을
-정리한다. backend별 모델·실행 제한과 CLI 설정은 `integration-llm`의 각 구현이 소유한다.
+분석은 `integration-llm`의 `CompletionClient`로 Claude Code CLI에서 실행한다. 호출마다 일회성 세션에서
+호출자가 준 output schema로 응답을 받고 요청 종료 시 임시 파일을 정리한다. 모델·실행 제한과 CLI 설정은
+`integration-llm`의 Claude 구현이 소유한다.
 
 ## 실패 계약
 

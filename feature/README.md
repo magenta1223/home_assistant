@@ -1,7 +1,7 @@
 # Application use cases
 
 이 디렉터리는 input port를 구현하고 domain 규칙과 output port를 조합하는 기술 중립적인
-application orchestration을 담는다. HTTP, SQLite, Codex, Ollama 같은 기술 이름과
+application orchestration을 담는다. HTTP, SQLite, Claude, Ollama 같은 기술 이름과
 payload 형식은 여기에서 직접 다루지 않는다.
 
 ## 패키지 지도

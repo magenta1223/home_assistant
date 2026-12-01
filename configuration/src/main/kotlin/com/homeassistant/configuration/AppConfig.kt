@@ -6,7 +6,6 @@ object AppConfig {
     const val CONFIG_KEY_DB_PATH        = "homeassistant.dbPath"
     const val ENV_VAR_EMBEDDING_MODEL       = "EMBEDDING_MODEL"
     const val ENV_VAR_HTTP_MEMBER_API_KEYS_JSON = "HTTP_MEMBER_API_KEYS_JSON"
-    const val ENV_VAR_AGENT_BACKEND         = "AGENT_BACKEND"
     const val ENV_VAR_AGENT_TIMEOUT_SECONDS = "AGENT_TIMEOUT_SECONDS"
     const val ENV_VAR_MEMORY_METHOD         = "MEMORY_METHOD"
     const val DEFAULT_OLLAMA_HOST           = "127.0.0.1:11435"
@@ -14,7 +13,6 @@ object AppConfig {
     const val DEFAULT_OLLAMA_RUNTIME_DIR    = "runtime/ollama"
     const val DEFAULT_EMBEDDING_MODEL_NAME  = "hf.co/mradermacher/KURE-v3-GGUF:Q8_0"
     const val DEFAULT_EMBEDDING_VECTOR_SIZE = 1024
-    const val DEFAULT_AGENT_BACKEND         = "claude"
     const val DEFAULT_AGENT_TIMEOUT_SECONDS = 600L
     const val DEFAULT_MEMORY_METHOD         = "xmemory"
     const val DEFAULT_DB_PATH           = "db/homeAssistant.sqlite"

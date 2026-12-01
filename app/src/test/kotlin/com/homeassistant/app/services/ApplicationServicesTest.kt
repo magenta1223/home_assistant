@@ -28,7 +28,7 @@ class ApplicationServicesTest {
             findTransactions = unused(),
             runtimes = listOf(
                 RecordingRuntime("embedding", events),
-                RecordingRuntime("codex", events),
+                RecordingRuntime("chat", events),
                 RecordingRuntime("assignment", events),
                 RecordingRuntime("expiry", events),
             ),
@@ -42,12 +42,12 @@ class ApplicationServicesTest {
         assertEquals(
             listOf(
                 "embedding.start",
-                "codex.start",
+                "chat.start",
                 "assignment.start",
                 "expiry.start",
                 "expiry.stop",
                 "assignment.stop",
-                "codex.stop",
+                "chat.stop",
                 "embedding.stop",
             ),
             events,

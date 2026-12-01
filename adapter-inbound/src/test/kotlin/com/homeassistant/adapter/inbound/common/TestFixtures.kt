@@ -1,5 +1,8 @@
 package com.homeassistant.adapter.inbound.common
 
+import com.homeassistant.application.port.inbound.chat.Chat
+import com.homeassistant.application.port.inbound.chat.ChatRequest
+import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
@@ -58,6 +61,11 @@ val UnusedMonthlySpending = FindMonthlySpending { _, _, _, _ -> error("unused") 
 object UnusedPaymentMethodSettings : PaymentMethodSettings {
     override fun listOf(userId: UserId): List<PaymentMethodSetting> = error("unused")
     override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> = error("unused")
+}
+
+/** A chat a route under test never asks. */
+object UnusedChat : Chat {
+    override fun answer(request: ChatRequest): ChatResult = error("unused")
 }
 
 /** Context access a route under test never asks. */

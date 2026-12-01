@@ -7,17 +7,16 @@ import java.nio.file.Path
 import java.time.Duration
 
 internal object ClaudeChatClientFactory {
-    /** Returns null when the timeout is invalid or the Claude Code CLI cannot be started. */
+    /** Throws when the chat configuration is invalid or the Claude Code CLI cannot be started. */
     fun create(
         timeout: Duration,
         executable: String = ClaudeCommandLine.executable(),
         temporaryDirectory: Path = Path.of(System.getProperty("java.io.tmpdir")),
         model: String = ClaudeChatConfig.DEFAULT_MODEL,
         effort: String = ClaudeChatConfig.DEFAULT_EFFORT,
-    ): ChatClient? {
+    ): ChatClient {
         val config = ClaudeChatConfig.local(timeout, executable, temporaryDirectory, model, effort)
-            ?: return null
-        if (!ClaudeAvailability.probe(executable)) return null
+        ClaudeAvailability.verify(executable)
         return ClaudeChatClient(config)
     }
 }

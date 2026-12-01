@@ -14,7 +14,6 @@ import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.llm.AgentClientFactory
-import org.slf4j.LoggerFactory
 import java.time.Duration
 
 /**
@@ -25,11 +24,11 @@ internal class ChatModule(
     private val repositories: RepositoryStores,
 ) {
     private val chatClient = AgentClientFactory.conversation(timeout = agentTimeout())
-    private val chatGateway = chatClient?.let { AgentChatGateway(it, CONTEXT_TOOL_URL) }
+    private val chatGateway = AgentChatGateway(chatClient, CONTEXT_TOOL_URL)
     private val contextGrants = ContextGrants(agentTimeout())
 
-    /** Memory-backed conversations, or null when the Claude Code CLI is unavailable. */
-    val chat: Chat? = chatGateway?.let(::memoryBackedChat)
+    /** Memory-backed conversations. */
+    val chat: Chat = memoryBackedChat(chatGateway)
 
     /** Whose context an agent's context token reads. */
     val contextAccess: ContextAccess = contextGrants
@@ -38,14 +37,7 @@ internal class ChatModule(
     val findTransactions: FindTransactions = FindTransactionsService(repositories.financeTransactions)
 
     /** The chat client and the worker that expires idle chats. */
-    val runtimes: List<Runtime> = listOfNotNull(chatClient, chatGateway?.let(::expiryWorker))
-
-    init {
-        LoggerFactory.getLogger(ChatModule::class.java).info(
-            "Agent conversation={}",
-            if (chatGateway == null) "unavailable" else "enabled",
-        )
-    }
+    val runtimes: List<Runtime> = listOf(chatClient, expiryWorker(chatGateway))
 
     /** Serves chats whose agent looks context up with the context tools. */
     private fun memoryBackedChat(gateway: AgentChatGateway): Chat =

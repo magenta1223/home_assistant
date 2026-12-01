@@ -100,7 +100,7 @@ class ClaudeChatClientTest {
     }
 
 
-    private fun config() = ClaudeChatConfig.local(Duration.ofSeconds(5), "claude-test", temporaryDirectory)!!
+    private fun config() = ClaudeChatConfig.local(Duration.ofSeconds(5), "claude-test", temporaryDirectory)
 
     private fun client(runner: ClaudeProcessRunner) = ClaudeChatClient(config(), runner).also(ClaudeChatClient::start)
 

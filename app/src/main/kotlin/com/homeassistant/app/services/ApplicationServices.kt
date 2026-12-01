@@ -24,8 +24,8 @@ class ApplicationServices internal constructor(
     val householdMembership: HouseholdMembershipCheck,
     /** How the imports a household's members submitted are going, for its admins. */
     val importBacklog: HouseholdImportBacklog,
-    /** Episode-backed conversations, or null when the selected agent backend CLI is unavailable. */
-    val chat: Chat? = null,
+    /** Memory-backed conversations. */
+    val chat: Chat,
     /** Registered application users, which HTTP API keys must belong to. */
     val users: UserRegistry,
     /** Registers people and keeps them logged in with sessions. */

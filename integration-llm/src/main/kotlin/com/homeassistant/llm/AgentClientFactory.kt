@@ -9,6 +9,6 @@ object AgentClientFactory {
     /** Returns a client that runs each completion as one ephemeral Claude Code turn. */
     fun completion(): CompletionClient = ClaudeCliCompletionClient()
 
-    /** Returns null when the Claude Code CLI is unavailable or [timeout] is invalid. */
-    fun conversation(timeout: Duration): ChatClient? = ClaudeChatClientFactory.create(timeout)
+    /** Throws when the Claude Code CLI cannot be started or [timeout] is not positive. */
+    fun conversation(timeout: Duration): ChatClient = ClaudeChatClientFactory.create(timeout)
 }

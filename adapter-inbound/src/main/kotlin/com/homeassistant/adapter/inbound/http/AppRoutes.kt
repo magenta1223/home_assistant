@@ -31,7 +31,7 @@ fun Application.configureRoutes(
     httpApiKeys: Map<String, UserId> = emptyMap(),
     users: UserRegistry,
     authentication: UserAuthentication,
-    chat: Chat? = null,
+    chat: Chat,
     importFinanceTransactions: ImportFinanceTransactions,
     findMonthlySpending: FindMonthlySpending,
     paymentMethodSettings: PaymentMethodSettings,

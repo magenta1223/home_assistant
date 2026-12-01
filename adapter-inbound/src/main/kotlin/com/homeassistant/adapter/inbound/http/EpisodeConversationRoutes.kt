@@ -15,16 +15,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 internal fun Route.chatRoutes(
-    episodeChat: Chat?,
+    episodeChat: Chat,
 ) {
     post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
         val principal = call.principal<HttpUserPrincipal>()
         if (principal == null) {
             call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@post
-        }
-        if (episodeChat == null) {
-            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "episode conversation unavailable"))
             return@post
         }
         val request = try {

@@ -130,18 +130,6 @@ class ChatRoutesTest {
     }
 
     @Test
-    fun `unavailable conversation runtime returns service unavailable`() = testApplication {
-        application {
-            configureTestRoutes(chat = null)
-        }
-
-        assertEquals(
-            HttpStatusCode.ServiceUnavailable,
-            postConversation(API_TOKEN).status,
-        )
-    }
-
-    @Test
     fun `failed conversation returns service unavailable`() = testApplication {
         application {
             configureTestRoutes(RecordingChat(ChatResult.Failed))
@@ -168,7 +156,7 @@ class ChatRoutesTest {
     }
 
     private fun io.ktor.server.application.Application.configureTestRoutes(
-        chat: Chat?,
+        chat: Chat,
     ) {
         install(ContentNegotiation) { json(JsonSerializer.json) }
         configureRoutes(

@@ -27,29 +27,28 @@ class OrganizeComponentIntoGroups(
     init { require(maxAttempts > 0) }
 
     /**
-     * Places [component] and returns the Groups it changed, or why nothing was written.
+     * Places [component], or leaves it unplaced for the next round when concurrent changes won every attempt.
      * @throws GroupRebuildRequired when stored Group vectors are outdated or come from another embedding space or dimension.
      */
-    fun organize(component: Component): ComponentOrganizationOutcome {
+    fun organize(component: Component) {
         val initial = groups.findSnapshot(component.household)
         validateSpace(initial)
-        if (initial.embeddings.containsKey(component.id)) return ComponentOrganizationOutcome.AlreadyOrganized
+        if (initial.embeddings.containsKey(component.id)) return
         val embedding = embeddings.prepare(component)
         repeat(maxAttempts) { attempt ->
             val snapshot = if (attempt == 0) initial else groups.findSnapshot(component.household)
             validateSpace(snapshot)
-            if (snapshot.embeddings.containsKey(component.id)) return ComponentOrganizationOutcome.AlreadyOrganized
+            if (snapshot.embeddings.containsKey(component.id)) return
             validateDimension(snapshot, embedding)
             val allEmbeddings = snapshot.embeddings + (component.id to embedding)
             val decision = planner.plan(component.id, snapshot.groups.map { it.group },
                 snapshot.groups.associate { it.group.id to it.centroid }, allEmbeddings.mapValues { it.value.vector })
             val change = changeFor(component, snapshot, embedding, decision)
             runCatching { groups.save(change) }.fold(
-                onSuccess = { saved -> return ComponentOrganizationOutcome.Organized(saved.map { it.id }, decision.split) },
+                onSuccess = { return },
                 onFailure = { error -> if (error !is GroupChangeConflict) throw error },
             )
         }
-        return ComponentOrganizationOutcome.ConflictExhausted
     }
 
     private fun validateSpace(snapshot: GroupSnapshot) {
@@ -84,10 +83,4 @@ class OrganizeComponentIntoGroups(
             setOf(incoming.key.componentId), results, allEmbeddings.filterKeys { it in componentIds },
         )
     }
-}
-
-sealed interface ComponentOrganizationOutcome {
-    data class Organized(val groupIds: List<Int>, val split: GroupSplit) : ComponentOrganizationOutcome
-    data object AlreadyOrganized : ComponentOrganizationOutcome
-    data object ConflictExhausted : ComponentOrganizationOutcome
 }

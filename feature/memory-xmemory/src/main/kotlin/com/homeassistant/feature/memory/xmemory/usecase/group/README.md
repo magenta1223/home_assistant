@@ -34,7 +34,7 @@ sequenceDiagram
             Embedding->>Cache: save(embedding)
         end
         One->>Policy: plan(component, groups, vectors)
-        Policy-->>One: consumed groups + partition + split scores
+        Policy-->>One: consumed groups + partition
         One->>Writer: save(change)
         alt revision 또는 소속 충돌
             Writer-->>One: GroupChangeConflict
@@ -42,7 +42,6 @@ sequenceDiagram
         else 확정 또는 같은 요청 재전송
             Writer-->>One: 결과 Group (같은 요청 재전송이면 그때 저장한 Group)
         end
-        One-->>Update: Organized / AlreadyOrganized / ConflictExhausted
     end
     Note over Update: GroupRebuildRequired면 회차를 멈추고 병합하지 않는다
 ```
@@ -57,7 +56,7 @@ sequenceDiagram
 - 각 후보를 동일 Component 집합과 동일한 주변 Group snapshot에서 평가한다.
 - xMemory `SparsityScore + SemScore`를 사용한다. SparsityScore는 크기 균형이며 Group 수의 벌점이 아니다.
 - 크기 제약을 만족하는 후보 중 점수가 높은 것을 선택한다. 동점이면 Group 수, Component ID 순이다.
-- 점수가 개선되지 않아도 상한을 지키며 `GroupSplit.Divided.forced`와 before/after 점수를 반환한다.
+- 점수가 개선되지 않아도 상한을 지키며 before/after 점수를 반환한다.
 - 분할 시 최소 Component ID를 가진 조각이 기존 Group ID를 유지한다.
 - 정책은 `GroupPolicySettings(attachThreshold=0.24, maxComponents=12, splitThreshold=0.26, mergeThreshold=0.26, mergeNeighbors=10)`로 조정한다.
   앱 factory의 `groupSettings` 인자로 주입하며 환경변수 해석을 domain에 넣지 않는다.
@@ -87,7 +86,7 @@ Group 요약·kNN 검색·entropy 기반 원문 확장은 구현하지 않는다
 - 모델·규약·차원이 바뀌면 `GroupRebuildRequired`를 던지고, `UpdateMemoryHierarchyService`는 그 회차의 배치를 멈추고 병합하지 않는다. Component 문장은 바뀌지 않으므로 이미 배치된 Component의
   벡터 버전도 바뀌지 않는다.
   모델 이름이 같아도 실제 가중치를 교체했다면 식별자를 변경해야 한다. 자동 재구성은 후속 작업이다.
-- 개별 Component 실패는 `UpdateMemoryHierarchyService`가 그 Component만 `Failed`로 남기고, 충돌 3회 소진은 `ConflictExhausted`다. 뒤의 독립 Component는 계속 처리한다.
+- 개별 Component 실패는 `UpdateMemoryHierarchyService`가 그 Component만 `Failed`로 남기고, 충돌 3회 소진이면 그 Component는 미배치로 남는다. 뒤의 독립 Component는 계속 처리한다.
   취소 예외는 삼키지 않는다. Pending 조회 자체의 저장소 장애는 호출자에게 전파한다.
 - 저장 성공 후 호출이 중단되어도 다음 실행은 Group 미소속 Component만 조회한다.
 - 재시작 시 자동 실행하지 않는다. 다음 명시적 호출로 미처리를 이어간다. 영구 실패 Component가 반복

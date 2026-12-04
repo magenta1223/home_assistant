@@ -5,7 +5,6 @@ import com.homeassistant.domain.embedding.EmbeddingVector
 data class GroupOrganizationPlan(
     val consumedGroupIds: Set<Int>,
     val partition: ComponentPartition,
-    val split: GroupSplit,
 )
 
 /** Combines pure policies into one incremental organization decision; no persistence identities are allocated. */
@@ -26,11 +25,10 @@ class GroupOrganizationPlanner(
         }
         val target = groups.filter { it.id in consumed }.flatMap { it.componentIds }.toSet() + incomingComponentId
         val surrounding = groups.filter { it.id !in consumed }.map { it.componentIds }
-        val split = splitting.decide(target, surrounding, vectors)
-        val partition = when (split) {
+        val partition = when (val split = splitting.decide(target, surrounding, vectors)) {
             GroupSplit.Unchanged -> ComponentPartition(listOf(target))
             is GroupSplit.Divided -> split.partition
         }.canonical()
-        return GroupOrganizationPlan(consumed, partition, split)
+        return GroupOrganizationPlan(consumed, partition)
     }
 }

@@ -51,7 +51,7 @@ class GroupPoliciesTest {
         split.partition.requireConserves(components.keys)
         assertTrue(split.partition.parts.all { it.size <= 12 })
         assertEquals(listOf(7, 6), split.partition.parts.map { it.size })
-        assertTrue(split.forced)
+        assertTrue(split.after.total <= split.before.total)
         assertEquals(split, policy.decide(components.keys.reversed().toSet(), emptyList(), components.toList().reversed().toMap()))
     }
 

@@ -5,7 +5,6 @@ import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
-import com.homeassistant.feature.memory.xmemory.usecase.group.GroupMergeOutcome
 import com.homeassistant.application.port.outbound.embedding.Embedding
 import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
@@ -23,9 +22,8 @@ class MergeSmallGroupsTest {
     @Test fun `single-component groups merge one at a time on fresh snapshots until none is left`() {
         val store = Store(mapOf(1 to setOf(1, 2), 2 to setOf(3), 3 to setOf(4), 4 to setOf(5, 6), 5 to setOf(7), 6 to setOf(8)))
 
-        val outcomes = merger(store).execute()
+        merger(store).execute()
 
-        assertEquals(listOf(GroupMergeOutcome.Merged(2, 3), GroupMergeOutcome.Merged(5, 6)), outcomes)
         assertEquals(mapOf(1 to setOf(1, 2), 2 to setOf(3, 4), 4 to setOf(5, 6), 5 to setOf(7, 8)), store.groups)
         assertEquals(mapOf(2 to 1L, 3 to 1L), store.writes.first().expectedGroups)
         assertEquals(3, store.reads)
@@ -35,7 +33,8 @@ class MergeSmallGroupsTest {
         val store = Store(mapOf(1 to setOf(1, 2), 2 to setOf(3)))
         store.conflicts = Int.MAX_VALUE
 
-        assertEquals(listOf(GroupMergeOutcome.ConflictExhausted), merger(store).execute())
+        merger(store).execute()
+
         assertEquals(3, store.writes.size)
     }
 

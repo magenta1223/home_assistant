@@ -15,8 +15,6 @@ import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
-import com.homeassistant.feature.memory.xmemory.usecase.group.ComponentOrganizationOutcome
-import com.homeassistant.feature.memory.xmemory.usecase.group.GroupMergeOutcome
 import com.homeassistant.application.port.outbound.embedding.Embedding
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
@@ -59,15 +57,12 @@ class GroupRepositoryTest {
         val ids = committed.map { components.save(EpisodeComponents(it.id, listOf("knowledge of ${it.content}"))).single().id }.toSet()
         val beforeComponents = components.findVisibleTo(user)
         val beforeEpisodes = episodes.findVisibleTo(user)
-        val first = organizePending(db, 2, limit = 3)
-        assertEquals(3, first.size)
-        assertTrue(first.all { it is ComponentOrganizationOutcome.Organized })
-        assertTrue(first.any { (it as ComponentOrganizationOutcome.Organized).split is GroupSplit.Divided })
+        assertEquals(3, organizePending(db, 2, limit = 3))
+        val split = GroupRepositoryImpl(db).findSnapshot(TEST_HOUSEHOLD).groups.map { it.group.componentIds.size }
+        assertEquals(listOf(1, 2), split.sorted())
         val restarted = DatabaseFactory.init(path)
-        val remaining = organizePending(restarted, 2, limit = 10)
-        assertEquals(2, remaining.size)
-        assertTrue(remaining.all { it is ComponentOrganizationOutcome.Organized })
-        assertTrue(organizePending(restarted, 2, limit = 10).isEmpty())
+        assertEquals(2, organizePending(restarted, 2, limit = 10))
+        assertEquals(0, organizePending(restarted, 2, limit = 10))
         val snapshot = GroupRepositoryImpl(restarted).findSnapshot(TEST_HOUSEHOLD)
         assertEquals(ids, snapshot.groups.flatMap { it.group.componentIds }.toSet())
         assertEquals(ids.size, snapshot.groups.sumOf { it.group.componentIds.size })
@@ -107,9 +102,8 @@ class GroupRepositoryTest {
         val pair = repository.save(change(incoming = setOf(1, 2), parts = listOf(setOf(1, 2)), embeddings = embeddings)).single().id
         val single = repository.save(change(incoming = setOf(3), parts = listOf(setOf(3)), embeddings = embeddings)).single().id
 
-        val outcomes = MergeSmallGroups(repository, GroupMergePolicy(GroupPolicySettings())).execute()
+        MergeSmallGroups(repository, GroupMergePolicy(GroupPolicySettings())).execute()
 
-        assertEquals(listOf(GroupMergeOutcome.Merged(pair, single)), outcomes)
         assertEquals(listOf(Group(pair, setOf(1, 2, 3))), repository.findSnapshot(TEST_HOUSEHOLD).groups.map { it.group })
     }
 
@@ -127,8 +121,8 @@ class GroupRepositoryTest {
             repository.save(change(expected = mapOf(theirGroup to 1L), incoming = setOf(4), parts = listOf(setOf(3, 4)), embeddings = theirs, retain = theirGroup))
         }
         assertEquals(listOf(TEST_HOUSEHOLD, NEIGHBORS).sortedBy { it.value }, repository.findGroupedHouseholds())
+        MergeSmallGroups(repository, GroupMergePolicy(GroupPolicySettings())).execute()
         assertEquals(listOf(Group(ourGroup, setOf(1, 2))), repository.findSnapshot(TEST_HOUSEHOLD).groups.map { it.group })
-        assertEquals(emptyList(), MergeSmallGroups(repository, GroupMergePolicy(GroupPolicySettings())).execute())
         assertEquals(listOf(Group(theirGroup, setOf(3))), repository.findSnapshot(NEIGHBORS).groups.map { it.group })
     }
 
@@ -283,8 +277,8 @@ class GroupRepositoryTest {
         )
     }, embeddings.filterKeys { it in parts.flatten() })
 
-    /** Places up to [limit] unplaced Components one by one, as the assignment worker does. */
-    private fun organizePending(db: SqliteDatabases, maxComponents: Int, limit: Int): List<ComponentOrganizationOutcome> {
+    /** Places up to [limit] unplaced Components one by one, as the assignment worker does, and returns how many it tried. */
+    private fun organizePending(db: SqliteDatabases, maxComponents: Int, limit: Int): Int {
         val repository = GroupRepositoryImpl(db)
         val generator = object : EmbeddingGenerator {
             override val space = this@GroupRepositoryTest.space
@@ -298,7 +292,7 @@ class GroupRepositoryTest {
             PrepareComponentEmbedding(generator, ComponentEmbeddingRepositoryImpl(db)),
             GroupOrganizationPlanner(GroupPlacementPolicy(settings), GroupSplitPolicy(settings))
         )
-        return ComponentRepositoryImpl(db).findUngroupedAfter(0, limit).map(organizer::organize)
+        return ComponentRepositoryImpl(db).findUngroupedAfter(0, limit).onEach(organizer::organize).size
     }
 
     private fun withDatabase(block: (SqliteDatabases, String) -> Unit) {

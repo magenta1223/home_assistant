@@ -25,15 +25,14 @@ class MergeSmallGroups(
     init { require(maxConflicts > 0) }
 
     /**
-     * Merges until no single-Component Group has a neighbor worth merging into, and returns each merge in order, ending with
-     * [GroupMergeOutcome.ConflictExhausted] when concurrent changes stopped it.
+     * Merges in every household until no single-Component Group has a neighbor worth merging into, or concurrent changes
+     * won [maxConflicts] writes.
      * @throws IllegalStateException when a Group still holds an outdated Component vector.
      */
-    fun execute(): List<GroupMergeOutcome> = groups.findGroupedHouseholds().flatMap(::mergeWithin)
+    fun execute() = groups.findGroupedHouseholds().forEach(::mergeWithin)
 
-    /** The merges within [household], in order. */
-    private fun mergeWithin(household: HouseholdId): List<GroupMergeOutcome> {
-        val outcomes = mutableListOf<GroupMergeOutcome>()
+    /** Merges within [household], one merge per fresh snapshot. */
+    private fun mergeWithin(household: HouseholdId) {
         var conflicts = 0
         while (true) {
             val snapshot = groups.findSnapshot(household)
@@ -42,18 +41,11 @@ class MergeSmallGroups(
                 snapshot.groups.associate { it.group.id to it.centroid },
                 snapshot.embeddings.mapValues { it.value.vector },
             ) ?: break
-            runCatching { groups.save(changeFor(household, snapshot, merge)) }.fold(
-                onSuccess = { outcomes += GroupMergeOutcome.Merged(merge.survivor, merge.absorbed) },
-                onFailure = { error ->
-                    if (error !is GroupChangeConflict) throw error
-                    if (++conflicts == maxConflicts) {
-                        outcomes += GroupMergeOutcome.ConflictExhausted
-                        break
-                    }
-                },
-            )
+            runCatching { groups.save(changeFor(household, snapshot, merge)) }.onFailure { error ->
+                if (error !is GroupChangeConflict) throw error
+                if (++conflicts == maxConflicts) return
+            }
         }
-        return outcomes
     }
 
     private fun changeFor(household: HouseholdId, snapshot: GroupSnapshot, merge: GroupMerge): GroupChange {
@@ -72,11 +64,4 @@ class MergeSmallGroups(
             embeddings,
         )
     }
-}
-
-sealed interface GroupMergeOutcome {
-    /** [absorbedGroupId]'s Components joined [survivorGroupId] and [absorbedGroupId] was deleted. */
-    data class Merged(val survivorGroupId: Int, val absorbedGroupId: Int) : GroupMergeOutcome
-    /** Concurrent changes kept merges from being written; the next round decides again. */
-    data object ConflictExhausted : GroupMergeOutcome
 }

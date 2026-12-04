@@ -8,9 +8,7 @@ sealed interface GroupSplit {
         val partition: ComponentPartition,
         val before: OrganizationScore,
         val after: OrganizationScore,
-    ) : GroupSplit {
-        val forced: Boolean get() = after.total <= before.total
-    }
+    ) : GroupSplit
 }
 
 class GroupSplitPolicy(

@@ -221,7 +221,6 @@ class KnowledgeInjectionRoutesTest {
                     AlreadyStoredSourceRecords(),
                     UnusedJobQueue(),
                     OperatorHousehold,
-                    { _, _ -> false }
                 ),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,

@@ -26,6 +26,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInter
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
+import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.access.Visibility
@@ -86,7 +87,7 @@ class SourceImportIntegrationTest {
             now = 0,
         )
 
-        val backlog = submission(db).backlogOf(USER_ID)
+        val backlog = backlog(db).backlogOf(USER_ID)
 
         assertEquals(mapOf(SourceImportJobStatus.PENDING to 1, SourceImportJobStatus.FAILED to 1), backlog.jobCounts)
         assertEquals(listOf("PDF reference could not be opened"), backlog.recentFailures.map { it.lastError })
@@ -95,7 +96,7 @@ class SourceImportIntegrationTest {
 
     @Test
     fun `only an admin sees the import backlog`() = withDatabase { db ->
-        assertFailsWith<PermissionDeniedException> { submission(db).backlogOf(OTHER_USER_ID) }
+        assertFailsWith<PermissionDeniedException> { backlog(db).backlogOf(OTHER_USER_ID) }
     }
 
     @Test
@@ -189,6 +190,11 @@ class SourceImportIntegrationTest {
 
     private fun submission(db: SqliteDatabases) = SourceImportService(
         sourceRecords = SourceRecordRepositoryImpl(db),
+        jobs = SourceImportJobQueueRepository(db),
+        household = HouseholdRepositoryImpl(db),
+    )
+
+    private fun backlog(db: SqliteDatabases) = HouseholdImportBacklogService(
         jobs = SourceImportJobQueueRepository(db),
         household = HouseholdRepositoryImpl(db),
         permissions = HouseholdRepositoryImpl(db),

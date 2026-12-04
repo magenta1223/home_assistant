@@ -27,7 +27,7 @@ object ApplicationServicesFactory {
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
             householdMembership = identity.households,
-            importBacklog = sourceImport.sourceImport,
+            importBacklog = sourceImport.importBacklog,
             chat = chat.chat,
             authentication = identity.authentication,
             households = identity.households,

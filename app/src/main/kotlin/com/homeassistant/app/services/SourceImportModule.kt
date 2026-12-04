@@ -4,6 +4,7 @@ import com.homeassistant.adapter.inbound.scheduler.SourceImportWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.adapter.outbound.reference.ModelSourceReferenceInterpreter
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
+import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.llm.CompletionClient
@@ -13,9 +14,15 @@ internal class SourceImportModule(
     repositories: RepositoryStores,
     completionClient: CompletionClient,
 ) {
-    /** Accepts submitted source records and shows the household's import backlog. */
+    /** Accepts submitted source records. */
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
+        jobs = repositories.sourceImportJobQueue,
+        household = repositories.householdMembers,
+    )
+
+    /** Shows a household's admins how its members' imports are going. */
+    val importBacklog = HouseholdImportBacklogService(
         jobs = repositories.sourceImportJobQueue,
         household = repositories.householdMembers,
         permissions = repositories.permissions,

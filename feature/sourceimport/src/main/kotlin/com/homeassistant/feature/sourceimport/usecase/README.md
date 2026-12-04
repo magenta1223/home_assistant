@@ -5,6 +5,7 @@
 reference를 해석해 source record로 저장하고, job이 다루는 record 수를 기록한다. 저장된 record에서 episode를
 추출하는 일은 memory update(`XMemoryUpdateService`)의 첫 단계가 `EpisodeExtractionQueue`로 맡는다. source record에는
 제출한 사용자(`submittedBy`)가 함께 저장되고, 추출된 episode의 작성자가 된다. 별도의 preview/review 단계는 없다.
+`HouseholdImportBacklogService`는 가족 ADMIN에게 구성원들의 주입 현황을 보여 준다.
 
 추출 계약은 독립적인 `content`와 `evidenceIds`만 갖는다. 모델 응답의 `text`와
 `evidenceRecordIds`를 이 계약으로 변환하며, 고정된 정보 종류·대상 필드·확실성 enum을 요구하지

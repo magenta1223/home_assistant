@@ -5,15 +5,6 @@ import com.homeassistant.domain.identity.UserId
 
 /** Stores users together with their password hashes, so a registration is never half done. */
 interface UserRepository {
-    /**
-     * Every user with a display name, ordered by name ignoring case. It has no condition: the audience picker offers
-     * every user an episode can be shared with.
-     */
-    fun findAll(): List<RegisteredUser>
-
-    /** The user with [userId], or null when no user with a display name has it. */
-    fun findById(userId: UserId): RegisteredUser?
-
     /** The credential of the user whose display name is [name], or null. */
     fun findCredentialByName(name: String): StoredCredential?
 

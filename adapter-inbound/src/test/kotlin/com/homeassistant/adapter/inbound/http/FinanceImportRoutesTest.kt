@@ -13,14 +13,12 @@ import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import io.ktor.client.request.bearerAuth
@@ -95,7 +93,6 @@ class FinanceImportRoutesTest {
             configureRoutes(
                 sourceImport = UnusedSourceImport,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = OperatorRegistry,
                 importFinanceTransactions = ledger,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
@@ -123,10 +120,6 @@ class FinanceImportRoutesTest {
 
     private fun body(export: ByteArray) =
         """{"contentBase64":"${Base64.getEncoder().encodeToString(export)}"}"""
-
-    private object OperatorRegistry : UserRegistry {
-        override fun list(): List<RegisteredUser> = listOf(RegisteredUser(UserId("operator"), "운영자"))
-    }
 
     private object UnusedSourceImport : SourceImport {
         override fun submit(request: SourceImportRequest): SourceImportSubmissionResult = error("unused")

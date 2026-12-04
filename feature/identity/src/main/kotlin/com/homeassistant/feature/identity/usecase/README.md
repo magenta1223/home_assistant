@@ -1,25 +1,9 @@
 # Identity use case
 
-`UserRegistryService`는 등록된 application 사용자 목록을 제공하는 `UserRegistry` input port다.
-
 `UserAuthenticationService`는 이름과 비밀번호로 사용자를 등록하고 세션으로 로그인 상태를 유지하는
 `UserAuthentication` input port다.
 
 `HouseholdService`는 초대 코드로 가구(household)를 이루고 구성원을 보여 주는 `Households` input port다.
-
-## 목록
-
-```mermaid
-sequenceDiagram
-    participant Caller as Application caller
-    participant Registry as UserRegistryService
-    participant Users as UserRepository
-
-    Caller->>Registry: list()
-    Registry->>Users: findAll()
-    Users-->>Registry: 표시 이름이 있는 RegisteredUser 목록
-    Registry-->>Caller: RegisteredUser 목록
-```
 
 ## 등록과 로그인
 
@@ -80,11 +64,10 @@ sequenceDiagram
 ## 규칙
 
 - 표시 이름의 빈 값 금지와 50자 제한은 domain의 `RegisteredUser`가 소유한다.
-- HTTP 인증·열람자 목록은 기존 application userId와 등록 사용자 목록을 사용한다.
+- HTTP 인증은 기존 application userId를 사용한다.
 - 사용자는 각자 이름과 비밀번호로 직접 가입한다. 비밀번호 변경·재설정은 제공하지 않는다.
 - 이름은 유일하다. 비밀번호는 8자 이상이며 해시만 저장한다. 세션은 90일 뒤 만료되고 id의 해시만 저장한다.
-- 기계 client는 비밀번호 대신 `HTTP_MEMBER_API_KEYS_JSON`의 Bearer key를 쓴다. key의 userId는 등록된 사용자여야 하며,
-  아니면 서버가 시작하지 않는다. 그래서 사용자가 0명인 DB에서는 이 설정을 비워 두고 시작한다.
+- 기계 client는 비밀번호 대신 `HTTP_MEMBER_API_KEYS_JSON`의 Bearer key를 쓴다.
 - 누구나 이름과 비밀번호로 가입한다. 가입만으로는 가구가 없고, 가구가 없으면 가구 만들기와 합류 말고는 아무 기능도 쓰지 못한다.
 - 사용자는 가구 하나에만 속한다. 가구를 만든 사람은 그 가구의 ADMIN, 초대로 합류한 사람은 MEMBER다.
   역할의 권한은 `HouseholdRole`에 고정한다. 초대는 `MANAGE_MEMBERS` 권한(ADMIN)만 발급·목록 조회·취소한다.

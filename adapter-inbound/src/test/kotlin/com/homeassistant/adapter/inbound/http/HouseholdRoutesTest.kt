@@ -22,7 +22,6 @@ import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdEx
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.InvalidInvitationException
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -196,7 +195,6 @@ class HouseholdRoutesTest {
             configureRoutes(
                 sourceImport = UnusedSourceImport,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
-                users = OperatorRegistry,
                 households = households,
                 householdMembership = NO_ONE_IN_A_HOUSEHOLD,
                 authentication = UnusedAuthentication,
@@ -210,10 +208,6 @@ class HouseholdRoutesTest {
                 findTransactions = UnusedFindTransactions,
             )
         }
-    }
-
-    private object OperatorRegistry : UserRegistry {
-        override fun list(): List<RegisteredUser> = listOf(RegisteredUser(OPERATOR, "운영자"))
     }
 
     private object UnusedSourceImport : SourceImport {

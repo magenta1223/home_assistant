@@ -11,7 +11,6 @@ import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import java.nio.file.Files
 import java.nio.file.Path
-import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -28,25 +27,8 @@ class UserRepositoryTest {
             users.save(UserRegistration(RegisteredUser(UserId("member-3"), SECOND.displayName), HASH))
         }
 
-        assertEquals(listOf(FIRST, SECOND).sortedBy { it.displayName }, users.findAll())
-        assertEquals(FIRST, users.findById(FIRST.userId))
-        assertNull(users.findById(UserId("member-3")))
         assertEquals(StoredCredential(SECOND.userId, HASH), users.findCredentialByName(SECOND.displayName))
         assertNull(users.findCredentialByName("없는사람"))
-    }
-
-    @Test
-    fun `only users with a display name are found`() = withUsers { users, path ->
-        DriverManager.getConnection("jdbc:sqlite:$path").use { connection ->
-            connection.createStatement().use { statement ->
-                statement.executeUpdate("INSERT INTO registered_users VALUES ('member-1', '홍길동', 100, 100)")
-                statement.executeUpdate("INSERT INTO registered_users VALUES ('member-2', NULL, 100, 100)")
-            }
-        }
-
-        assertEquals(listOf(RegisteredUser(UserId("member-1"), "홍길동")), users.findAll())
-        assertEquals(RegisteredUser(UserId("member-1"), "홍길동"), users.findById(UserId("member-1")))
-        assertNull(users.findById(UserId("member-2")))
     }
 
     private fun withUsers(block: (UserRepository, Path) -> Unit) = withStores { stores, path -> block(stores.users, path) }

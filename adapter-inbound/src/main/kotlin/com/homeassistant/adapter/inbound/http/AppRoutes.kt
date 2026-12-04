@@ -3,7 +3,6 @@ package com.homeassistant.adapter.inbound.http
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
@@ -29,7 +28,6 @@ fun Application.configureRoutes(
     sourceImport: SourceImport,
     householdMembership: HouseholdMembershipCheck,
     httpApiKeys: Map<String, UserId> = emptyMap(),
-    users: UserRegistry,
     authentication: UserAuthentication,
     chat: Chat,
     importFinanceTransactions: ImportFinanceTransactions,
@@ -42,7 +40,6 @@ fun Application.configureRoutes(
     findTransactions: FindTransactions,
     readiness: () -> Boolean = { true },
 ) {
-    validateHttpUsers(httpApiKeys.values, users)
     configureHttpAuthentication(httpApiKeys, authentication)
     routing {
         healthRoutes(readiness)
@@ -64,17 +61,4 @@ fun Application.configureRoutes(
     }
     // Context tools authenticate with the per-turn context token instead of a user login.
     contextToolServer(contextAccess, householdMembership, searchMemory, findTransactions)
-}
-
-private fun validateHttpUsers(
-    configuredUserIds: Collection<UserId>,
-    users: UserRegistry,
-) {
-    if (configuredUserIds.isEmpty()) return
-    val registeredUserIds = users.list().mapTo(mutableSetOf()) { it.userId }
-    val unregisteredUserIds = configuredUserIds.toSet() - registeredUserIds
-    require(unregisteredUserIds.isEmpty()) {
-        "HTTP API users must be registered application users: " +
-            unregisteredUserIds.map { it.value }.sorted().joinToString()
-    }
 }

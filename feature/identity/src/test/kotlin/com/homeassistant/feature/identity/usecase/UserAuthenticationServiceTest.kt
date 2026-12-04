@@ -12,7 +12,6 @@ import com.homeassistant.feature.identity.port.outbound.UserRepository
 import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
 import com.homeassistant.domain.identity.Password
 import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,10 +94,6 @@ class UserAuthenticationServiceTest {
 
     private class InMemoryUsers : UserRepository {
         private val registrations = mutableMapOf<String, UserRegistration>()
-
-        override fun findAll() = registrations.values.map { it.user }
-
-        override fun findById(userId: UserId) = registrations.values.map { it.user }.find { it.userId == userId }
 
         override fun findCredentialByName(name: String) =
             registrations[name]?.let { StoredCredential(it.user.userId, it.passwordHash) }

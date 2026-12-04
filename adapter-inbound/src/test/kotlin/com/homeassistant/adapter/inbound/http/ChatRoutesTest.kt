@@ -10,7 +10,6 @@ import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.chat.Chat
@@ -18,7 +17,6 @@ import com.homeassistant.application.port.inbound.chat.ChatRequest
 import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -90,10 +88,6 @@ class ChatRoutesTest {
                     HttpApiKeyConfig.hash(API_TOKEN) to UserId("member-1"),
                     HttpApiKeyConfig.hash(SECOND_API_TOKEN) to UserId("member-2"),
                 ),
-                users = FixedUserRegistry(
-                    RegisteredUser(UserId("member-1"), "첫째"),
-                    RegisteredUser(UserId("member-2"), "둘째"),
-                ),
                 chat = conversation,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
@@ -162,7 +156,6 @@ class ChatRoutesTest {
         configureRoutes(
             sourceImport = unusedSourceImport(),
             httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("member-1")),
-            users = FixedUserRegistry(RegisteredUser(UserId("member-1"), "첫째")),
             chat = chat,
             householdMembership = EVERYONE_IN_A_HOUSEHOLD,
             households = FixedHouseholds(),
@@ -196,12 +189,6 @@ class ChatRoutesTest {
             return result
         }
 
-    }
-
-    private class FixedUserRegistry(
-        private vararg val users: RegisteredUser,
-    ) : UserRegistry {
-        override fun list(): List<RegisteredUser> = users.toList()
     }
 
     private fun unusedSourceImport() = object : SourceImport {

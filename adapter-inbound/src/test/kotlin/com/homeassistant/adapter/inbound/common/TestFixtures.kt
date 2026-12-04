@@ -13,7 +13,6 @@ import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.PendingInvitation
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.household.HouseholdMember
@@ -33,11 +32,6 @@ class FixedHouseholds(
     override fun join(userId: UserId, code: String): List<HouseholdMember> = error("unused")
     override fun removeMember(userId: UserId, memberId: UserId) = error("unused")
     override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
-}
-
-/** A user registry a route under test never reads. */
-object UnusedUserRegistry : UserRegistry {
-    override fun list() = error("unused")
 }
 
 /** Authentication a route under test never calls. */

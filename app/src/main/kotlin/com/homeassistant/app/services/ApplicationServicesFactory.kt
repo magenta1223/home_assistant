@@ -29,7 +29,6 @@ object ApplicationServicesFactory {
             householdMembership = identity.households,
             importBacklog = sourceImport.sourceImport,
             chat = chat.chat,
-            users = identity.users,
             authentication = identity.authentication,
             households = identity.households,
             importFinanceTransactions = finance.importTransactions,

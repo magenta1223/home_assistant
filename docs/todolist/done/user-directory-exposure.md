@@ -1,6 +1,6 @@
 # 공개 대상 선택이 모든 사용자의 이름과 id를 노출하는 문제
 
-- 상태: TODO
+- 상태: DONE (2026-12-05)
 - 우선순위: P2
 - 종류: known issue
 
@@ -22,3 +22,14 @@ userId를 받을 수 있다. userId로 로그인할 수는 없지만 사용자 �
 
 - 로그인한 임의 사용자가 전체 사용자 목록을 받을 수 없다.
 - `UserRepository`에 조건 없는 조회가 없다.
+
+## 변경 내용
+
+- 공개 대상 선택(`GET /api/knowledge/users`)은 이미 `Households.membersOf`로 요청한 사용자의 가족 구성원만 내려준다.
+- `UserRepository.findAll()`을 쓰던 마지막 곳은 서버 시작 때 `HTTP_MEMBER_API_KEYS_JSON`의 userId를 등록 사용자와 대조하는
+  검사였다. 봇용 key 설정은 앱 관심사 밖이라 이 검사와 이것만 쓰던 `UserRegistry`·`UserRegistryService`를 삭제했다.
+  함께 쓰이지 않게 된 `UserRepository.findAll()`·`findById()`도 삭제했다.
+
+## 검증
+
+- `gradlew build` 통과.

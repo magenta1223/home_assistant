@@ -16,7 +16,7 @@ HTTP adapter가 인증된 principal의 application userId, source, access를 `So
 같은 사용자가 `SourceImport.findJob`으로 job의 상태·record 수·마지막 오류를 조회한다. 다른 사용자의 job은 찾지 못한다.
 `AnalyzeSubmittedSources.analyzeReadyJobs`는 준비된 job이 없을 때까지 job을 하나씩 차례로 분석하므로 두 job이 동시에
 처리되지 않는다. scheduler adapter의 `SourceImportWorker`는 한 스레드에서 이것을 10초 간격으로 한 번씩 호출하고 결과를 기록한다.
-사용자 목록 조회는 공통 `UserRegistry`를 사용한다. 채널 identity 해석과 등록 대기 workflow는 없다.
+채널 identity 해석과 등록 대기 workflow는 없다.
 
 ## 접수
 

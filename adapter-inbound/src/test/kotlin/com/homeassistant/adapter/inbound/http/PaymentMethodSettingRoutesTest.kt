@@ -12,14 +12,12 @@ import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import io.ktor.client.request.bearerAuth
@@ -109,7 +107,6 @@ class PaymentMethodSettingRoutesTest {
             configureRoutes(
                 sourceImport = UnusedSourceImport,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
-                users = OperatorRegistry,
                 paymentMethodSettings = settings,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
@@ -123,10 +120,6 @@ class PaymentMethodSettingRoutesTest {
                 findTransactions = UnusedFindTransactions,
             )
         }
-    }
-
-    private object OperatorRegistry : UserRegistry {
-        override fun list(): List<RegisteredUser> = listOf(RegisteredUser(OPERATOR, "운영자"))
     }
 
     private object UnusedSourceImport : SourceImport {

@@ -10,7 +10,6 @@ import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
-import com.homeassistant.adapter.inbound.common.UnusedUserRegistry
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -33,7 +32,6 @@ class StaticPagesTest {
                 unusedAnalysis,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
-                users = UnusedUserRegistry,
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
@@ -67,7 +65,6 @@ class StaticPagesTest {
                 unusedAnalysis,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
-                users = UnusedUserRegistry,
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,

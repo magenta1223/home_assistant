@@ -14,7 +14,6 @@ import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.MonthlySpending
 import com.homeassistant.application.port.inbound.finance.SpendingGroup
 import com.homeassistant.application.port.inbound.finance.SpendingTransaction
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -104,7 +103,6 @@ class FinanceSpendingRoutesTest {
             configureRoutes(
                 sourceImport = UnusedSourceImport,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = OperatorRegistry,
                 findMonthlySpending = spending,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
@@ -122,10 +120,6 @@ class FinanceSpendingRoutesTest {
 
     private suspend fun ApplicationTestBuilder.request(query: String): HttpResponse =
         client.get("${AppConfig.ROUTE_FINANCE_SPENDING}?$query") { bearerAuth(API_TOKEN) }
-
-    private object OperatorRegistry : UserRegistry {
-        override fun list(): List<RegisteredUser> = listOf(RegisteredUser(UserId("operator"), "운영자"))
-    }
 
     private object UnusedSourceImport : SourceImport {
         override fun submit(request: SourceImportRequest): SourceImportSubmissionResult = error("unused")

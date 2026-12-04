@@ -11,7 +11,6 @@ import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.access.PermissionDeniedException
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.FailedImport
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
@@ -20,7 +19,6 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobRe
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceImportJobStatus
 import com.homeassistant.infrastructure.serialization.JsonSerializer
@@ -68,7 +66,6 @@ class ImportBacklogRoutesTest {
                 sourceImport = UnusedSourceImport,
                 householdMembership = { true },
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
-                users = OperatorRegistry,
                 importBacklog = backlog,
                 chat = UnusedChat,
                 contextAccess = UnusedContextAccess,
@@ -81,10 +78,6 @@ class ImportBacklogRoutesTest {
                 paymentMethodSettings = UnusedPaymentMethodSettings,
             )
         }
-    }
-
-    private object OperatorRegistry : UserRegistry {
-        override fun list(): List<RegisteredUser> = listOf(RegisteredUser(OPERATOR, "운영자"))
     }
 
     private object UnusedSourceImport : SourceImport {

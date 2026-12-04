@@ -5,13 +5,11 @@ import com.homeassistant.adapter.inbound.common.UnusedContextAccess
 import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
-import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
@@ -47,7 +45,6 @@ import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class HttpLoginRoutesTest {
@@ -131,43 +128,11 @@ class HttpLoginRoutesTest {
         assertEquals(HttpStatusCode.Unauthorized, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { bearerAuth("unknown") }.status)
     }
 
-    @Test
-    fun `a bearer key of an unregistered user stops startup`() {
-        assertFailsWith<IllegalArgumentException> {
-            testApplication {
-                application {
-                    configureRoutes(
-                        sourceImport = unusedSourceImport(),
-                        httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_KEY) to UserId("not-registered")),
-                        householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                        households = FixedHouseholds(),
-                        users = object : UserRegistry {
-                            override fun list() = emptyList<RegisteredUser>()
-                        },
-                        authentication = UnusedAuthentication,
-                        importFinanceTransactions = UnusedFinanceImport,
-                        findMonthlySpending = UnusedMonthlySpending,
-                        paymentMethodSettings = UnusedPaymentMethodSettings,
-                        importBacklog = UnusedImportBacklog,
-                        chat = UnusedChat,
-                        contextAccess = UnusedContextAccess,
-                        searchMemory = UnusedSearchMemory,
-                        findTransactions = UnusedFindTransactions,
-                    )
-                }
-                startApplication()
-            }
-        }
-    }
-
     private fun Application.configure() {
         install(ContentNegotiation) { json(JsonSerializer.json) }
         configureRoutes(
             sourceImport = unusedSourceImport(),
             httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_KEY) to MACHINE.userId),
-            users = object : UserRegistry {
-                override fun list() = listOf(MACHINE)
-            },
             authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher),
             householdMembership = EVERYONE_IN_A_HOUSEHOLD,
             households = FixedHouseholds(),
@@ -207,10 +172,6 @@ class HttpLoginRoutesTest {
 
     private class InMemoryUsers : UserRepository {
         private val registrations = mutableMapOf<String, UserRegistration>()
-
-        override fun findAll() = registrations.values.map { it.user }
-
-        override fun findById(userId: UserId) = registrations.values.map { it.user }.find { it.userId == userId }
 
         override fun findCredentialByName(name: String) =
             registrations[name]?.let { StoredCredential(it.user.userId, it.passwordHash) }

@@ -2,7 +2,6 @@ package com.homeassistant.app.services
 
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
@@ -26,8 +25,6 @@ class ApplicationServices internal constructor(
     val importBacklog: HouseholdImportBacklog,
     /** Memory-backed conversations. */
     val chat: Chat,
-    /** Registered application users, which HTTP API keys must belong to. */
-    val users: UserRegistry,
     /** Registers people and keeps them logged in with sessions. */
     val authentication: UserAuthentication,
     /** Imports household finance ledgers. */

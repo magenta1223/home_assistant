@@ -10,7 +10,6 @@ import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
-import com.homeassistant.adapter.inbound.common.UnusedUserRegistry
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
@@ -19,7 +18,6 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
-import com.homeassistant.application.port.inbound.identity.UserRegistry
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
@@ -54,7 +52,6 @@ import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.test.assertContentEquals
 
@@ -67,7 +64,6 @@ class KnowledgeInjectionRoutesTest {
                 RecordingSourceImport(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
-                users = UnusedUserRegistry,
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
@@ -91,7 +87,6 @@ class KnowledgeInjectionRoutesTest {
                 RecordingSourceImport(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
-                users = UnusedUserRegistry,
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
@@ -122,7 +117,6 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = analysis,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds { requester ->
                     listOf(
@@ -176,7 +170,6 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = RecordingSourceImport(),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
@@ -231,7 +224,6 @@ class KnowledgeInjectionRoutesTest {
                     { _, _ -> false }
                 ),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
@@ -278,7 +270,6 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = RecordingSourceImport(),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
@@ -318,7 +309,6 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = analysis,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
@@ -366,7 +356,6 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = RecordingSourceImport(),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
@@ -397,7 +386,6 @@ class KnowledgeInjectionRoutesTest {
             configureRoutes(
                 sourceImport = RecordingSourceImport(),
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator")),
-                users = operatorRegistry(),
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
@@ -415,34 +403,6 @@ class KnowledgeInjectionRoutesTest {
         assertEquals(HttpStatusCode.NotFound, client.get(jobRoute("8")) { bearerAuth(API_TOKEN) }.status)
         assertEquals(HttpStatusCode.BadRequest, client.get(jobRoute("latest")) { bearerAuth(API_TOKEN) }.status)
         assertEquals(HttpStatusCode.Unauthorized, client.get(jobRoute("7")).status)
-    }
-
-    @Test
-    fun `configured HTTP user must be a registered application user`() {
-        assertFailsWith<IllegalArgumentException> {
-            testApplication {
-                application {
-                    install(ContentNegotiation) { json(JsonSerializer.json) }
-                    configureRoutes(
-                        sourceImport = RecordingSourceImport(),
-                        httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("unknown")),
-                        users = operatorRegistry(),
-                        householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-                        households = FixedHouseholds(),
-                        authentication = UnusedAuthentication,
-                        importFinanceTransactions = UnusedFinanceImport,
-                        findMonthlySpending = UnusedMonthlySpending,
-                        paymentMethodSettings = UnusedPaymentMethodSettings,
-                        importBacklog = UnusedImportBacklog,
-                        chat = UnusedChat,
-                        contextAccess = UnusedContextAccess,
-                        searchMemory = UnusedSearchMemory,
-                        findTransactions = UnusedFindTransactions,
-                    )
-                }
-                client.get(AppConfig.ROUTE_HEALTH)
-            }
-        }
     }
 
     private class RecordingSourceImport : SourceImport {
@@ -501,16 +461,7 @@ class KnowledgeInjectionRoutesTest {
         override fun findHouseholdOf(userId: UserId) = HouseholdId("household-1")
     }
 
-    private class FixedUserRegistry(
-        private vararg val users: RegisteredUser,
-    ) : UserRegistry {
-        override fun list(): List<RegisteredUser> = users.toList()
-    }
-
     private fun jobRoute(jobId: String) = AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", jobId)
-
-    private fun operatorRegistry(): UserRegistry =
-        FixedUserRegistry(RegisteredUser(UserId("operator"), "운영자"))
 
     private companion object {
         const val API_TOKEN = "test-token"

@@ -56,7 +56,6 @@ fun Application.module() {
             sourceImport = services.sourceImport,
             householdMembership = services.householdMembership,
             httpApiKeys = httpApiKeys,
-            users = services.users,
             authentication = services.authentication,
             chat = services.chat,
             importFinanceTransactions = services.importFinanceTransactions,

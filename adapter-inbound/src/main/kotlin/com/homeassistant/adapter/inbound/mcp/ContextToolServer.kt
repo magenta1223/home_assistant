@@ -113,7 +113,7 @@ private fun toolsFor(owner: UserId, searchMemory: SearchMemory, findTransactions
             } catch (error: IllegalArgumentException) {
                 return@addTool toolError(error.message ?: "invalid arguments")
             }
-            textResult { findTransactions.find(owner, search) }
+            textResult { transactionReport(search, findTransactions.find(owner, search)) }
         }
     }
 

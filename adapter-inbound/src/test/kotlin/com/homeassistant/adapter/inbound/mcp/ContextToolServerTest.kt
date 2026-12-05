@@ -6,6 +6,7 @@ import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.configuration.AppConfig
+import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import io.ktor.client.request.HttpRequestBuilder
@@ -31,6 +32,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -65,8 +67,8 @@ class ContextToolServerTest {
     }
 
     @Test
-    fun `find_transactions searches the given days as the owner of the bearer context token`() = testApplication {
-        val transactions = RecordingTransactions()
+    fun `find_transactions reports the owner's transactions in the given days with their totals per currency`() = testApplication {
+        val transactions = RecordingTransactions(listOf(LUNCH, DINNER, LUNCH.copy(amount = -12, currency = "USD")))
         application { serve(RecordingSearch(), transactions) }
 
         val result = rpc(
@@ -79,12 +81,49 @@ class ContextToolServerTest {
             listOf(OWNER to TransactionSearch(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "식비")),
             transactions.calls,
         )
-        assertEquals("2 found", result.text())
+        assertEquals(
+            """
+            Transactions from 2026-11-01 to 2026-11-30, category 식비: 3 found.
+            Total: -29,000 KRW, -12 USD
+            - 2026-11-03 12:30:15 | 지출 | 식비 > 한식 | 김밥천국 | -8,000 KRW | 신용카드
+            - 2026-11-03 19:05:00 | 지출 | 식비 > 한식 | 동네 치킨 | -21,000 KRW | 신용카드 | memo: 가족 저녁
+            - 2026-11-03 12:30:15 | 지출 | 식비 > 한식 | 김밥천국 | -12 USD | 신용카드
+            """.trimIndent(),
+            result.text(),
+        )
+    }
+
+    @Test
+    fun `find_transactions totals every match while it lists the first 200`() = testApplication {
+        application { serve(RecordingSearch(), RecordingTransactions(List(201) { LUNCH })) }
+
+        val lines = rpc(
+            "tools/call",
+            """{"name":"find_transactions","arguments":{"from":"2026-11-01","to":"2026-11-30"}}""",
+            token = TURN_TOKEN,
+        ).result().text().lines()
+
+        assertEquals("Total: -1,608,000 KRW", lines[1])
+        assertEquals(200, lines.count { it.startsWith("- ") })
+        assertEquals("(1 more not listed)", lines.last())
+    }
+
+    @Test
+    fun `find_transactions reports when nothing matches`() = testApplication {
+        application { serve(RecordingSearch(), RecordingTransactions(emptyList())) }
+
+        val result = rpc(
+            "tools/call",
+            """{"name":"find_transactions","arguments":{"from":"2026-11-01","to":"2026-11-30","merchant":"스타벅스"}}""",
+            token = TURN_TOKEN,
+        ).result()
+
+        assertEquals("Transactions from 2026-11-01 to 2026-11-30, description containing 스타벅스: 0 found.", result.text())
     }
 
     @Test
     fun `find_transactions with a malformed date gets a tool error`() = testApplication {
-        val transactions = RecordingTransactions()
+        val transactions = RecordingTransactions(emptyList())
         application { serve(RecordingSearch(), transactions) }
 
         val result = rpc(
@@ -136,7 +175,7 @@ class ContextToolServerTest {
     /** Serves the context tools the way the application module does, with its JSON content negotiation. */
     private fun Application.serve(
         searchMemory: SearchMemory,
-        findTransactions: FindTransactions = RecordingTransactions(),
+        findTransactions: FindTransactions = RecordingTransactions(emptyList()),
         householdMembership: HouseholdMembershipCheck = HouseholdMembershipCheck { true },
     ) {
         install(ContentNegotiation) { json(JsonSerializer.json) }
@@ -176,18 +215,36 @@ class ContextToolServerTest {
         }
     }
 
-    /** Answers every search with how many transactions it found. */
-    private class RecordingTransactions : FindTransactions {
+    /** Answers every search with [found]. */
+    private class RecordingTransactions(private val found: List<FinanceTransaction>) : FindTransactions {
         val calls = mutableListOf<Pair<UserId, TransactionSearch>>()
 
-        override fun find(userId: UserId, search: TransactionSearch): String {
+        override fun find(userId: UserId, search: TransactionSearch): List<FinanceTransaction> {
             calls += userId to search
-            return "2 found"
+            return found
         }
     }
 
     private companion object {
         const val TURN_TOKEN = "turn-token"
         val OWNER = UserId("member-1")
+        val LUNCH = FinanceTransaction(
+            ownerId = OWNER,
+            occurredAt = LocalDateTime.of(2026, 11, 3, 12, 30, 15),
+            type = "지출",
+            majorCategory = "식비",
+            minorCategory = "한식",
+            description = "김밥천국",
+            amount = -8_000,
+            currency = "KRW",
+            paymentMethod = "신용카드",
+            memo = null,
+        )
+        val DINNER = LUNCH.copy(
+            occurredAt = LocalDateTime.of(2026, 11, 3, 19, 5, 0),
+            description = "동네 치킨",
+            amount = -21_000,
+            memo = "가족 저녁",
+        )
     }
 }

@@ -1,12 +1,13 @@
 package com.homeassistant.application.port.inbound.finance
 
+import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.identity.UserId
 import java.time.LocalDate
 
 /** Lets an agent look up household finance transactions while it answers a user. */
 fun interface FindTransactions {
-    /** The transactions of [userId] matching [search], listed oldest first with their total per currency, as text. */
-    fun find(userId: UserId, search: TransactionSearch): String
+    /** The transactions of [userId] matching [search], oldest first. */
+    fun find(userId: UserId, search: TransactionSearch): List<FinanceTransaction>
 }
 
 /**

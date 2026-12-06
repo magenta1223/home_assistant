@@ -1,8 +1,8 @@
 # Chat use case
 
 `ChatService`는 등록된 사용자의 질문 한 건을 provider conversation으로 처리한다. provider agent는 turn 동안
-context tool(`search_memory`, `find_transactions`)로 필요한 context를 스스로 찾는다. 10분 idle session lease를
-소유한다.
+context tool(`search_memory`, `find_transactions`)로 필요한 context를 스스로 찾는다. 사용자별 provider chat
+session의 수명주기(재개·시작·갱신·해제·10분 idle 만료)는 `ChatSessionService`가 소유한다.
 
 ## 질문 처리와 session 선택
 
@@ -10,35 +10,40 @@ context tool(`search_memory`, `find_transactions`)로 필요한 context를 스�
 sequenceDiagram
     participant HTTP as Authenticated HTTP adapter
     participant Chat as ChatService
+    participant Session as ChatSessionService
     participant Sessions as ChatSessionRepository
     participant Grants as ContextGrants
     participant Prompt as ChatPromptBuilder
     participant Gateway as ChatGateway
 
     HTTP->>Chat: answer(request)
-    Chat->>Sessions: findActiveByUser(userId)
+    Chat->>Session: resumeOrStart(userId)
+    Session->>Sessions: findActiveByUser(userId)
     alt 활성 session이 10분 이상 idle
-        Chat->>Sessions: save(Deactivation.OfSession)
-        Chat->>Gateway: end(chatId)
+        Session->>Sessions: save(Deactivation.OfSession)
+        Session->>Gateway: end(chatId)
     else 활성 session
-        Chat->>Sessions: save(Renewal)
-        Note over Chat,Sessions: ChatSessionConflict면 활성 session 없음으로 처리
+        Session->>Sessions: save(Renewal)
+        Note over Session,Sessions: ChatSessionConflict면 활성 session 없음으로 처리
     end
     alt 활성 session 없음
-        Chat->>Gateway: begin()
-        Gateway-->>Chat: chatId
-        Chat->>Sessions: save(Start)
+        Session->>Gateway: begin()
+        Gateway-->>Session: chatId
+        Session->>Sessions: save(Start)
     end
+    Session-->>Chat: session
     Chat->>Grants: issue(userId)
     Grants-->>Chat: contextToken
     Chat->>Prompt: build(question)
     Chat->>Gateway: chat(chatId, ChatTurn(prompt, contextToken))
     alt turn 성공
-        Chat->>Sessions: save(Renewal)
+        Chat->>Session: renew(session)
+        Session->>Sessions: save(Renewal)
         Chat-->>HTTP: AnswerReady
     else turn 실패
-        Chat->>Sessions: save(Deactivation.OfSession)
-        Chat->>Gateway: end(chatId)
+        Chat->>Session: release(session)
+        Session->>Sessions: save(Deactivation.OfSession)
+        Session->>Gateway: end(chatId)
         Chat-->>HTTP: Failed
     end
     Chat->>Grants: revoke(contextToken)
@@ -77,7 +82,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant Worker as IdleChatExpiryWorker
-    participant Expiry as ExpireIdleChatsService
+    participant Expiry as ChatSessionService
     participant Sessions as ChatSessionRepository
     participant Gateway as ChatGateway
 
@@ -94,6 +99,7 @@ sequenceDiagram
 ## 규칙
 
 - 10분 idle lease가 지난 conversation은 즉시 비활성화하고 provider 자원을 해제하며 다시 재개하지 않는다.
+- 비활성화된 session의 provider chat 종료가 실패하면 로그만 남기고 나머지를 계속 처리한다.
 - context token은 turn마다 발급하고 turn이 끝나면 성공·실패와 관계없이 폐기한다. token은 발급받은 사용자만 가리키므로
   agent는 사용자를 직접 지정하지 않는다.
 - memory 검색과 그 reference 형식은 선택한 memory method가 제공한다. chat은 memory를 직접 검색하지 않는다.

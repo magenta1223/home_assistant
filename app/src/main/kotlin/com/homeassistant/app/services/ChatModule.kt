@@ -7,7 +7,7 @@ import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.feature.chat.usecase.ChatService
-import com.homeassistant.feature.chat.usecase.ExpireIdleChatsService
+import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants
 import com.homeassistant.feature.finance.usecase.FindTransactionsService
 import com.homeassistant.configuration.AppConfig
@@ -26,6 +26,7 @@ internal class ChatModule(
     private val chatClient = AgentClientFactory.conversation(timeout = agentTimeout())
     private val chatGateway = AgentChatGateway(chatClient, CONTEXT_TOOL_URL)
     private val contextGrants = ContextGrants(agentTimeout())
+    private val chatSessions = ChatSessionService(repositories.chatSessions, chatGateway)
 
     /** Memory-backed conversations. */
     val chat: Chat = memoryBackedChat(chatGateway)
@@ -37,19 +38,15 @@ internal class ChatModule(
     val findTransactions: FindTransactions = FindTransactionsService(repositories.financeTransactions)
 
     /** The chat client and the worker that expires idle chats. */
-    val runtimes: List<Runtime> = listOf(chatClient, expiryWorker(chatGateway))
+    val runtimes: List<Runtime> = listOf(chatClient, IdleChatExpiryWorker(chatSessions))
 
     /** Serves chats whose agent looks context up with the context tools. */
     private fun memoryBackedChat(gateway: AgentChatGateway): Chat =
         ChatService(
-            sessions = repositories.chatSessions,
+            sessions = chatSessions,
             grants = contextGrants,
             chatGateway = gateway,
         )
-
-    private fun expiryWorker(gateway: AgentChatGateway) = IdleChatExpiryWorker(
-        ExpireIdleChatsService(sessions = repositories.chatSessions, chatGateway = gateway),
-    )
 
     private fun agentTimeout(): Duration = Duration.ofSeconds(
         Env[AppConfig.ENV_VAR_AGENT_TIMEOUT_SECONDS]?.toLongOrNull() ?: AppConfig.DEFAULT_AGENT_TIMEOUT_SECONDS,

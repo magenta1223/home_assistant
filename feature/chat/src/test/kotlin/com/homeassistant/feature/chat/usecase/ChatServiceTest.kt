@@ -2,16 +2,9 @@ package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.application.port.inbound.chat.ChatRequest
 import com.homeassistant.application.port.inbound.chat.ChatResult
-import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
-import com.homeassistant.feature.chat.port.outbound.ChatSession
-import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
-import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
-import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
-import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
-import com.homeassistant.feature.chat.port.outbound.ChatTurn
 import com.homeassistant.domain.identity.UserId
 import java.time.Clock
 import java.time.Duration
@@ -19,7 +12,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -36,49 +28,6 @@ class ChatServiceTest {
         assertEquals(ChatResult.AnswerReady("grounded answer"), result)
         assertTrue(client.executedPrompt.orEmpty().contains("question"))
         assertEquals(listOf("begin", "start", "continue"), events)
-    }
-
-    @Test
-    fun `executes on the user active session within its idle lease`() {
-        val store = RecordingSessionStore().apply {
-            save(ChatSessionStart(USER_ID, ChatId("existing-thread"), NOW - 1))
-        }
-        val client = RecordingChatGateway()
-        val handler = handler(store, client)
-
-        assertIs<ChatResult.AnswerReady>(handler.answer(REQUEST))
-
-        assertEquals("existing-thread", client.executedThreadId)
-        assertEquals(emptyList(), client.createdThreadIds)
-    }
-
-    @Test
-    fun `starts a new thread when the active session expires before it is renewed`() {
-        val store = RecordingSessionStore(expireOnRenewal = true).apply {
-            save(ChatSessionStart(USER_ID, ChatId("existing-thread"), NOW - 1))
-        }
-        val client = RecordingChatGateway()
-        val handler = handler(store, client)
-
-        assertIs<ChatResult.AnswerReady>(handler.answer(REQUEST))
-
-        assertEquals(listOf("new-thread-1"), client.createdThreadIds)
-        assertEquals("new-thread-1", client.executedThreadId)
-    }
-
-    @Test
-    fun `expires an idle thread before starting a replacement`() {
-        val store = RecordingSessionStore().apply {
-            save(ChatSessionStart(USER_ID, ChatId("expired-thread"), NOW - ChatService.SESSION_IDLE_TIMEOUT_MILLIS))
-        }
-        val client = RecordingChatGateway()
-        val handler = handler(store, client)
-
-        assertIs<ChatResult.AnswerReady>(handler.answer(REQUEST))
-
-        assertEquals(listOf("expired-thread"), client.endedThreadIds)
-        assertEquals(listOf("new-thread-1"), client.createdThreadIds)
-        assertEquals("new-thread-1", client.executedThreadId)
     }
 
     @Test
@@ -153,26 +102,13 @@ class ChatServiceTest {
     }
 
     @Test
-    fun `ends a created thread when its session cannot be stored`() {
-        val store = RecordingSessionStore(failStart = true)
-        val client = RecordingChatGateway()
-        val handler = handler(store, client)
-
-        assertEquals(ChatResult.Failed, handler.answer(REQUEST))
-
-        assertEquals(listOf("new-thread-1"), client.endedThreadIds)
-        assertEquals(null, client.executedThreadId)
-        assertNull(store.findActiveByUser(USER_ID))
-    }
-
-    @Test
     fun `the provider gets a token for the user that ends with the turn`() {
         val grants = ContextGrants(Duration.ofMinutes(10), FIXED_CLOCK)
         val ownersDuringTurn = mutableListOf<UserId>()
         val client = RecordingChatGateway(
             onTurn = { turn -> ownersDuringTurn += grants.ownerOf(turn.contextToken)!! },
         )
-        val handler = ChatService(RecordingSessionStore(), grants, client, FIXED_CLOCK)
+        val handler = ChatService(ChatSessionService(RecordingSessionStore(), client, FIXED_CLOCK), grants, client)
 
         assertEquals(ChatResult.AnswerReady("grounded answer"), handler.answer(REQUEST))
 
@@ -187,7 +123,7 @@ class ChatServiceTest {
     fun `a failed turn still ends the token`() {
         val grants = ContextGrants(Duration.ofMinutes(10), FIXED_CLOCK)
         val client = RecordingChatGateway(turnResult = ChatGatewayResult.Failure)
-        val handler = ChatService(RecordingSessionStore(), grants, client, FIXED_CLOCK)
+        val handler = ChatService(ChatSessionService(RecordingSessionStore(), client, FIXED_CLOCK), grants, client)
 
         assertEquals(ChatResult.Failed, handler.answer(REQUEST))
 
@@ -199,88 +135,10 @@ class ChatServiceTest {
         store: RecordingSessionStore,
         client: RecordingChatGateway,
     ) = ChatService(
-        sessions = store,
+        sessions = ChatSessionService(store, client, FIXED_CLOCK),
         grants = ContextGrants(Duration.ofMinutes(10), FIXED_CLOCK),
         chatGateway = client,
-        clock = FIXED_CLOCK,
     )
-
-    private class RecordingChatGateway(
-        private val turnResult: ChatGatewayResult = ChatGatewayResult.Success("grounded answer"),
-        private val createFailure: Exception? = null,
-        private val events: MutableList<String>? = null,
-        private val onTurn: (ChatTurn) -> Unit = {},
-    ) : ChatGateway {
-        var executedPrompt: String? = null
-        var executedTurn: ChatTurn? = null
-        var executedThreadId: String? = null
-        val createdThreadIds = mutableListOf<String>()
-        val executedThreadIds = mutableListOf<String>()
-        val endedThreadIds = mutableListOf<String>()
-        private var nextThreadId = 1
-
-        override fun begin(): Result<ChatId> {
-            createFailure?.let { return Result.failure(it) }
-            events?.add("begin")
-            return Result.success(
-                ChatId("new-thread-${nextThreadId++}").also { createdThreadIds += it.value },
-            )
-        }
-
-        override fun chat(chatId: ChatId, turn: ChatTurn): ChatGatewayResult {
-            events?.add("continue")
-            executedTurn = turn
-            onTurn(turn)
-            executedPrompt = turn.prompt
-            executedThreadId = chatId.value
-            executedThreadIds += chatId.value
-            return turnResult
-        }
-
-        override fun end(chatId: ChatId) {
-            endedThreadIds += chatId.value
-        }
-    }
-
-    private class RecordingSessionStore(
-        private val failStart: Boolean = false,
-        private val expireOnRenewal: Boolean = false,
-        private val events: MutableList<String>? = null,
-    ) : ChatSessionRepository {
-        private val activeSessions = mutableMapOf<UserId, ChatSession>()
-        private var nextSessionId = 1
-
-        override fun findActiveByUser(userId: UserId): ChatSession? = activeSessions[userId]
-
-        override fun save(start: ChatSessionStart): ChatSession = if (failStart) error("start failed") else ChatSession(
-            id = nextSessionId++,
-            userId = start.userId,
-            chatId = start.chatId,
-            createdAt = start.now,
-            lastActiveAt = start.now,
-        ).also {
-            events?.add("start")
-            activeSessions[start.userId] = it
-        }
-
-        override fun save(renewal: ChatSessionRenewal): ChatSession {
-            if (expireOnRenewal) activeSessions.remove(renewal.userId)
-            val active = activeSessions[renewal.userId]?.takeIf { it.id == renewal.sessionId }
-                ?: throw ChatSessionConflict(renewal.sessionId)
-            return active.copy(lastActiveAt = renewal.now).also { activeSessions[renewal.userId] = it }
-        }
-
-        override fun save(deactivation: ChatSessionDeactivation): List<ChatSession> {
-            val deactivated = when (deactivation) {
-                is ChatSessionDeactivation.OfSession ->
-                    listOfNotNull(activeSessions[deactivation.userId]?.takeIf { it.id == deactivation.sessionId })
-                is ChatSessionDeactivation.IdleSince ->
-                    activeSessions.values.filter { it.lastActiveAt <= deactivation.beforeInclusive }
-            }
-            deactivated.forEach { activeSessions.remove(it.userId) }
-            return deactivated
-        }
-    }
 
     private companion object {
         const val NOW = 1_000_000L

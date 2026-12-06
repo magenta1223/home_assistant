@@ -14,12 +14,12 @@ class SourceImportWorkerTest {
                 runs++
                 listOf(SourceAnalysisResult.Completed(jobId = 1, recordCount = 2), SourceAnalysisResult.Failed(jobId = 2, reason = "extractor unavailable"))
             },
-        ).analyzeReadyJobs()
+        ).runRound()
         assertEquals(1, runs)
     }
 
     @Test
     fun `a failing round is contained`() {
-        SourceImportWorker(AnalyzeSubmittedSources { error("store unavailable") }).analyzeReadyJobs()
+        SourceImportWorker(AnalyzeSubmittedSources { error("store unavailable") }).runRound()
     }
 }

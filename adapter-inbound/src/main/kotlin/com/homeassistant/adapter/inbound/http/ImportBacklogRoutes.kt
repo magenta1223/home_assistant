@@ -7,7 +7,6 @@ import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.source.SourceImportJobStatus
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -18,13 +17,9 @@ import kotlinx.serialization.Serializable
 /** Shows a household's admins how the imports its members submitted are going. */
 internal fun Route.importBacklogRoutes(importBacklog: HouseholdImportBacklog) {
     get(AppConfig.ROUTE_ADMIN_IMPORT_JOBS) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
+        val userId = call.authenticatedUserId()
         try {
-            val backlog = withContext(Dispatchers.IO) { importBacklog.backlogOf(principal.userId) }
+            val backlog = withContext(Dispatchers.IO) { importBacklog.backlogOf(userId) }
             call.respond(HttpStatusCode.OK, backlog.toResponse())
         } catch (_: PermissionDeniedException) {
             call.respond(HttpStatusCode.Forbidden, mapOf("error" to "only a household admin may see the import status"))

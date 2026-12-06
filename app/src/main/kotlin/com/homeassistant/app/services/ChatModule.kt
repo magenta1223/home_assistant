@@ -5,11 +5,9 @@ import com.homeassistant.adapter.outbound.conversation.AgentChatGateway
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
-import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants
-import com.homeassistant.feature.finance.usecase.FindTransactionsService
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
 import com.homeassistant.infrastructure.runtime.Runtime
@@ -33,9 +31,6 @@ internal class ChatModule(
 
     /** Whose context an agent's context token reads. */
     val contextAccess: ContextAccess = contextGrants
-
-    /** The transaction search agents call during a turn. */
-    val findTransactions: FindTransactions = FindTransactionsService(repositories.financeTransactions)
 
     /** The chat client and the worker that expires idle chats. */
     val runtimes: List<Runtime> = listOf(chatClient, IdleChatExpiryWorker(chatSessions))

@@ -9,7 +9,6 @@ import com.homeassistant.domain.finance.SpendingGrouping
 import com.homeassistant.domain.finance.SpendingScope
 import com.homeassistant.domain.identity.UserId
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -27,11 +26,7 @@ import java.time.format.DateTimeParseException
  */
 internal fun Route.financeSpendingRoutes(findMonthlySpending: FindMonthlySpending) {
     get(AppConfig.ROUTE_FINANCE_SPENDING) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
+        val userId = call.authenticatedUserId()
         val month = call.request.queryParameters["month"]?.let(::yearMonthOrNull)
         if (month == null) {
             call.respond(HttpStatusCode.BadRequest, mapOf("error" to "month must be yyyy-MM"))
@@ -48,7 +43,7 @@ internal fun Route.financeSpendingRoutes(findMonthlySpending: FindMonthlySpendin
             return@get
         }
         val spending = withContext(Dispatchers.IO) {
-            findMonthlySpending.find(principal.userId, month, grouping, scope)
+            findMonthlySpending.find(userId, month, grouping, scope)
         }
         call.respond(HttpStatusCode.OK, spending.toResponse())
     }

@@ -5,7 +5,6 @@ import com.homeassistant.application.port.inbound.chat.ChatRequest
 import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.configuration.AppConfig
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -18,11 +17,7 @@ internal fun Route.chatRoutes(
     episodeChat: Chat,
 ) {
     post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@post
-        }
+        val userId = call.authenticatedUserId()
         val request = try {
             call.receive<HttpChatRequest>()
         } catch (_: Exception) {
@@ -35,7 +30,6 @@ internal fun Route.chatRoutes(
             return@post
         }
 
-        val userId = principal.userId
         val result = withContext(Dispatchers.IO) {
             episodeChat.answer(
                 ChatRequest(

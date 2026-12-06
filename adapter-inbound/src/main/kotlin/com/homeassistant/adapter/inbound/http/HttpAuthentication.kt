@@ -10,8 +10,10 @@ import io.ktor.http.auth.HttpAuthHeader
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.bearer
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.auth.Principal
+import io.ktor.server.auth.principal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -26,6 +28,10 @@ internal val HTTP_AUTHENTICATION_NAMES = arrayOf(HTTP_API_KEY_AUTH_NAME, HTTP_SE
 data class HttpUserPrincipal(
     val userId: UserId,
 ) : Principal
+
+/** The user that authentication resolved for this call; only a route inside an `authenticate` block may ask. */
+internal fun ApplicationCall.authenticatedUserId(): UserId =
+    checkNotNull(principal<HttpUserPrincipal>()) { "The route is outside an authenticate block" }.userId
 
 @Serializable
 private data class HttpMemberApiKeyConfig(

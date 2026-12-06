@@ -4,12 +4,8 @@ import com.homeassistant.application.port.inbound.memory.MemoryUpdateResult
 import com.homeassistant.application.port.inbound.memory.SourceMemorizationOutcome
 import com.homeassistant.application.port.inbound.memory.SourceMemorizationResult
 import com.homeassistant.application.port.inbound.memory.UpdateMemory
-import com.homeassistant.infrastructure.runtime.AbstractRuntime
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
 
 /**
  * Runs [UpdateMemory] every [intervalSeconds] and logs what each round changed.
@@ -17,24 +13,10 @@ import java.util.concurrent.TimeUnit
 class UpdateMemoryWorker(
     private val updateMemory: UpdateMemory,
     private val batchSize: Int = DEFAULT_BATCH_SIZE,
-    private val intervalSeconds: Long = DEFAULT_INTERVAL_SECONDS,
-    private val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { task ->
-        Thread(task, "memory-update").apply { isDaemon = true }
-    },
-) : AbstractRuntime() {
-    override fun onStart() {
-        executor.scheduleWithFixedDelay(::runRound, 0, intervalSeconds, TimeUnit.SECONDS)
-    }
-
-    /** Contains every failure: an exception escaping a scheduled task would cancel later rounds. */
-    internal fun runRound() {
-        runCatching { runBlocking { updateMemory.execute(batchSize) } }
-            .onSuccess(::log)
-            .onFailure { log.warn("Memory update failed", it) }
-    }
-
-    override fun onStop() {
-        executor.shutdownNow()
+    intervalSeconds: Long = DEFAULT_INTERVAL_SECONDS,
+) : ScheduledWorker("memory-update", intervalSeconds) {
+    override fun execute() {
+        log(runBlocking { updateMemory.execute(batchSize) })
     }
 
     private fun log(update: MemoryUpdateResult) {

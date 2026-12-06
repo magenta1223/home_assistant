@@ -14,7 +14,6 @@ import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.identity.UserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.util.getOrFail
 import io.ktor.server.response.respond
@@ -32,117 +31,99 @@ import kotlinx.serialization.Serializable
  */
 internal fun Route.householdRoutes(households: Households) {
     get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) {
-        call.answerFor { userId ->
-            val members = withContext(Dispatchers.IO) { households.membersOf(userId) }
-            call.respond(HttpStatusCode.OK, members.toResponse())
-        }
+        val userId = call.authenticatedUserId()
+        val members = withContext(Dispatchers.IO) { households.membersOf(userId) }
+        call.respond(HttpStatusCode.OK, members.toResponse())
     }
     post(AppConfig.ROUTE_HOUSEHOLD) {
-        call.answerFor { userId ->
-            try {
-                val members = withContext(Dispatchers.IO) { households.create(userId) }
-                call.respond(HttpStatusCode.Created, members.toResponse())
-            } catch (error: AlreadyInHouseholdException) {
-                call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
-            }
+        val userId = call.authenticatedUserId()
+        try {
+            val members = withContext(Dispatchers.IO) { households.create(userId) }
+            call.respond(HttpStatusCode.Created, members.toResponse())
+        } catch (error: AlreadyInHouseholdException) {
+            call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
     post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) {
-        call.answerFor { userId ->
-            try {
-                val invitation = withContext(Dispatchers.IO) { households.invite(userId) }
-                call.respond(
-                    HttpStatusCode.Created,
-                    HouseholdInvitationResponse(invitation.invitationId, invitation.code, invitation.expiresAt.toString()),
-                )
-            } catch (_: PermissionDeniedException) {
-                call.respondAdminOnly()
-            }
+        val userId = call.authenticatedUserId()
+        try {
+            val invitation = withContext(Dispatchers.IO) { households.invite(userId) }
+            call.respond(
+                HttpStatusCode.Created,
+                HouseholdInvitationResponse(invitation.invitationId, invitation.code, invitation.expiresAt.toString()),
+            )
+        } catch (_: PermissionDeniedException) {
+            call.respondAdminOnly()
         }
     }
     get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) {
-        call.answerFor { userId ->
-            try {
-                val pending = withContext(Dispatchers.IO) { households.pendingInvitations(userId) }
-                call.respond(HttpStatusCode.OK, PendingInvitationsResponse(pending.map { it.toResponse() }))
-            } catch (_: PermissionDeniedException) {
-                call.respondAdminOnly()
-            }
+        val userId = call.authenticatedUserId()
+        try {
+            val pending = withContext(Dispatchers.IO) { households.pendingInvitations(userId) }
+            call.respond(HttpStatusCode.OK, PendingInvitationsResponse(pending.map { it.toResponse() }))
+        } catch (_: PermissionDeniedException) {
+            call.respondAdminOnly()
         }
     }
     delete(AppConfig.ROUTE_HOUSEHOLD_INVITATION) {
-        call.answerFor { userId ->
-            val invitationId = call.parameters.getOrFail("invitationId")
-            try {
-                withContext(Dispatchers.IO) { households.revokeInvitation(userId, invitationId) }
-                call.respond(HttpStatusCode.NoContent)
-            } catch (_: PermissionDeniedException) {
-                call.respondAdminOnly()
-            }
+        val userId = call.authenticatedUserId()
+        val invitationId = call.parameters.getOrFail("invitationId")
+        try {
+            withContext(Dispatchers.IO) { households.revokeInvitation(userId, invitationId) }
+            call.respond(HttpStatusCode.NoContent)
+        } catch (_: PermissionDeniedException) {
+            call.respondAdminOnly()
         }
     }
     delete(AppConfig.ROUTE_HOUSEHOLD_MEMBER) {
-        call.answerFor { userId ->
-            val memberId = UserId(call.parameters.getOrFail("userId"))
-            try {
-                withContext(Dispatchers.IO) { households.removeMember(userId, memberId) }
-                call.respond(HttpStatusCode.NoContent)
-            } catch (_: PermissionDeniedException) {
-                call.respondAdminOnly()
-            } catch (error: LastAdminException) {
-                call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
-            }
+        val userId = call.authenticatedUserId()
+        val memberId = UserId(call.parameters.getOrFail("userId"))
+        try {
+            withContext(Dispatchers.IO) { households.removeMember(userId, memberId) }
+            call.respond(HttpStatusCode.NoContent)
+        } catch (_: PermissionDeniedException) {
+            call.respondAdminOnly()
+        } catch (error: LastAdminException) {
+            call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
     put(AppConfig.ROUTE_HOUSEHOLD_MEMBER_ROLE) {
-        call.answerFor { userId ->
-            val memberId = UserId(call.parameters.getOrFail("userId"))
-            val request = try {
-                call.receive<HouseholdRoleRequest>()
-            } catch (_: Exception) {
-                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "role must be ADMIN or MEMBER"))
-                return@answerFor
-            }
-            try {
-                withContext(Dispatchers.IO) { households.changeRole(userId, memberId, request.role) }
-                call.respond(HttpStatusCode.NoContent)
-            } catch (_: PermissionDeniedException) {
-                call.respondAdminOnly()
-            } catch (error: NotAHouseholdMemberException) {
-                call.respond(HttpStatusCode.NotFound, mapOf("error" to error.message))
-            } catch (error: LastAdminException) {
-                call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
-            }
+        val userId = call.authenticatedUserId()
+        val memberId = UserId(call.parameters.getOrFail("userId"))
+        val request = try {
+            call.receive<HouseholdRoleRequest>()
+        } catch (_: Exception) {
+            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "role must be ADMIN or MEMBER"))
+            return@put
+        }
+        try {
+            withContext(Dispatchers.IO) { households.changeRole(userId, memberId, request.role) }
+            call.respond(HttpStatusCode.NoContent)
+        } catch (_: PermissionDeniedException) {
+            call.respondAdminOnly()
+        } catch (error: NotAHouseholdMemberException) {
+            call.respond(HttpStatusCode.NotFound, mapOf("error" to error.message))
+        } catch (error: LastAdminException) {
+            call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
     post(AppConfig.ROUTE_HOUSEHOLD_JOIN) {
-        call.answerFor { userId ->
-            val request = try {
-                call.receive<HouseholdJoinRequest>()
-            } catch (_: Exception) {
-                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid request"))
-                return@answerFor
-            }
-            try {
-                val members = withContext(Dispatchers.IO) { households.join(userId, request.code) }
-                call.respond(HttpStatusCode.OK, members.toResponse())
-            } catch (error: InvalidInvitationException) {
-                call.respond(HttpStatusCode.BadRequest, mapOf("error" to error.message))
-            } catch (error: AlreadyInHouseholdException) {
-                call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
-            }
+        val userId = call.authenticatedUserId()
+        val request = try {
+            call.receive<HouseholdJoinRequest>()
+        } catch (_: Exception) {
+            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid request"))
+            return@post
+        }
+        try {
+            val members = withContext(Dispatchers.IO) { households.join(userId, request.code) }
+            call.respond(HttpStatusCode.OK, members.toResponse())
+        } catch (error: InvalidInvitationException) {
+            call.respond(HttpStatusCode.BadRequest, mapOf("error" to error.message))
+        } catch (error: AlreadyInHouseholdException) {
+            call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
-}
-
-/** Runs [answer] for the authenticated caller; answers 401 without a caller. */
-private suspend fun ApplicationCall.answerFor(answer: suspend (UserId) -> Unit) {
-    val principal = principal<HttpUserPrincipal>()
-    if (principal == null) {
-        respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-        return
-    }
-    answer(principal.userId)
 }
 
 /** Answers 403 to a caller who is not an admin of a household. */

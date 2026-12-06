@@ -4,7 +4,6 @@ import com.homeassistant.adapter.inbound.banksalad.BanksaladLedgerParser
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.configuration.AppConfig
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -20,14 +19,10 @@ import java.util.Base64
  */
 internal fun Route.financeImportRoutes(importFinanceTransactions: ImportFinanceTransactions) {
     post(AppConfig.ROUTE_FINANCE_IMPORT) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@post
-        }
+        val userId = call.authenticatedUserId()
         val request = call.receive<FinanceImportRequest>()
         val transactions = try {
-            withContext(Dispatchers.IO) { BanksaladLedgerParser.parse(principal.userId, request.workbook()) }
+            withContext(Dispatchers.IO) { BanksaladLedgerParser.parse(userId, request.workbook()) }
         } catch (error: IllegalArgumentException) {
             call.respond(HttpStatusCode.BadRequest, mapOf("error" to (error.message ?: "invalid finance export")))
             return@post

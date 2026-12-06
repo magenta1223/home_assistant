@@ -21,7 +21,6 @@ import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceReferenceDraft
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -37,21 +36,13 @@ internal fun Route.knowledgeInjectionRoutes(
     households: Households,
 ) {
     get(AppConfig.ROUTE_KNOWLEDGE_USERS) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
-        val users = withContext(Dispatchers.IO) { households.membersOf(principal.userId) }
+        val userId = call.authenticatedUserId()
+        val users = withContext(Dispatchers.IO) { households.membersOf(userId) }
         call.respond(KnowledgeUsersResponse(users.map { KnowledgeUserResponse(it.user.userId.value, it.user.displayName) }))
     }
 
     post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@post
-        }
+        val userId = call.authenticatedUserId()
         val request = call.receive<KnowledgeImportRequest>()
         val sourceName = request.sourceName.trim()
         val text = request.text.trim()
@@ -101,7 +92,7 @@ internal fun Route.knowledgeInjectionRoutes(
             val submitted = withContext(Dispatchers.IO) {
                 sourceImport.submit(
                     SourceImportRequest(
-                        userId = principal.userId.value,
+                        userId = userId.value,
                         source = source,
                         access = access,
                     ),
@@ -131,11 +122,7 @@ internal fun Route.knowledgeInjectionRoutes(
     }
 
     get(AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
+        val userId = call.authenticatedUserId()
         val jobId = call.parameters["jobId"]?.toIntOrNull()
         if (jobId == null) {
             call.respond(HttpStatusCode.BadRequest, mapOf("error" to "jobId must be an integer"))
@@ -143,7 +130,7 @@ internal fun Route.knowledgeInjectionRoutes(
         }
 
         try {
-            when (val report = withContext(Dispatchers.IO) { sourceImport.findJob(principal.userId.value, jobId) }) {
+            when (val report = withContext(Dispatchers.IO) { sourceImport.findJob(userId.value, jobId) }) {
                 null -> call.respond(HttpStatusCode.NotFound, mapOf("error" to "import job not found"))
                 else -> call.respond(HttpStatusCode.OK, report.toResponse())
             }

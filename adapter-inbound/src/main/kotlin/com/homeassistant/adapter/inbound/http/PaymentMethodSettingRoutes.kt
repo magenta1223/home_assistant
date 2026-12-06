@@ -6,7 +6,6 @@ import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.identity.UserId
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -22,22 +21,14 @@ import kotlinx.serialization.Serializable
  */
 internal fun Route.paymentMethodSettingRoutes(paymentMethodSettings: PaymentMethodSettings) {
     get(AppConfig.ROUTE_FINANCE_PAYMENT_METHODS) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@get
-        }
-        val settings = withContext(Dispatchers.IO) { paymentMethodSettings.listOf(principal.userId) }
+        val userId = call.authenticatedUserId()
+        val settings = withContext(Dispatchers.IO) { paymentMethodSettings.listOf(userId) }
         call.respond(HttpStatusCode.OK, PaymentMethodSettingsMessage(settings.map { it.toMessage() }))
     }
     put(AppConfig.ROUTE_FINANCE_PAYMENT_METHODS) {
-        val principal = call.principal<HttpUserPrincipal>()
-        if (principal == null) {
-            call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "authentication required"))
-            return@put
-        }
+        val userId = call.authenticatedUserId()
         val settings = try {
-            call.receive<PaymentMethodSettingsMessage>().paymentMethods.map { it.toSetting(principal.userId) }
+            call.receive<PaymentMethodSettingsMessage>().paymentMethods.map { it.toSetting(userId) }
         } catch (error: Exception) {
             call.respond(HttpStatusCode.BadRequest, mapOf("error" to (error.message ?: "invalid request")))
             return@put

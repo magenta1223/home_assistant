@@ -2,6 +2,7 @@ package com.homeassistant.app.services
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.finance.usecase.FindMonthlySpendingService
+import com.homeassistant.feature.finance.usecase.FindTransactionsService
 import com.homeassistant.feature.finance.usecase.ImportFinanceTransactionsService
 import com.homeassistant.feature.finance.usecase.PaymentMethodSettingsService
 
@@ -16,6 +17,9 @@ internal class FinanceModule(repositories: RepositoryStores) {
         repositories.householdMembers,
         repositories.paymentMethodSettings,
     )
+
+    /** Finds a user's own transactions, which agents look up with the context tools during a turn. */
+    val findTransactions = FindTransactionsService(repositories.financeTransactions)
 
     /** Keeps which payment methods each user shares with their household and what they call them. */
     val paymentMethodSettings = PaymentMethodSettingsService(repositories.paymentMethodSettings)

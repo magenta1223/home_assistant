@@ -36,7 +36,7 @@ object ApplicationServicesFactory {
             paymentMethodSettings = finance.paymentMethodSettings,
             contextAccess = chat.contextAccess,
             searchMemory = memory.searchMemory,
-            findTransactions = chat.findTransactions,
+            findTransactions = finance.findTransactions,
             runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes,
         )
     }

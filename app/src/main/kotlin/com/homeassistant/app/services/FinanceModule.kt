@@ -1,6 +1,7 @@
 package com.homeassistant.app.services
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.feature.finance.usecase.FindMonthlyRoutingFlowService
 import com.homeassistant.feature.finance.usecase.FindMonthlySpendingService
 import com.homeassistant.feature.finance.usecase.FindTransactionsService
 import com.homeassistant.feature.finance.usecase.ImportFinanceTransactionsService
@@ -16,6 +17,14 @@ internal class FinanceModule(repositories: RepositoryStores) {
     val findMonthlySpending = FindMonthlySpendingService(
         repositories.financeTransactions,
         repositories.householdMembers,
+        repositories.paymentMethodSettings,
+    )
+
+    /** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */
+    val findMonthlyRoutingFlow = FindMonthlyRoutingFlowService(
+        repositories.financeTransactions,
+        repositories.householdMembers,
+        repositories.routingAccounts,
         repositories.paymentMethodSettings,
     )
 

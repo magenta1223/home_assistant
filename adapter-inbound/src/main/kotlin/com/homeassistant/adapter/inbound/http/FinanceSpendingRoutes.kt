@@ -49,7 +49,7 @@ internal fun Route.financeSpendingRoutes(findMonthlySpending: FindMonthlySpendin
     }
 }
 
-private fun yearMonthOrNull(value: String): YearMonth? =
+internal fun yearMonthOrNull(value: String): YearMonth? =
     try {
         YearMonth.parse(value)
     } catch (_: DateTimeParseException) {
@@ -63,7 +63,7 @@ private val GROUPINGS = mapOf(
 )
 
 /** The `scope` query parameter value of each scope. */
-private val SCOPES = mapOf(
+internal val SCOPES = mapOf(
     "mine" to SpendingScope.MINE,
     "household" to SpendingScope.HOUSEHOLD,
 )

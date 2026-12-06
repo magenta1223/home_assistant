@@ -5,6 +5,7 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
+import com.homeassistant.application.port.inbound.finance.FindMonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.memory.SearchMemory
@@ -33,6 +34,7 @@ fun Application.configureRoutes(
     chat: Chat,
     importFinanceTransactions: ImportFinanceTransactions,
     findMonthlySpending: FindMonthlySpending,
+    findMonthlyRoutingFlow: FindMonthlyRoutingFlow,
     paymentMethodSettings: PaymentMethodSettings,
     routingAccounts: RoutingAccounts,
     households: Households,
@@ -56,6 +58,7 @@ fun Application.configureRoutes(
                 chatRoutes(chat)
                 financeImportRoutes(importFinanceTransactions)
                 financeSpendingRoutes(findMonthlySpending)
+                financeRoutingFlowRoutes(findMonthlyRoutingFlow)
                 paymentMethodSettingRoutes(paymentMethodSettings)
                 routingAccountRoutes(routingAccounts)
                 importBacklogRoutes(importBacklog)

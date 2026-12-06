@@ -33,6 +33,7 @@ object ApplicationServicesFactory {
             households = identity.households,
             importFinanceTransactions = finance.importTransactions,
             findMonthlySpending = finance.findMonthlySpending,
+            findMonthlyRoutingFlow = finance.findMonthlyRoutingFlow,
             paymentMethodSettings = finance.paymentMethodSettings,
             routingAccounts = finance.routingAccounts,
             contextAccess = chat.contextAccess,

@@ -11,6 +11,7 @@ import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
+import com.homeassistant.feature.finance.port.outbound.FlowTotal
 import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
@@ -159,6 +160,8 @@ class FindMonthlySpendingServiceTest {
             this.criteria += criteria
             return totals
         }
+
+        override fun findFlowTotals(criteria: FinanceTransactionCriteria): List<FlowTotal> = error("unused")
     }
 
     /** Answers with the given stored [settings] and keeps whose settings it was asked for. */

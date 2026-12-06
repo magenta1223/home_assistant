@@ -112,6 +112,16 @@
     .amount { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
     .amount.cancellation { color: #1e654a; }
     .detail { grid-column: 1 / -1; color: #738079; font-size: 12px; }
+    .flow { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid #e1e5e1; border-radius: 16px; background: #fff; }
+    .flow details { border-radius: 12px; }
+    .flow-owner { font-weight: 800; color: #1d2a26; }
+    .flow-account { margin-top: 2px; color: #738079; font-size: 12px; overflow-wrap: anywhere; }
+    .flow-line { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
+    .flow-label { color: #43524c; font-size: 13px; font-weight: 800; }
+    .flow-amount { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+    .flow-amount.incoming { color: #1e654a; }
+    .flow-remaining { padding-top: 12px; border-top: 1px solid #eef1ee; }
+    .flow a { color: #1e5b46; font-weight: 800; }
     @media (max-width: 620px) {
       main { width: min(100% - 20px, 780px); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
       .auth { grid-template-columns: 1fr; padding: 16px; }
@@ -149,6 +159,7 @@
         <div id="grouping-tabs" class="tabs" role="tablist" aria-label="묶는 기준">
           <button type="button" role="tab" data-by="category" aria-selected="true">카테고리별</button>
           <button type="button" role="tab" data-by="paymentMethod" aria-selected="false">카드별</button>
+          <button type="button" role="tab" data-by="routingFlow" aria-selected="false">자금 흐름</button>
         </div>
       </div>
     </div>
@@ -195,14 +206,18 @@
   async function loadSpending() {
     setStatus('', '불러오는 중…');
     try {
-      const response = await fetch('/api/finance/spending?month=' + thisMonth + '&by=' + grouping + '&scope=' + scope);
+      const routingFlow = grouping === 'routingFlow';
+      const response = await fetch(routingFlow
+        ? '/api/finance/routing-flow?month=' + thisMonth + '&scope=' + scope
+        : '/api/finance/spending?month=' + thisMonth + '&by=' + grouping + '&scope=' + scope);
       if (response.status === 401) {
         showLogin();
         return;
       }
       if (window.HomeSecondBrainAuth.toFamilyWhenOutsideHousehold(response)) return;
       if (!response.ok) throw new Error();
-      showSpending(await response.json());
+      if (routingFlow) showRoutingFlow(await response.json());
+      else showSpending(await response.json());
       setStatus('', '');
     } catch (_) {
       setStatus('error', '지출을 불러오지 못했습니다. 잠시 후 다시 시도하세요.');
@@ -223,12 +238,83 @@
 
     const largest = Math.min.apply(null, won.map(function (group) { return group.total; }).concat([0]));
     groupList.replaceChildren.apply(groupList, spending.groups.map(function (group, index) {
-      return groupCard(group, index === 0, group.currency === 'KRW' && largest < 0 ? group.total / largest : 0);
+      const share = group.currency === 'KRW' && largest < 0 ? group.total / largest : 0;
+      const meta = group.count + '건' + (group.currency === 'KRW' ? '' : ' · ' + group.currency);
+      return groupCard(group.name, money(group.total, group.currency), meta, index === 0, share, group.transactions);
     }));
     if (spending.groups.length === 0) setStatus('', '이번 달 지출이 없습니다.');
   }
 
-  function groupCard(group, open, share) {
+  // Shows each member's routing account: what came in, what went out by major category, and what is left.
+  function showRoutingFlow(routingFlow) {
+    const [year, month] = routingFlow.month.split('-');
+    const whose = routingFlow.members.length > 1 ? '가족 ' : '';
+    document.getElementById('month').textContent = year + '년 ' + Number(month) + '월 ' + whose + '자금 흐름';
+    document.getElementById('total').textContent = '';
+    document.getElementById('count').textContent = 'routing 계좌에 들어온 돈과 나간 돈';
+    groupList.replaceChildren.apply(groupList, routingFlow.flows.map(flowCard));
+  }
+
+  function flowCard(flow) {
+    const card = element('section', 'flow', '');
+    const owner = element('div', '', '');
+    owner.append(
+      element('div', 'flow-owner', flow.owner || '나'),
+      element('div', 'flow-account', 'routing 계좌 · ' + (flow.routingAccount || '미지정'))
+    );
+    card.appendChild(owner);
+    if (!flow.routingAccount) {
+      const guide = element('div', 'detail', 'routing 계좌를 정하세요. ');
+      const link = element('a', '', '가족 페이지에서 정하기');
+      link.href = '/family';
+      guide.appendChild(link);
+      card.appendChild(guide);
+      return card;
+    }
+    const incoming = element('div', 'flow-line', '');
+    incoming.append(
+      element('span', 'flow-label', '들어온 돈'),
+      element('span', 'flow-amount incoming', signedTotals(flow.incoming)),
+      element('span', 'detail', flow.incoming.map(function (group) {
+        return group.majorCategory + ' ' + money(group.total, group.currency);
+      }).join(' · ') || '없음')
+    );
+    const outgoing = element('div', 'flow-line', '');
+    outgoing.append(element('span', 'flow-label', '나간 돈'), element('span', 'flow-amount', signedTotals(flow.outgoing)));
+    const outgoingByCurrency = totalsByCurrency(flow.outgoing);
+    const remaining = element('div', 'flow-line flow-remaining', '');
+    remaining.append(
+      element('span', 'flow-label', '이번 달 남은 돈'),
+      element('span', 'flow-amount', flow.remaining.map(function (left) { return money(left.amount, left.currency); }).join(' · ') || money(0, 'KRW'))
+    );
+    card.append(incoming, outgoing);
+    flow.outgoing.forEach(function (group) {
+      const share = group.total / outgoingByCurrency[group.currency];
+      const meta = group.count + '건 · ' + Math.round(share * 100) + '%';
+      card.appendChild(groupCard(group.majorCategory, money(group.total, group.currency), meta, false, share, group.transactions));
+    });
+    card.appendChild(remaining);
+    return card;
+  }
+
+  function totalsByCurrency(groups) {
+    return groups.reduce(function (totals, group) {
+      totals[group.currency] = (totals[group.currency] || 0) + group.total;
+      return totals;
+    }, {});
+  }
+
+  // The sum of each currency, signed: + for money in, − for money out.
+  function signedTotals(groups) {
+    const totals = totalsByCurrency(groups);
+    const currencies = Object.keys(totals);
+    if (currencies.length === 0) return money(0, 'KRW');
+    return currencies.map(function (currency) {
+      return (totals[currency] > 0 ? '+' : '') + money(totals[currency], currency).replace('-', '−');
+    }).join(' · ');
+  }
+
+  function groupCard(name, total, meta, open, share, transactions) {
     const card = document.createElement('details');
     card.open = open;
     const summary = document.createElement('summary');
@@ -237,13 +323,13 @@
     fill.style.width = Math.max(0, Math.min(1, share)) * 100 + '%';
     bar.appendChild(fill);
     summary.append(
-      element('span', 'group-name', group.name),
-      element('span', 'group-total', money(group.total, group.currency)),
-      element('span', 'group-meta', group.count + '건' + (group.currency === 'KRW' ? '' : ' · ' + group.currency)),
+      element('span', 'group-name', name),
+      element('span', 'group-total', total),
+      element('span', 'group-meta', meta),
       bar
     );
     const rows = element('ul', 'transactions', '');
-    group.transactions.forEach(function (transaction) { rows.appendChild(transactionRow(transaction)); });
+    transactions.forEach(function (transaction) { rows.appendChild(transactionRow(transaction)); });
     card.append(summary, rows);
     return card;
   }
@@ -253,9 +339,9 @@
     const amount = element('span', 'amount', money(transaction.amount, transaction.currency));
     if (transaction.amount > 0) amount.classList.add('cancellation');
     const time = transaction.occurredAt.slice(5, 10).replace('-', '.') + ' ' + transaction.occurredAt.slice(11, 16);
-    const where = grouping === 'category'
-      ? [transaction.minorCategory, transaction.paymentMethod]
-      : [transaction.majorCategory + ' > ' + transaction.minorCategory];
+    const where = grouping === 'paymentMethod'
+      ? [transaction.majorCategory + ' > ' + transaction.minorCategory]
+      : [transaction.minorCategory, transaction.paymentMethod].filter(Boolean);
     const detail = (transaction.owner ? [transaction.owner, time] : [time])
       .concat(where, transaction.memo ? ['메모: ' + transaction.memo] : []).join(' · ');
     row.append(element('span', 'description', transaction.description), amount, element('span', 'detail', detail));

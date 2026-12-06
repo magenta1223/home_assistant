@@ -60,6 +60,7 @@ fun Application.module() {
             chat = services.chat,
             importFinanceTransactions = services.importFinanceTransactions,
             findMonthlySpending = services.findMonthlySpending,
+            findMonthlyRoutingFlow = services.findMonthlyRoutingFlow,
             paymentMethodSettings = services.paymentMethodSettings,
             routingAccounts = services.routingAccounts,
             households = services.households,

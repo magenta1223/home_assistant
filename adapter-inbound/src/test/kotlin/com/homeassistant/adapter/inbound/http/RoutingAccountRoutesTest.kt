@@ -7,6 +7,7 @@ import com.homeassistant.adapter.inbound.common.UnusedContextAccess
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlyRoutingFlow
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
@@ -110,6 +111,7 @@ class RoutingAccountRoutesTest {
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
+                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
                 importBacklog = UnusedImportBacklog,
                 chat = UnusedChat,
                 contextAccess = UnusedContextAccess,

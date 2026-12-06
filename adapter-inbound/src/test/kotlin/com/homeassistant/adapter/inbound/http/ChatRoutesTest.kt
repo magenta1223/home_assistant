@@ -7,6 +7,7 @@ import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
+import com.homeassistant.adapter.inbound.common.UnusedMonthlyRoutingFlow
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
@@ -95,6 +96,7 @@ class ChatRoutesTest {
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
+                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
                 routingAccounts = UnusedRoutingAccounts,
                 importBacklog = UnusedImportBacklog,
@@ -164,6 +166,7 @@ class ChatRoutesTest {
             authentication = UnusedAuthentication,
             importFinanceTransactions = UnusedFinanceImport,
             findMonthlySpending = UnusedMonthlySpending,
+            findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
             paymentMethodSettings = UnusedPaymentMethodSettings,
             routingAccounts = UnusedRoutingAccounts,
             importBacklog = UnusedImportBacklog,

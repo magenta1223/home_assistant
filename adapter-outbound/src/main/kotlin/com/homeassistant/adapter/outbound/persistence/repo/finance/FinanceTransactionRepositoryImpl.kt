@@ -3,8 +3,11 @@ package com.homeassistant.adapter.outbound.persistence.repo.finance
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.FinanceTransactionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.PaymentMethodSettingTable
+import com.homeassistant.adapter.outbound.persistence.db.tables.RoutingAccountTable
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
+import com.homeassistant.feature.finance.port.outbound.FlowDirection
+import com.homeassistant.feature.finance.port.outbound.FlowTotal
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
 import com.homeassistant.domain.finance.FinanceTransaction
@@ -12,11 +15,18 @@ import com.homeassistant.domain.finance.SpendingGrouping
 import com.homeassistant.domain.identity.UserId
 import org.jetbrains.exposed.sql.LikePattern
 import org.jetbrains.exposed.sql.Op
+import org.jetbrains.exposed.sql.Case
 import org.jetbrains.exposed.sql.Coalesce
+import org.jetbrains.exposed.sql.CustomFunction
+import org.jetbrains.exposed.sql.Join
+import org.jetbrains.exposed.sql.JoinType
+import org.jetbrains.exposed.sql.LongColumnType
 import org.jetbrains.exposed.sql.ExpressionWithColumnType
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -25,6 +35,7 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.batchUpsert
 import org.jetbrains.exposed.sql.count
+import org.jetbrains.exposed.sql.stringLiteral
 import org.jetbrains.exposed.sql.sum
 import java.time.Instant
 import java.time.LocalDateTime
@@ -62,7 +73,7 @@ internal class FinanceTransactionRepositoryImpl(private val db: SqliteDatabases)
     }
 
     override fun findMatching(criteria: FinanceTransactionCriteria): List<FinanceTransaction> = db.read {
-        transactionsWithPaymentMethodSettings()
+        transactionsWithAccounts()
             .select(FinanceTransactionTable.columns)
             .where { matching(criteria) }
             .orderBy(FinanceTransactionTable.occurredAt)
@@ -74,7 +85,7 @@ internal class FinanceTransactionRepositoryImpl(private val db: SqliteDatabases)
             val name = grouping.groupedName()
             val amount = FinanceTransactionTable.amount.sum()
             val count = FinanceTransactionTable.amount.count()
-            transactionsWithPaymentMethodSettings()
+            transactionsWithAccounts()
                 .select(name, FinanceTransactionTable.currency, amount, count)
                 .where { matching(criteria) }
                 .groupBy(name, FinanceTransactionTable.currency)
@@ -87,6 +98,49 @@ internal class FinanceTransactionRepositoryImpl(private val db: SqliteDatabases)
                         count = it[count].toInt(),
                     )
                 }
+        }
+
+    override fun findFlowTotals(criteria: FinanceTransactionCriteria): List<FlowTotal> = db.read {
+        val direction = Case()
+            .When(FinanceTransactionTable.amount greater 0L, stringLiteral(FlowDirection.INCOMING.name))
+            .Else(stringLiteral(FlowDirection.OUTGOING.name))
+        val amount = FinanceTransactionTable.amount.sum()
+        val size = CustomFunction("ABS", LongColumnType(), amount)
+        val count = FinanceTransactionTable.amount.count()
+        val grouping = listOf(
+            FinanceTransactionTable.userId,
+            direction,
+            FinanceTransactionTable.majorCategory,
+            FinanceTransactionTable.currency,
+        )
+        transactionsWithAccounts()
+            .select(grouping + amount + count)
+            .where { matching(criteria) }
+            .groupBy(*grouping.toTypedArray())
+            .orderBy(
+                FinanceTransactionTable.userId to SortOrder.ASC,
+                direction to SortOrder.ASC,
+                size to SortOrder.DESC,
+                FinanceTransactionTable.majorCategory to SortOrder.ASC,
+                FinanceTransactionTable.currency to SortOrder.ASC,
+            )
+            .map {
+                FlowTotal(
+                    ownerId = UserId(it[FinanceTransactionTable.userId]),
+                    direction = FlowDirection.valueOf(it[direction]),
+                    majorCategory = it[FinanceTransactionTable.majorCategory],
+                    currency = it[FinanceTransactionTable.currency],
+                    amount = checkNotNull(it[amount]),
+                    count = it[count].toInt(),
+                )
+            }
+    }
+
+    /** The transactions with their owners' setting of their payment method and the routing account they designated. */
+    private fun transactionsWithAccounts(): Join =
+        transactionsWithPaymentMethodSettings().join(RoutingAccountTable, JoinType.LEFT) {
+            (FinanceTransactionTable.userId eq RoutingAccountTable.userId) and
+                (FinanceTransactionTable.paymentMethod eq RoutingAccountTable.paymentMethod)
         }
 
     /** The name a transaction is grouped under: its major category, or its payment method's alias or name. */
@@ -108,12 +162,16 @@ internal class FinanceTransactionRepositoryImpl(private val db: SqliteDatabases)
             criteria.type?.let { FinanceTransactionTable.type eq it },
         ).reduce(Op<Boolean>::and)
 
-    /** The transactions of [owners]; for shared ones, only those paid with a payment method its owner shares. */
+    /**
+     * The transactions of [owners]; for shared ones, only those paid with a payment method its owner shares, and for
+     * routed ones, only those paid or received with the owner's routing account.
+     */
     private fun ownedBy(owners: TransactionOwners): Op<Boolean> {
         val ofOwners = FinanceTransactionTable.userId inList owners.userIds.map(UserId::value)
         return when (owners) {
             is TransactionOwners.All -> ofOwners
             is TransactionOwners.SharedBy -> ofOwners and (PaymentMethodSettingTable.shared eq true)
+            is TransactionOwners.ThroughRoutingAccount -> ofOwners and RoutingAccountTable.userId.isNotNull()
         }
     }
 

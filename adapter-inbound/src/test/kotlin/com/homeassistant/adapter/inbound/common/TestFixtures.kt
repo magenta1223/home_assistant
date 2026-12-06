@@ -5,6 +5,7 @@ import com.homeassistant.application.port.inbound.chat.ChatRequest
 import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.memory.SearchMemory
+import com.homeassistant.application.port.inbound.finance.FindMonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
@@ -52,6 +53,9 @@ val UnusedFinanceImport = ImportFinanceTransactions { error("unused") }
 
 /** A monthly spending query a route under test never calls. */
 val UnusedMonthlySpending = FindMonthlySpending { _, _, _, _ -> error("unused") }
+
+/** A monthly routing flow query a route under test never calls. */
+val UnusedMonthlyRoutingFlow = FindMonthlyRoutingFlow { _, _, _ -> error("unused") }
 
 /** Payment method settings a route under test never reads or saves. */
 object UnusedPaymentMethodSettings : PaymentMethodSettings {

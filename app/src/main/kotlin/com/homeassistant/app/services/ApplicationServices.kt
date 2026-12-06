@@ -5,6 +5,7 @@ import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
+import com.homeassistant.application.port.inbound.finance.FindMonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.memory.SearchMemory
@@ -32,6 +33,8 @@ class ApplicationServices internal constructor(
     val importFinanceTransactions: ImportFinanceTransactions,
     /** Shows the spending of a month of a user or of their household. */
     val findMonthlySpending: FindMonthlySpending,
+    /** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */
+    val findMonthlyRoutingFlow: FindMonthlyRoutingFlow,
     /** Keeps which payment methods each user shares with their household and what they call them. */
     val paymentMethodSettings: PaymentMethodSettings,
     /** Keeps the routing account each user designated. */

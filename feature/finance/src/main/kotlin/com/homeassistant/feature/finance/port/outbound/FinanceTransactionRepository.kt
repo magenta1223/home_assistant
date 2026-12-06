@@ -24,6 +24,12 @@ interface FinanceTransactionRepository {
      * largest spending) first. A payment method is grouped under its owner's alias when it has one.
      */
     fun findTotalsBy(grouping: SpendingGrouping, criteria: FinanceTransactionCriteria): List<SpendingTotal>
+
+    /**
+     * The totals of the transactions matching [criteria], one per owner, [FlowDirection], major category and currency,
+     * ordered by owner and direction with the largest total of each first.
+     */
+    fun findFlowTotals(criteria: FinanceTransactionCriteria): List<FlowTotal>
 }
 
 /**
@@ -50,11 +56,41 @@ sealed interface TransactionOwners {
 
     /** The transactions of [userIds] paid with a payment method its owner shares with their household. */
     data class SharedBy(override val userIds: Set<UserId>) : TransactionOwners
+
+    /** The transactions of [userIds] paid or received with the routing account its owner designated. */
+    data class ThroughRoutingAccount(override val userIds: Set<UserId>) : TransactionOwners
 }
 
 /** The [count] transactions in [currency] whose grouped value is [name], and the signed sum of their amounts. */
 data class SpendingTotal(
     val name: String,
+    val currency: String,
+    val amount: Long,
+    val count: Int,
+)
+
+/** Which way a transaction moves money for its payment method. */
+enum class FlowDirection {
+    /** Money that came in: a positive amount. */
+    INCOMING,
+
+    /** Money that went out: an amount that is not positive. */
+    OUTGOING;
+
+    companion object {
+        /** The direction of a transaction of [amount]. */
+        fun of(amount: Long): FlowDirection = if (amount > 0) INCOMING else OUTGOING
+    }
+}
+
+/**
+ * The [count] transactions of [ownerId] in [currency] moving money [direction] whose major category is
+ * [majorCategory], and the signed sum of their amounts.
+ */
+data class FlowTotal(
+    val ownerId: UserId,
+    val direction: FlowDirection,
+    val majorCategory: String,
     val currency: String,
     val amount: Long,
     val count: Int,

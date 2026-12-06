@@ -61,6 +61,7 @@ fun Application.module() {
             importFinanceTransactions = services.importFinanceTransactions,
             findMonthlySpending = services.findMonthlySpending,
             paymentMethodSettings = services.paymentMethodSettings,
+            routingAccounts = services.routingAccounts,
             households = services.households,
             importBacklog = services.importBacklog,
             contextAccess = services.contextAccess,

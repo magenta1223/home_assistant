@@ -5,6 +5,7 @@ import com.homeassistant.feature.finance.usecase.FindMonthlySpendingService
 import com.homeassistant.feature.finance.usecase.FindTransactionsService
 import com.homeassistant.feature.finance.usecase.ImportFinanceTransactionsService
 import com.homeassistant.feature.finance.usecase.PaymentMethodSettingsService
+import com.homeassistant.feature.finance.usecase.RoutingAccountsService
 
 /** Assembles the household finance ledger. */
 internal class FinanceModule(repositories: RepositoryStores) {
@@ -23,4 +24,7 @@ internal class FinanceModule(repositories: RepositoryStores) {
 
     /** Keeps which payment methods each user shares with their household and what they call them. */
     val paymentMethodSettings = PaymentMethodSettingsService(repositories.paymentMethodSettings)
+
+    /** Keeps the routing account each user designated among the payment methods they used. */
+    val routingAccounts = RoutingAccountsService(repositories.routingAccounts, repositories.paymentMethodSettings)
 }

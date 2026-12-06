@@ -9,6 +9,7 @@ import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
+import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
@@ -108,6 +109,7 @@ class PaymentMethodSettingRoutesTest {
                 sourceImport = UnusedSourceImport,
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 paymentMethodSettings = settings,
+                routingAccounts = UnusedRoutingAccounts,
                 householdMembership = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,

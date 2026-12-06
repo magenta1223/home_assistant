@@ -17,6 +17,7 @@ import com.homeassistant.feature.finance.port.outbound.FinanceTransactionReposit
 import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.application.port.outbound.household.PermissionPolicy
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
+import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
 
 data class RepositoryStores(
     val sourceRecords: SourceRecordRepository,
@@ -36,4 +37,5 @@ data class RepositoryStores(
     val householdMembers: HouseholdMembers,
     val permissions: PermissionPolicy,
     val paymentMethodSettings: PaymentMethodSettingRepository,
+    val routingAccounts: RoutingAccountRepository,
 )

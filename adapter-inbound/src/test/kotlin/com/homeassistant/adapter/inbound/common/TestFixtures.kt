@@ -9,12 +9,14 @@ import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
+import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdInvitation
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.PendingInvitation
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.domain.finance.PaymentMethodSetting
+import com.homeassistant.domain.finance.RoutingAccount
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.identity.Password
@@ -55,6 +57,12 @@ val UnusedMonthlySpending = FindMonthlySpending { _, _, _, _ -> error("unused") 
 object UnusedPaymentMethodSettings : PaymentMethodSettings {
     override fun listOf(userId: UserId): List<PaymentMethodSetting> = error("unused")
     override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> = error("unused")
+}
+
+/** Routing accounts a route under test never reads or designates. */
+object UnusedRoutingAccounts : RoutingAccounts {
+    override fun findOf(userId: UserId): RoutingAccount? = error("unused")
+    override fun designate(account: RoutingAccount): RoutingAccount = error("unused")
 }
 
 /** A chat a route under test never asks. */

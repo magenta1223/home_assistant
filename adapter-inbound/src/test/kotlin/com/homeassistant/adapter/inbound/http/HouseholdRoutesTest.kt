@@ -9,6 +9,7 @@ import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
+import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.application.port.inbound.household.LastAdminException
@@ -201,6 +202,7 @@ class HouseholdRoutesTest {
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
                 importBacklog = UnusedImportBacklog,
                 chat = UnusedChat,
                 contextAccess = UnusedContextAccess,

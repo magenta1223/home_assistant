@@ -16,6 +16,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group.
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.FinanceTransactionRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.PaymentMethodSettingRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.finance.RoutingAccountRepositoryImpl
 
 object RepositoryFactory {
     fun create(dbPath: String): RepositoryStores {
@@ -40,6 +41,7 @@ object RepositoryFactory {
             householdMembers = households,
             permissions = households,
             paymentMethodSettings = PaymentMethodSettingRepositoryImpl(db),
+            routingAccounts = RoutingAccountRepositoryImpl(db),
         )
     }
 }

@@ -34,6 +34,7 @@ object ApplicationServicesFactory {
             importFinanceTransactions = finance.importTransactions,
             findMonthlySpending = finance.findMonthlySpending,
             paymentMethodSettings = finance.paymentMethodSettings,
+            routingAccounts = finance.routingAccounts,
             contextAccess = chat.contextAccess,
             searchMemory = memory.searchMemory,
             findTransactions = finance.findTransactions,

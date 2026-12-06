@@ -85,9 +85,10 @@
     .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
     .panel { overflow-y: auto; }
     #payment-methods { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
-    #payment-methods li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9rem); gap: 6px 10px; align-items: center; }
+    #payment-methods li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 9rem); gap: 6px 10px; align-items: center; }
     #payment-methods label { display: flex; gap: 8px; align-items: center; margin: 0; color: #1d2a26; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-    #payment-methods input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: #1e5b46; }
+    #payment-methods input[type="checkbox"], #payment-methods input[type="radio"] { width: 18px; height: 18px; flex: none; accent-color: #1e5b46; }
+    #payment-methods label.routing { gap: 4px; color: #43524c; font-size: 13px; }
     #payment-methods input[type="text"] { padding: 8px 10px; font-size: 14px; }
     #status { margin: 0; padding: 14px 20px 0; color: #738079; font-size: 13px; }
     #status:empty { display: none; }
@@ -126,7 +127,7 @@
     </div>
     <div class="section">
       <h2>가족에게 보여 줄 결제수단</h2>
-      <p class="hint">체크한 결제수단의 지출만 가족 지출에 나옵니다. 별칭을 붙이면 결제수단 이름 대신 별칭으로 보입니다.</p>
+      <p class="hint">체크한 결제수단의 지출만 가족 지출에 나옵니다. 별칭을 붙이면 결제수단 이름 대신 별칭으로 보입니다. routing으로 고른 계좌 하나의 거래로 이번 달 자금 흐름을 봅니다.</p>
       <ul id="payment-methods"></ul>
       <p id="no-payment-methods" class="empty" hidden>아직 주입된 거래가 없습니다.</p>
       <button id="save-payment-methods" type="button" hidden>저장</button>
@@ -212,7 +213,13 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ paymentMethods: chosenPaymentMethods() })
       });
-      showPaymentMethods(saved.paymentMethods);
+      const routingAccount = chosenRoutingAccount();
+      const designated = routingAccount && await request('/api/finance/routing-account', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentMethod: routingAccount })
+      });
+      showPaymentMethods(saved.paymentMethods, designated);
       setStatus('ready', '결제수단 설정을 저장했습니다.');
     } catch (error) {
       showError(error, { 400: '별칭은 30자까지 쓸 수 있습니다.' });
@@ -236,13 +243,15 @@
 
   async function loadPaymentMethods() {
     try {
-      showPaymentMethods((await request('/api/finance/payment-methods')).paymentMethods);
+      const loaded = await Promise.all([request('/api/finance/payment-methods'), request('/api/finance/routing-account')]);
+      showPaymentMethods(loaded[0].paymentMethods, loaded[1].routingAccount);
     } catch (error) {
       showError(error, {});
     }
   }
 
-  function showPaymentMethods(paymentMethods) {
+  // Lists the payment methods with whether each is shared, its alias, and which one is the routing account.
+  function showPaymentMethods(paymentMethods, routingAccount) {
     paymentMethodList.replaceChildren.apply(paymentMethodList, paymentMethods.map(function (setting) {
       const item = document.createElement('li');
       item.dataset.paymentMethod = setting.paymentMethod;
@@ -257,7 +266,14 @@
       alias.placeholder = '별칭';
       alias.value = setting.alias || '';
       alias.setAttribute('aria-label', setting.paymentMethod + ' 별칭');
-      item.append(label, alias);
+      const routingLabel = document.createElement('label');
+      routingLabel.className = 'routing';
+      const routing = document.createElement('input');
+      routing.type = 'radio';
+      routing.name = 'routing-account';
+      routing.checked = Boolean(routingAccount) && routingAccount.paymentMethod === setting.paymentMethod;
+      routingLabel.append(routing, document.createTextNode('routing'));
+      item.append(label, routingLabel, alias);
       return item;
     }));
     noPaymentMethods.hidden = paymentMethods.length > 0;
@@ -272,6 +288,11 @@
         alias: item.querySelector('input[type="text"]').value
       };
     });
+  }
+
+  function chosenRoutingAccount() {
+    const chosen = paymentMethodList.querySelector('input[type="radio"]:checked');
+    return chosen && chosen.closest('li').dataset.paymentMethod;
   }
 
   // Lists the members with their roles; managing them is on the admin page.

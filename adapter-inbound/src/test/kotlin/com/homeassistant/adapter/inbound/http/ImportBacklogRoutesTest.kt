@@ -9,6 +9,7 @@ import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
+import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.FailedImport
@@ -76,6 +77,7 @@ class ImportBacklogRoutesTest {
                 importFinanceTransactions = UnusedFinanceImport,
                 findMonthlySpending = UnusedMonthlySpending,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
             )
         }
     }

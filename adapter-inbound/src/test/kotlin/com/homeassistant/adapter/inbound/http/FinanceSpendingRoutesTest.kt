@@ -9,6 +9,7 @@ import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
+import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
 import com.homeassistant.application.port.inbound.finance.MonthlySpending
@@ -109,6 +110,7 @@ class FinanceSpendingRoutesTest {
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
                 paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
                 importBacklog = UnusedImportBacklog,
                 chat = UnusedChat,
                 contextAccess = UnusedContextAccess,

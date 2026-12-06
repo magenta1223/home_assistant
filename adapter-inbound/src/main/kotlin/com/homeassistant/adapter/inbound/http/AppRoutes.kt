@@ -11,6 +11,7 @@ import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.adapter.inbound.mcp.contextToolServer
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
+import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.domain.identity.UserId
@@ -33,6 +34,7 @@ fun Application.configureRoutes(
     importFinanceTransactions: ImportFinanceTransactions,
     findMonthlySpending: FindMonthlySpending,
     paymentMethodSettings: PaymentMethodSettings,
+    routingAccounts: RoutingAccounts,
     households: Households,
     importBacklog: HouseholdImportBacklog,
     contextAccess: ContextAccess,
@@ -55,6 +57,7 @@ fun Application.configureRoutes(
                 financeImportRoutes(importFinanceTransactions)
                 financeSpendingRoutes(findMonthlySpending)
                 paymentMethodSettingRoutes(paymentMethodSettings)
+                routingAccountRoutes(routingAccounts)
                 importBacklogRoutes(importBacklog)
             }
         }

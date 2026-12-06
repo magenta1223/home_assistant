@@ -10,6 +10,7 @@ import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
+import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.infrastructure.runtime.Runtime
@@ -33,6 +34,8 @@ class ApplicationServices internal constructor(
     val findMonthlySpending: FindMonthlySpending,
     /** Keeps which payment methods each user shares with their household and what they call them. */
     val paymentMethodSettings: PaymentMethodSettings,
+    /** Keeps the routing account each user designated. */
+    val routingAccounts: RoutingAccounts,
     /** Forms households by invitation. */
     val households: Households,
     /** Whose context an agent's context token reads. */

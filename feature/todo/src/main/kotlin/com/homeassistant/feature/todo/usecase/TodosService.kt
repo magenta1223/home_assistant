@@ -8,15 +8,14 @@ import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
-import com.homeassistant.application.port.outbound.household.PermissionPolicy
-import com.homeassistant.domain.household.Permission
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
+import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
@@ -128,7 +127,7 @@ class TodosService(
 
     /** A todo's access may be changed, and the todo deleted, by whoever created it and by those who manage todos. */
     private fun requireMayManage(requester: UserId, todo: Todo) {
-        if (todo.createdBy != requester && !permissions.isGranted(requester, Permission.MANAGE_TODOS)) {
+        if (todo.createdBy != requester && !permissions.canManageTodos(requester)) {
             throw PermissionDeniedException()
         }
     }

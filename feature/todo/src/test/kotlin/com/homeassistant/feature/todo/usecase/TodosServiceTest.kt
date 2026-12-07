@@ -6,15 +6,14 @@ import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
 import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
-import com.homeassistant.application.port.outbound.household.PermissionPolicy
-import com.homeassistant.domain.household.Permission
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
+import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
@@ -209,7 +208,7 @@ class TodosServiceTest {
     }
 
     private class AdminsOnly(private val admins: Set<UserId>) : PermissionPolicy {
-        override fun isGranted(userId: UserId, permission: Permission): Boolean = userId in admins
+        override fun canManageTodos(userId: UserId): Boolean = userId in admins
     }
 
     private companion object {

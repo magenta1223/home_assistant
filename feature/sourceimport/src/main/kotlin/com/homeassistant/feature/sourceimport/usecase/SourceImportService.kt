@@ -8,9 +8,9 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobRe
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceReference
+import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission

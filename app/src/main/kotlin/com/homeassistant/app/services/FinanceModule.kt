@@ -16,14 +16,14 @@ internal class FinanceModule(repositories: RepositoryStores) {
     /** Shows the spending of a month of a user or of their household. */
     val findMonthlySpending = FindMonthlySpendingService(
         repositories.financeTransactions,
-        repositories.householdMembers,
+        repositories.financeHouseholdMembers,
         repositories.paymentMethodSettings,
     )
 
     /** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */
     val findMonthlyRoutingFlow = FindMonthlyRoutingFlowService(
         repositories.financeTransactions,
-        repositories.householdMembers,
+        repositories.financeHouseholdMembers,
         repositories.routingAccounts,
         repositories.paymentMethodSettings,
     )

@@ -4,7 +4,6 @@ import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.household.Permission
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
@@ -27,15 +26,15 @@ class HouseholdRepositoryTest {
         households.save(HouseholdMembership(HOME, DONGHOON.userId, 2, HouseholdRole.MEMBER))
         households.save(HouseholdMembership(OTHER_HOME, GUEST.userId, 3, HouseholdRole.MEMBER))
 
-        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.householdMembers.findMembersOf(DONGHOON.userId))
-        assertEquals(listOf(GUEST), stores.householdMembers.findMembersOf(GUEST.userId))
+        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.financeHouseholdMembers.findMembersOf(DONGHOON.userId))
+        assertEquals(listOf(GUEST), stores.financeHouseholdMembers.findMembersOf(GUEST.userId))
         assertEquals(HOME, households.findMembershipOf(SEUNGMIN.userId)?.householdId)
     }
 
     @Test
     fun `someone in no household has no household and no members`() = withStores { stores ->
         assertNull(stores.households.findMembershipOf(GUEST.userId))
-        assertTrue(stores.householdMembers.findMembersOf(GUEST.userId).isEmpty())
+        assertTrue(stores.financeHouseholdMembers.findMembersOf(GUEST.userId).isEmpty())
     }
 
     @Test
@@ -53,7 +52,7 @@ class HouseholdRepositoryTest {
 
         households.save(HouseholdMembership(HOME, DONGHOON.userId, 3, HouseholdRole.MEMBER))
 
-        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.householdMembers.findMembersOf(DONGHOON.userId))
+        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.financeHouseholdMembers.findMembersOf(DONGHOON.userId))
     }
 
     @Test
@@ -111,7 +110,7 @@ class HouseholdRepositoryTest {
         assertEquals(HOME, households.findMembershipOf(SEUNGMIN.userId)?.householdId)
         households.deleteMembership(HOME, SEUNGMIN.userId)
         assertNull(households.findMembershipOf(SEUNGMIN.userId))
-        assertEquals(listOf(DONGHOON), stores.householdMembers.findMembersOf(DONGHOON.userId))
+        assertEquals(listOf(DONGHOON), stores.financeHouseholdMembers.findMembersOf(DONGHOON.userId))
     }
 
     @Test
@@ -119,9 +118,9 @@ class HouseholdRepositoryTest {
         stores.households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN))
         stores.households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 2, HouseholdRole.MEMBER))
 
-        assertTrue(stores.permissions.isGranted(DONGHOON.userId, Permission.MANAGE_MEMBERS))
-        assertFalse(stores.permissions.isGranted(SEUNGMIN.userId, Permission.MANAGE_MEMBERS))
-        assertFalse(stores.permissions.isGranted(GUEST.userId, Permission.VIEW_IMPORT_STATUS))
+        assertTrue(stores.todoPermissions.canManageTodos(DONGHOON.userId))
+        assertFalse(stores.todoPermissions.canManageTodos(SEUNGMIN.userId))
+        assertFalse(stores.sourceImportPermissions.canViewImportStatus(GUEST.userId))
     }
 
     private fun withStores(test: (RepositoryStores) -> Unit) {

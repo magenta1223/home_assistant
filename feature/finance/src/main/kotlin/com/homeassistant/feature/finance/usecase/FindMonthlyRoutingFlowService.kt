@@ -4,7 +4,6 @@ import com.homeassistant.application.port.inbound.finance.FindMonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.MemberRoutingFlow
 import com.homeassistant.application.port.inbound.finance.MonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.RoutingFlowGroup
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.finance.RoutingAccount
 import com.homeassistant.domain.finance.SpendingScope
@@ -12,6 +11,7 @@ import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteri
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.FlowDirection
 import com.homeassistant.feature.finance.port.outbound.FlowTotal
+import com.homeassistant.feature.finance.port.outbound.HouseholdMembers
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners

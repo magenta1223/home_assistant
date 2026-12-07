@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.outbound.household
+package com.homeassistant.feature.sourceimport.port.outbound
 
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser

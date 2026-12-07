@@ -5,15 +5,18 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdInvitat
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.UserTable
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
-import com.homeassistant.application.port.outbound.household.PermissionPolicy
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.household.Permission
+import com.homeassistant.feature.finance.port.outbound.HouseholdMembers as FinanceHouseholdMembers
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation
+import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers as SourceImportHouseholdMembers
+import com.homeassistant.feature.sourceimport.port.outbound.PermissionPolicy as SourceImportPermissionPolicy
+import com.homeassistant.feature.todo.port.outbound.HouseholdMembers as TodoHouseholdMembers
+import com.homeassistant.feature.todo.port.outbound.PermissionPolicy as TodoPermissionPolicy
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
@@ -31,7 +34,13 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
 /** Households for creating and joining them and for sharing finances and knowledge among their members. */
-internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : HouseholdRepository, HouseholdMembers, PermissionPolicy {
+internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) :
+    HouseholdRepository,
+    FinanceHouseholdMembers,
+    SourceImportHouseholdMembers,
+    TodoHouseholdMembers,
+    SourceImportPermissionPolicy,
+    TodoPermissionPolicy {
 
     override fun findMembershipOf(userId: UserId): HouseholdMembership? = db.read {
         HouseholdMemberTable.selectAll()
@@ -49,7 +58,11 @@ internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : Househ
 
     override fun findHouseholdOf(userId: UserId): HouseholdId? = findMembershipOf(userId)?.householdId
 
-    override fun isGranted(userId: UserId, permission: Permission): Boolean = db.read {
+    override fun canViewImportStatus(userId: UserId): Boolean = isGranted(userId, Permission.VIEW_IMPORT_STATUS)
+
+    override fun canManageTodos(userId: UserId): Boolean = isGranted(userId, Permission.MANAGE_TODOS)
+
+    private fun isGranted(userId: UserId, permission: Permission): Boolean = db.read {
         val grantingRoles = HouseholdRole.entries.filter { it.grants(permission) }.map { it.name }
         HouseholdMemberTable.selectAll()
             .where { (HouseholdMemberTable.userId eq userId.value) and (HouseholdMemberTable.role inList grantingRoles) }

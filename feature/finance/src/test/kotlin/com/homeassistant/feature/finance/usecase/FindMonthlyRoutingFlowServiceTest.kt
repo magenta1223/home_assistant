@@ -3,7 +3,6 @@ package com.homeassistant.feature.finance.usecase
 import com.homeassistant.application.port.inbound.finance.MemberRoutingFlow
 import com.homeassistant.application.port.inbound.finance.MonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.RoutingFlowGroup
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.finance.RoutingAccount
@@ -13,6 +12,7 @@ import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteri
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.FlowDirection
 import com.homeassistant.feature.finance.port.outbound.FlowTotal
+import com.homeassistant.feature.finance.port.outbound.HouseholdMembers
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
@@ -159,8 +159,6 @@ class FindMonthlyRoutingFlowServiceTest {
 
     private class FixedHousehold(private val members: List<RegisteredUser>) : HouseholdMembers {
         override fun findMembersOf(userId: UserId): List<RegisteredUser> = members
-
-        override fun findHouseholdOf(userId: UserId) = error("unused")
     }
 
     private companion object {

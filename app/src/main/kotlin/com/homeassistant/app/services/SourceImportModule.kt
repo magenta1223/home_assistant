@@ -18,14 +18,14 @@ internal class SourceImportModule(
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
         jobs = repositories.sourceImportJobQueue,
-        household = repositories.householdMembers,
+        household = repositories.sourceImportHouseholdMembers,
     )
 
     /** Shows a household's admins how its members' imports are going. */
     val importBacklog = HouseholdImportBacklogService(
         jobs = repositories.sourceImportJobQueue,
-        household = repositories.householdMembers,
-        permissions = repositories.permissions,
+        household = repositories.sourceImportHouseholdMembers,
+        permissions = repositories.sourceImportPermissions,
     )
 
     private val analyzeSubmittedSources = AnalyzeSubmittedSourcesService(

@@ -10,7 +10,7 @@ import java.time.ZoneId
 /** Assembles the household todos. */
 internal class TodoModule(repositories: RepositoryStores) {
     /** Keeps the todos of each household, which members hand to each other and break into subtasks. */
-    val todos = TodosService(repositories.todos, repositories.householdMembers, repositories.permissions)
+    val todos = TodosService(repositories.todos, repositories.todoHouseholdMembers, repositories.todoPermissions)
 
     /** Reminds of the todos due each day, from 9 AM in the household's time zone. */
     val runtimes = listOf(DueReminderWorker(RemindDueTodosService(repositories.todos, HOUSEHOLD_ZONE, REMIND_AT)))

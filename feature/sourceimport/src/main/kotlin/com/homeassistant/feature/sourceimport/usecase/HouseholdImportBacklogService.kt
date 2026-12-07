@@ -4,10 +4,9 @@ import com.homeassistant.application.port.inbound.sourceimport.FailedImport
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
-import com.homeassistant.application.port.outbound.household.HouseholdMembers
-import com.homeassistant.application.port.outbound.household.PermissionPolicy
-import com.homeassistant.domain.household.Permission
 import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
+import com.homeassistant.feature.sourceimport.port.outbound.PermissionPolicy
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
@@ -23,7 +22,7 @@ class HouseholdImportBacklogService(
     private val permissions: PermissionPolicy,
 ) : HouseholdImportBacklog {
     override fun backlogOf(userId: UserId): ImportBacklog {
-        if (!permissions.isGranted(userId, Permission.VIEW_IMPORT_STATUS)) throw PermissionDeniedException()
+        if (!permissions.canViewImportStatus(userId)) throw PermissionDeniedException()
         val members = household.findMembersOf(userId).mapTo(hashSetOf()) { it.userId }
         return rethrowAsUnavailable {
             ImportBacklog(

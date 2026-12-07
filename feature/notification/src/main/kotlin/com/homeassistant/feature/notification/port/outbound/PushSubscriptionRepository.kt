@@ -1,7 +1,7 @@
 package com.homeassistant.feature.notification.port.outbound
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.sharedkernel.UserId
 
 /** Stores the browsers each user has notifications pushed to, one per endpoint. */
 interface PushSubscriptionRepository {

@@ -1,6 +1,6 @@
 package com.homeassistant.domain.finance
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.security.MessageDigest
 import java.time.LocalDateTime
 

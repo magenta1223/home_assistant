@@ -1,7 +1,7 @@
 package com.homeassistant.application.port.outbound.household
 
 import com.homeassistant.domain.household.Permission
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Tells whether a user's role in their household grants a permission. */
 fun interface PermissionPolicy {

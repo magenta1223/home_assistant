@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.outbound.conversation
 
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
-import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
+import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
 import com.homeassistant.llm.ChatClient
 import com.homeassistant.llm.McpToolServer

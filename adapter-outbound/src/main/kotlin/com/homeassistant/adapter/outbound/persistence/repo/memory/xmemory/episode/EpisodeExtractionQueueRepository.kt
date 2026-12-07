@@ -7,12 +7,12 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.S
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.SourceRecordExtractionTable.FAILED
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.SourceRecordExtractionTable.PROCESSING
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceDocument
 import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
+import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
+import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.plus
 import java.util.UUID

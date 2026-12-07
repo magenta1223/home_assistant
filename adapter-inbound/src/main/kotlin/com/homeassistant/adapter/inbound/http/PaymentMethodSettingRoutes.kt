@@ -4,7 +4,7 @@ import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond

@@ -2,7 +2,7 @@ package com.homeassistant.adapter.inbound.banksalad
 
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
 import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime

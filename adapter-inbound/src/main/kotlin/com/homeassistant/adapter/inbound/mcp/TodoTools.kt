@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.mcp
 
-import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
 import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
@@ -10,15 +9,16 @@ import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
-import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.UserId
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult

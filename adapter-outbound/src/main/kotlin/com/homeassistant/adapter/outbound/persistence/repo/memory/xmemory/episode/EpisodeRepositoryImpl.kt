@@ -1,19 +1,19 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
+import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
+import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordViewerTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeEvidenceTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordViewerTable
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentAssignmentOutboxRepository
+import com.homeassistant.domain.memory.xmemory.episode.Episode
+import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
-import com.homeassistant.domain.identity.UserId
-import com.homeassistant.domain.memory.xmemory.episode.Episode
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
-import com.homeassistant.domain.access.Visibility
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.UserId
+import com.homeassistant.sharedkernel.Visibility
 import org.jetbrains.exposed.sql.*
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets

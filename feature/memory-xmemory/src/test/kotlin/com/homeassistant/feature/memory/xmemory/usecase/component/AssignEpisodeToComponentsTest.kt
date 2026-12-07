@@ -1,23 +1,23 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
-import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.application.port.outbound.embedding.Embedding
+import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
+import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
+import com.homeassistant.domain.embedding.EmbeddingVector
+import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
-import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingKey
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
-import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingKey
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.domain.identity.UserId
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import kotlin.test.*
 
 class AssignEpisodeToComponentsTest {

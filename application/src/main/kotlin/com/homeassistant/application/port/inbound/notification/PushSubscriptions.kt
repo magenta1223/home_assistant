@@ -1,7 +1,7 @@
 package com.homeassistant.application.port.inbound.notification
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.sharedkernel.UserId
 
 /** Lets users have their browsers receive pushed notifications. */
 interface PushSubscriptions {

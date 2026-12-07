@@ -1,7 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDocument
+import com.homeassistant.sharedkernel.UserId
 
 /**
  * The stored records of one source that [submittedBy] submitted and xMemory has not extracted Episodes from yet, in

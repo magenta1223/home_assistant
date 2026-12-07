@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.Query
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery

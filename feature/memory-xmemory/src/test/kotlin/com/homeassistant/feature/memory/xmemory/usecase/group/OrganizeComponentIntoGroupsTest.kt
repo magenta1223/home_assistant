@@ -1,24 +1,24 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
+import com.homeassistant.domain.embedding.EmbeddingVector
+import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.domain.memory.xmemory.group.*
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.memory.xmemory.group.*
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import java.util.concurrent.CancellationException
 import kotlin.test.*
 

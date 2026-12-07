@@ -3,8 +3,8 @@ package com.homeassistant.application.port.inbound.finance
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.finance.SpendingGrouping
 import com.homeassistant.domain.finance.SpendingScope
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 import java.time.YearMonth
 
 /** Shows a user what they, or their household, spent in a month. */

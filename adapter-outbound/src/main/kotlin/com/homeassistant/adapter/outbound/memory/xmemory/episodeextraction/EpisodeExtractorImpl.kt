@@ -1,11 +1,11 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction
 
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
-import com.homeassistant.llm.CompletionClient
-import com.homeassistant.infrastructure.serialization.JsonSerializer.encodeToString
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
 import com.homeassistant.domain.source.SourceDocument
 import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
+import com.homeassistant.infrastructure.serialization.JsonSerializer.encodeToString
+import com.homeassistant.llm.CompletionClient
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

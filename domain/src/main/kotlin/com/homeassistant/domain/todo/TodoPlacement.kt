@@ -1,6 +1,6 @@
 package com.homeassistant.domain.todo
 
-import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.sharedkernel.AccessControl
 
 /** Where a todo sits in its tree, which also decides who can see it. */
 sealed interface TodoPlacement {

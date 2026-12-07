@@ -2,7 +2,7 @@ package com.homeassistant.feature.finance.port.outbound
 
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.finance.SpendingGrouping
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDateTime
 
 /** Stores and retrieves finance transactions while hiding the persistence mechanism. */

@@ -1,13 +1,13 @@
 package com.homeassistant.adapter.outbound.persistence.repo.finance
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
+import com.homeassistant.domain.finance.FinanceTransaction
+import com.homeassistant.domain.finance.SpendingGrouping
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.finance.SpendingGrouping
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import java.time.LocalDateTime
 import kotlin.test.Test

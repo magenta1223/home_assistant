@@ -2,10 +2,10 @@ package com.homeassistant.feature.memory.xmemory.usecase.episode
 
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.sharedkernel.UserId
 
 /**
  * Ranks the episodes the requester can read by cosine to the question. Components hold only long-term knowledge, so

@@ -2,8 +2,8 @@ package com.homeassistant.application.port.inbound.finance
 
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.finance.SpendingScope
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 import java.time.YearMonth
 
 /** Shows a user how money flowed through their routing account, or through each household member's, in a month. */

@@ -1,7 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
 
 /**
  * An episode of [household] whose Components are not extracted yet, with the messages it was written from, oldest

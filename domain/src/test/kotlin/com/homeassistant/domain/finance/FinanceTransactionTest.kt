@@ -1,6 +1,6 @@
 package com.homeassistant.domain.finance
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals

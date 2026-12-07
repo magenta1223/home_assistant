@@ -1,6 +1,5 @@
 package com.homeassistant.feature.chat.usecase
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
@@ -11,6 +10,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
+import com.homeassistant.sharedkernel.UserId
 
 /** Hands out numbered provider chats and records what it was asked. */
 internal class RecordingChatGateway(

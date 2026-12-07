@@ -7,7 +7,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

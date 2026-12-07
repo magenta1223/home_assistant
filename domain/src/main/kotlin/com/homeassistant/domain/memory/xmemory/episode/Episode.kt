@@ -1,7 +1,7 @@
 package com.homeassistant.domain.memory.xmemory.episode
 
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.UserId
 
 /**
  * Evidence-backed, immutable content with independently managed access.

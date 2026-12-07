@@ -1,7 +1,7 @@
 package com.homeassistant.llm
 
-import com.homeassistant.llm.claude.completion.ClaudeCliCompletionClient
 import com.homeassistant.llm.claude.chat.ClaudeChatClientFactory
+import com.homeassistant.llm.claude.completion.ClaudeCliCompletionClient
 import java.time.Duration
 
 /** Builds the completion and conversation clients served by the locally logged-in Claude Code CLI. */

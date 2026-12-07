@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedChat
@@ -11,6 +10,7 @@ import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlyRoutingFlow
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
+import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
@@ -24,9 +24,6 @@ import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
@@ -34,6 +31,9 @@ import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.patch

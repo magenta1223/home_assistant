@@ -3,9 +3,14 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.outbound.memory.xmemory.componentextraction.ComponentExtractorImpl
 import com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction.EpisodeExtractorImpl
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.memory.UpdateMemory
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.application.port.inbound.memory.SearchMemory
+import com.homeassistant.domain.memory.xmemory.group.GroupMergePolicy
+import com.homeassistant.domain.memory.xmemory.group.GroupOrganizationPlanner
+import com.homeassistant.domain.memory.xmemory.group.GroupPlacementPolicy
+import com.homeassistant.domain.memory.xmemory.group.GroupPolicySettings
+import com.homeassistant.domain.memory.xmemory.group.GroupSplitPolicy
 import com.homeassistant.feature.memory.xmemory.usecase.XMemorySearchService
 import com.homeassistant.feature.memory.xmemory.usecase.XMemoryUpdateService
 import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
@@ -16,11 +21,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.domain.memory.xmemory.group.GroupMergePolicy
-import com.homeassistant.domain.memory.xmemory.group.GroupOrganizationPlanner
-import com.homeassistant.domain.memory.xmemory.group.GroupPlacementPolicy
-import com.homeassistant.domain.memory.xmemory.group.GroupPolicySettings
-import com.homeassistant.domain.memory.xmemory.group.GroupSplitPolicy
 import com.homeassistant.llm.CompletionClient
 
 /**

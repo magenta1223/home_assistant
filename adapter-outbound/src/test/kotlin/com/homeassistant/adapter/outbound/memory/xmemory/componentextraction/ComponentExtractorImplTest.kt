@@ -1,11 +1,11 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.componentextraction
 
-import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.llm.CompletionClient
 import com.homeassistant.llm.CompletionImage
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals

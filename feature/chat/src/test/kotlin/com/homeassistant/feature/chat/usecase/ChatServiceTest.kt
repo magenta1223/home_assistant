@@ -2,10 +2,10 @@ package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.application.port.inbound.chat.ChatRequest
 import com.homeassistant.application.port.inbound.chat.ChatResult
-import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
+import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant

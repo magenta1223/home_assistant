@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.inbound.banksalad
 
 import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.DataFormatter

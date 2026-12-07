@@ -4,12 +4,12 @@ import com.homeassistant.infrastructure.runtime.RuntimeState
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
-import java.net.InetSocketAddress
-import java.nio.file.Files
-import java.time.Duration
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals

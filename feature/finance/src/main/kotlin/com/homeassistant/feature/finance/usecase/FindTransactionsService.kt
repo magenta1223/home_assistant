@@ -2,11 +2,11 @@ package com.homeassistant.feature.finance.usecase
 
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
+import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Finds a user's own transactions in [transactions]. */
 class FindTransactionsService(

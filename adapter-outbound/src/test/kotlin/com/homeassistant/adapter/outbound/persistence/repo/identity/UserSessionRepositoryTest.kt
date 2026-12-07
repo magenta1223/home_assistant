@@ -2,7 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.identity
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.feature.identity.port.outbound.StoredSession
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

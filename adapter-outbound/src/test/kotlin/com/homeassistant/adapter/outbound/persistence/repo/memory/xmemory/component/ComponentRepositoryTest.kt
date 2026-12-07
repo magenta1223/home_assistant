@@ -1,32 +1,32 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
-import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
-import com.homeassistant.domain.household.HouseholdRole
-import kotlin.test.assertIs
-import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
+import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentExtractionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentTable
+import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
+import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.identity.UserId
-import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
 import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceRecordDraft
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
+import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
+import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.selectAll
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class ComponentRepositoryTest {

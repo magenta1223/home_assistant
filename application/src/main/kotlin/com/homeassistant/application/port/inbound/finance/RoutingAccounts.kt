@@ -1,7 +1,7 @@
 package com.homeassistant.application.port.inbound.finance
 
 import com.homeassistant.domain.finance.RoutingAccount
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Lets users designate one of their payment methods as the routing account their money flows through. */
 interface RoutingAccounts {

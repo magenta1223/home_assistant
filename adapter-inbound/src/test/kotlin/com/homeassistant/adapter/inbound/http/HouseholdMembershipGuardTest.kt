@@ -1,19 +1,19 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
-import com.homeassistant.adapter.inbound.common.UnusedTodos
-import com.homeassistant.adapter.inbound.common.UnusedChat
-import com.homeassistant.adapter.inbound.common.UnusedContextAccess
-import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
-import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
+import com.homeassistant.adapter.inbound.common.UnusedChat
+import com.homeassistant.adapter.inbound.common.UnusedContextAccess
 import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
+import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
 import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
 import com.homeassistant.adapter.inbound.common.UnusedMonthlyRoutingFlow
 import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
 import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
+import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
+import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
+import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -21,9 +21,9 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmi
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post

@@ -1,12 +1,12 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
-import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.access.Visibility
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
+import com.homeassistant.sharedkernel.Visibility
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList

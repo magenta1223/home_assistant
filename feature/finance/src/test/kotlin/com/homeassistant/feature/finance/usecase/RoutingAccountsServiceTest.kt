@@ -3,9 +3,9 @@ package com.homeassistant.feature.finance.usecase
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.finance.RoutingAccount
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
+import com.homeassistant.sharedkernel.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

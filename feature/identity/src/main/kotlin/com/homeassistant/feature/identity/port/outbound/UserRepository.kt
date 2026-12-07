@@ -1,7 +1,7 @@
 package com.homeassistant.feature.identity.port.outbound
 
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 
 /** Stores users together with their password hashes, so a registration is never half done. */
 interface UserRepository {

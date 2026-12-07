@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.group
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.group.Group
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 
 /** A [GroupChange] lost to a concurrent change: an expected Group revision no longer matches or another write held the store. */
 class GroupChangeConflict(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)

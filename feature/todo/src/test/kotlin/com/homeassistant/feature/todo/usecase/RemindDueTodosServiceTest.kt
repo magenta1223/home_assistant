@@ -1,8 +1,5 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoId
@@ -11,6 +8,9 @@ import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate

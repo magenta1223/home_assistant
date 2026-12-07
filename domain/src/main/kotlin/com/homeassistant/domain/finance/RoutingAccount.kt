@@ -1,6 +1,6 @@
 package com.homeassistant.domain.finance
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /**
  * The one payment method through which [ownerId]'s money comes in and goes out, whose month shows what came in, where

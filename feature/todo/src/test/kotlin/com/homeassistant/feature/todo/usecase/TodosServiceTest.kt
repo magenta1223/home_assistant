@@ -1,6 +1,5 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
 import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
 import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
@@ -9,11 +8,7 @@ import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.application.port.outbound.household.PermissionPolicy
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.Permission
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
@@ -23,6 +18,11 @@ import com.homeassistant.domain.todo.TodoStatus
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate

@@ -3,6 +3,8 @@ plugins {
 }
 
 dependencies {
+    api(project(":shared-kernel"))
+
     // Testing
     testImplementation(libs.kotlin.test)
 }

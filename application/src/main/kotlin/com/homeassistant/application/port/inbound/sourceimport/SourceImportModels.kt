@@ -1,9 +1,9 @@
 package com.homeassistant.application.port.inbound.sourceimport
 
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.access.Visibility
-import com.homeassistant.domain.source.SourceImportJobStatus
 import com.homeassistant.domain.source.SourceDocumentDraft
+import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.Visibility
 
 data class SourceImportRequest(
     val userId: String,

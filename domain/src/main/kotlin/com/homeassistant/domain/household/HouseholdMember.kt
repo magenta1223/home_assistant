@@ -1,6 +1,6 @@
 package com.homeassistant.domain.household
 
-import com.homeassistant.domain.identity.RegisteredUser
+import com.homeassistant.sharedkernel.RegisteredUser
 
 /** [user] as a member of a household, with [role]. */
 data class HouseholdMember(

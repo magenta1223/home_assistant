@@ -1,8 +1,8 @@
 package com.homeassistant.feature.chat.usecase
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
+import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset

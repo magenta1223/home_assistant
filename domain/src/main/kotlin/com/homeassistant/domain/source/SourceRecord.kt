@@ -1,6 +1,6 @@
 package com.homeassistant.domain.source
 
-import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.sharedkernel.AccessControl
 
 data class SourceRecord(
     val id: Int,

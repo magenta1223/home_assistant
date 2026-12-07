@@ -1,6 +1,6 @@
 package com.homeassistant.application.port.inbound.chat
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Tells the context tool server whose context a request may read, from the context token the agent presents. */
 fun interface ContextAccess {

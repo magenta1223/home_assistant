@@ -2,7 +2,7 @@ package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** One completed source analysis: the episodes [createdBy] proposed from the [analyzedSourceRecordIds]. */
 data class EpisodeBatch(

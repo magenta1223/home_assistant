@@ -1,6 +1,6 @@
 package com.homeassistant.application.port.inbound.memory
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Lets an agent look up stored memory while it answers a user. */
 fun interface SearchMemory {

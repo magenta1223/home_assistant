@@ -1,9 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
-import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 
 /** The long-term [statements] extracted from episode [episodeId]; empty when it held none. */
 data class EpisodeComponents(val episodeId: Int, val statements: List<String>)

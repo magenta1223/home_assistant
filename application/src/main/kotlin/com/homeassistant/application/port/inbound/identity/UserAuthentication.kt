@@ -1,8 +1,8 @@
 package com.homeassistant.application.port.inbound.identity
 
 import com.homeassistant.domain.identity.Password
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 import java.time.Duration
 
 /** Registers people by name and password and keeps them logged in with sessions. */

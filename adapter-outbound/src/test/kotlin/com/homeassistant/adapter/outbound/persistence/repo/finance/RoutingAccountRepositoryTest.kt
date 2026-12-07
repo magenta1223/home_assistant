@@ -3,7 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.finance
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.domain.finance.RoutingAccount
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

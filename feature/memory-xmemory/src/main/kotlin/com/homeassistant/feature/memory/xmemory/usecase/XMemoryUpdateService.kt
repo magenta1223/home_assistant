@@ -4,6 +4,7 @@ import com.homeassistant.application.port.inbound.memory.MemoryUpdateResult
 import com.homeassistant.application.port.inbound.memory.SourceMemorizationOutcome
 import com.homeassistant.application.port.inbound.memory.SourceMemorizationResult
 import com.homeassistant.application.port.inbound.memory.UpdateMemory
+import com.homeassistant.domain.memory.xmemory.component.Component
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
@@ -14,7 +15,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeT
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.domain.memory.xmemory.component.Component
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.concurrent.CancellationException

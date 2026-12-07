@@ -1,4 +1,4 @@
-package com.homeassistant.domain.access
+package com.homeassistant.sharedkernel
 
 enum class Visibility {
     HOUSEHOLD,

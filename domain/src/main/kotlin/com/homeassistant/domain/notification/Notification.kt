@@ -1,6 +1,6 @@
 package com.homeassistant.domain.notification
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** A message pushed to every device of [recipient]; tapping it opens the app page at [path]. */
 data class Notification(

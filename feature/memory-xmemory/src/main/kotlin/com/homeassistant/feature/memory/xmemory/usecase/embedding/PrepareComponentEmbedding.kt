@@ -3,9 +3,9 @@ package com.homeassistant.feature.memory.xmemory.usecase.embedding
 import com.homeassistant.application.port.outbound.embedding.Embedding
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
+import com.homeassistant.domain.memory.xmemory.component.Component
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
-import com.homeassistant.domain.memory.xmemory.component.Component
 
 /**
  * Provides a Component's vector for Group organization, generating and storing it only when its statement is not stored yet.

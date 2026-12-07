@@ -1,23 +1,23 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
+import com.homeassistant.domain.embedding.EmbeddingVector
+import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.domain.memory.xmemory.group.Group
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.domain.memory.xmemory.group.Group
-import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
-import com.homeassistant.domain.identity.UserId
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserAccessDeniedException
+import com.homeassistant.sharedkernel.UserId
 import kotlin.test.*
 
 class ComponentSearcherTest {

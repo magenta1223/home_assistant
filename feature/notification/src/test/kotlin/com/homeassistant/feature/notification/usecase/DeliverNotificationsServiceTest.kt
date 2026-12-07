@@ -1,6 +1,5 @@
 package com.homeassistant.feature.notification.usecase
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.notification.PushSubscription
 import com.homeassistant.feature.notification.port.outbound.NotificationOutbox
@@ -8,6 +7,7 @@ import com.homeassistant.feature.notification.port.outbound.PushResult
 import com.homeassistant.feature.notification.port.outbound.PushSender
 import com.homeassistant.feature.notification.port.outbound.PushSubscriptionRepository
 import com.homeassistant.feature.notification.port.outbound.WaitingNotification
+import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset

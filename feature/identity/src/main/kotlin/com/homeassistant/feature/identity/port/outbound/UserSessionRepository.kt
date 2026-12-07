@@ -1,6 +1,6 @@
 package com.homeassistant.feature.identity.port.outbound
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Stores login sessions by the hash of their id, so a leaked database cannot be replayed as a cookie. */
 interface UserSessionRepository {

@@ -1,19 +1,19 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction
 
-import com.homeassistant.llm.CompletionClient
-import com.homeassistant.llm.CompletionImage
-import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceDocument
-import com.homeassistant.infrastructure.serialization.JsonSerializer.decodeFromString
 import com.homeassistant.domain.source.SourceRecord
-import java.util.concurrent.atomic.AtomicInteger
+import com.homeassistant.infrastructure.serialization.JsonSerializer.decodeFromString
+import com.homeassistant.llm.CompletionClient
+import com.homeassistant.llm.CompletionImage
+import com.homeassistant.sharedkernel.AccessControl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals

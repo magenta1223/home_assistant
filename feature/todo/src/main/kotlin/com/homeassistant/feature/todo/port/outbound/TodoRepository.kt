@@ -1,10 +1,10 @@
 package com.homeassistant.feature.todo.port.outbound
 
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 
 /**

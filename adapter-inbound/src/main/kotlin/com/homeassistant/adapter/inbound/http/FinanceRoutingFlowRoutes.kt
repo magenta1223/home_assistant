@@ -6,7 +6,7 @@ import com.homeassistant.application.port.inbound.finance.MonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.RoutingFlowGroup
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route

@@ -5,10 +5,6 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserT
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
 import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.access.Visibility
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoId
@@ -18,6 +14,10 @@ import com.homeassistant.domain.todo.TodoStatus
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
+import com.homeassistant.sharedkernel.Visibility
 import org.jetbrains.exposed.sql.LikePattern
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.Query
@@ -28,8 +28,8 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.batchInsert
 import org.jetbrains.exposed.sql.deleteWhere

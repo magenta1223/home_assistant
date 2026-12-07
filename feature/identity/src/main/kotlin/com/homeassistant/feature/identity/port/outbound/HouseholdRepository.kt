@@ -1,10 +1,10 @@
 package com.homeassistant.feature.identity.port.outbound
 
 import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 
 /** Stores who belongs to which household and the invitations to join one. */
 interface HouseholdRepository {

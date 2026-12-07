@@ -3,8 +3,8 @@ package com.homeassistant.feature.finance.usecase
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
 import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
+import com.homeassistant.sharedkernel.UserId
 
 /** Keeps, in [repository], which payment methods each user shares with their household and what they call them. */
 class PaymentMethodSettingsService(

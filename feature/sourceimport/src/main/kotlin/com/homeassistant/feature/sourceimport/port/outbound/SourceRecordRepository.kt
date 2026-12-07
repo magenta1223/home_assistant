@@ -1,13 +1,13 @@
 package com.homeassistant.feature.sourceimport.port.outbound
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceRecord
 import com.homeassistant.domain.source.SourceRecordDraft
 import com.homeassistant.domain.source.SourceReference
 import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 
 /** Stores and retrieves source records while hiding the persistence mechanism. */
 interface SourceRecordRepository {

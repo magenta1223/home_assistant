@@ -1,18 +1,18 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
 import com.homeassistant.application.port.outbound.embedding.Embedding
+import com.homeassistant.domain.embedding.EmbeddingGeometry
+import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.domain.memory.xmemory.group.*
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.ResultingGroup
-import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.memory.xmemory.group.*
+import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 
 /**
  * Places one ungrouped Component into a Group, splitting it when the planner says so, and retries on a fresh snapshot up to

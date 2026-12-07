@@ -1,17 +1,17 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
-import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.household.Permission
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.domain.household.Permission
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
+import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

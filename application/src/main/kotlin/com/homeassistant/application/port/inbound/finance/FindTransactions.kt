@@ -1,7 +1,7 @@
 package com.homeassistant.application.port.inbound.finance
 
 import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 
 /** Lets an agent look up household finance transactions while it answers a user. */

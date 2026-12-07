@@ -1,13 +1,13 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
+import com.homeassistant.domain.embedding.EmbeddingGeometry
+import com.homeassistant.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.embedding.EmbeddingVector
 
 /**
  * Extracts an episode's Components as xMemory does: the Components nearest the episode stand for what is already known,

@@ -1,6 +1,5 @@
-package com.homeassistant.domain.access
+package com.homeassistant.sharedkernel
 
-import com.homeassistant.domain.identity.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

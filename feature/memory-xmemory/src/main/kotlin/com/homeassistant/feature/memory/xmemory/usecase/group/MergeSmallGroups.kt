@@ -1,15 +1,15 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
-import com.homeassistant.feature.memory.xmemory.port.outbound.group.ResultingGroup
 import com.homeassistant.domain.embedding.EmbeddingGeometry
 import com.homeassistant.domain.memory.xmemory.group.GroupMerge
 import com.homeassistant.domain.memory.xmemory.group.GroupMergePolicy
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
+import com.homeassistant.feature.memory.xmemory.port.outbound.group.ResultingGroup
+import com.homeassistant.sharedkernel.HouseholdId
 
 /**
  * Merges single-Component Groups into neighbors of the same household, one merge at a time on a fresh snapshot of that

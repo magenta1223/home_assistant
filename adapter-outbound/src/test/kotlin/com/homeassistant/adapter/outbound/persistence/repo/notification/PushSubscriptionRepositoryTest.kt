@@ -2,8 +2,8 @@ package com.homeassistant.adapter.outbound.persistence.repo.notification
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

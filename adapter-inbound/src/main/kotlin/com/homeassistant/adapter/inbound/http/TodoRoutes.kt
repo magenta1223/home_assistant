@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
 import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
 import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
@@ -10,15 +9,16 @@ import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.access.Visibility
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.UserId
+import com.homeassistant.sharedkernel.Visibility
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall

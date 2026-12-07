@@ -10,7 +10,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq

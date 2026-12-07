@@ -1,4 +1,4 @@
-package com.homeassistant.domain.identity
+package com.homeassistant.sharedkernel
 
 @JvmInline
 value class UserId(val value: String) {

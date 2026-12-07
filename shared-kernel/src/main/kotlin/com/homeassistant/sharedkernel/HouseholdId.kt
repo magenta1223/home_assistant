@@ -1,4 +1,4 @@
-package com.homeassistant.domain.household
+package com.homeassistant.sharedkernel
 
 /** Identifies a household: the people who share their finances. */
 @JvmInline

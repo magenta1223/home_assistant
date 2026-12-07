@@ -1,8 +1,8 @@
 package com.homeassistant.application.port.outbound.household
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.RegisteredUser
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UserId
 
 /** Tells who shares a household with a user, read when asked so a member who leaves stops sharing at once. */
 interface HouseholdMembers {

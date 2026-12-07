@@ -1,4 +1,4 @@
-package com.homeassistant.domain.identity
+package com.homeassistant.sharedkernel
 
 data class RegisteredUser(
     val userId: UserId,

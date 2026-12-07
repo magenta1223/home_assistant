@@ -1,6 +1,6 @@
 package com.homeassistant.domain.todo
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 
 /** One edit to a todo's content, which anyone who can see the todo may make. */

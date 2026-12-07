@@ -1,6 +1,6 @@
 package com.homeassistant.domain.notification
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /**
  * A browser of [owner] that accepts pushed notifications at [endpoint], as the Push API subscribed it: [p256dh] and

@@ -1,7 +1,7 @@
 package com.homeassistant.application.port.inbound.finance
 
 import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 /** Lets users choose which of their payment methods their household sees, and name them. */
 interface PaymentMethodSettings {

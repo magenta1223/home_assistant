@@ -1,10 +1,10 @@
 package com.homeassistant.feature.memory.xmemory.usecase.episode
 
+import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
-import com.homeassistant.domain.memory.xmemory.episode.Episode
 
 /** Extracts Episodes from the records of one claimed source and stores them as the claim's submitter's Episodes. */
 class ExtractEpisodes(

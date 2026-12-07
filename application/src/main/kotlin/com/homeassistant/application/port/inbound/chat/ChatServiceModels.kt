@@ -1,6 +1,6 @@
 package com.homeassistant.application.port.inbound.chat
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 data class ChatRequest(
     val userId: UserId,

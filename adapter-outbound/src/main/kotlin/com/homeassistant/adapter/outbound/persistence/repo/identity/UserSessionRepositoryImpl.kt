@@ -4,7 +4,7 @@ import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.UserSessionTable
 import com.homeassistant.feature.identity.port.outbound.StoredSession
 import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.and

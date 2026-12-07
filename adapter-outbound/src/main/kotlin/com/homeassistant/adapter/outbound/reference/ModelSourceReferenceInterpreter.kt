@@ -1,12 +1,12 @@
 package com.homeassistant.adapter.outbound.reference
 
+import com.homeassistant.domain.source.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretation
-import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter
-import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult.Interpreted
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult.Rejected
-import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter
+import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.llm.CompletionClient
 import com.homeassistant.llm.CompletionImage
 import kotlinx.serialization.Serializable

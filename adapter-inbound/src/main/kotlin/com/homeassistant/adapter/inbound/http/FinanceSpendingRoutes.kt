@@ -7,7 +7,7 @@ import com.homeassistant.application.port.inbound.finance.SpendingTransaction
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.SpendingGrouping
 import com.homeassistant.domain.finance.SpendingScope
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route

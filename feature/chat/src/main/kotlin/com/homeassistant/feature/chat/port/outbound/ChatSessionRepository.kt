@@ -1,6 +1,6 @@
 package com.homeassistant.feature.chat.port.outbound
 
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 
 data class ChatSession(
     val id: Int,

@@ -5,11 +5,11 @@ import com.homeassistant.adapter.outbound.conversation.AgentChatGateway
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
+import com.homeassistant.configuration.AppConfig
+import com.homeassistant.configuration.Env
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.configuration.Env
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.llm.AgentClientFactory
 import java.time.Duration

@@ -1,10 +1,10 @@
 package com.homeassistant.feature.sourceimport.port.outbound
 
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.source.SourceImportJobStatus
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.source.SourceDescriptor
+import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 
 /**
  * A source import [requestedBy] asked for in [household]: the newly stored [sourceRecordIds] of [source] and the stored

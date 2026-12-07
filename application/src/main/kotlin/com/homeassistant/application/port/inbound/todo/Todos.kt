@@ -1,13 +1,13 @@
 package com.homeassistant.application.port.inbound.todo
 
-import com.homeassistant.application.port.inbound.access.PermissionDeniedException
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 
 /**

@@ -1,6 +1,5 @@
-package com.homeassistant.domain.access
+package com.homeassistant.sharedkernel
 
-import com.homeassistant.domain.identity.UserId
 
 /**
  * Who may read a source record, an episode or a Component: an access control list with a single read permission,

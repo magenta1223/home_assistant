@@ -1,6 +1,7 @@
 package com.homeassistant.adapter.outbound.reference
 
 import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.llm.CompletionClient
 import com.homeassistant.llm.CompletionImage
 import kotlinx.coroutines.runBlocking
@@ -11,9 +12,8 @@ import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.test.assertIs
-import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
+import kotlin.test.assertTrue
 
 class ModelSourceReferenceInterpreterTest {
     @Test

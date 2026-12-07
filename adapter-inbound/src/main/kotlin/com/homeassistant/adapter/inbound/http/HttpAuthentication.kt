@@ -1,18 +1,18 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
-import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.auth.AuthScheme
 import io.ktor.http.auth.HttpAuthHeader
-import io.ktor.server.auth.Authentication
-import io.ktor.server.auth.bearer
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.Principal
+import io.ktor.server.auth.bearer
 import io.ktor.server.auth.principal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

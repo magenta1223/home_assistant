@@ -1,11 +1,11 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.access.PermissionDeniedException
 import com.homeassistant.application.port.inbound.sourceimport.FailedImport
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.sharedkernel.PermissionDeniedException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route

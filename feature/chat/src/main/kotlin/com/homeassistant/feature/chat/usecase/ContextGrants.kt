@@ -1,7 +1,7 @@
 package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.application.port.inbound.chat.ContextAccess
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.UserId
 import java.security.SecureRandom
 import java.time.Clock
 import java.time.Duration

@@ -1,7 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.application.port.inbound.chat.ExpireIdleChats
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSession
@@ -10,6 +9,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
+import com.homeassistant.sharedkernel.UserId
 import org.slf4j.LoggerFactory
 import java.time.Clock
 

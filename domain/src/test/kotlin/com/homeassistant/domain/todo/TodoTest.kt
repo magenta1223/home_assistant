@@ -1,8 +1,8 @@
 package com.homeassistant.domain.todo
 
-import com.homeassistant.domain.access.AccessControl
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.UserId
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals

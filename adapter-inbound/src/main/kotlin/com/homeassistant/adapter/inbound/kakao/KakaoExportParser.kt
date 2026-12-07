@@ -1,9 +1,8 @@
 package com.homeassistant.adapter.inbound.kakao
 
+import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceRecordDraft
-import com.homeassistant.domain.source.SourceDescriptor
-
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime

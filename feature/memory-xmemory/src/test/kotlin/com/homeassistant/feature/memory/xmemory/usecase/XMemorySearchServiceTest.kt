@@ -3,10 +3,7 @@ package com.homeassistant.feature.memory.xmemory.usecase
 import com.homeassistant.application.port.outbound.embedding.Embedding
 import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.domain.household.HouseholdId
-import com.homeassistant.domain.identity.UserId
 import com.homeassistant.domain.memory.xmemory.component.Component
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
@@ -24,6 +21,9 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearc
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
+import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

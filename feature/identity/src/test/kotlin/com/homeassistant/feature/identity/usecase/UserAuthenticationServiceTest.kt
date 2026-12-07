@@ -2,6 +2,7 @@ package com.homeassistant.feature.identity.usecase
 
 import com.homeassistant.application.port.inbound.identity.InvalidCredentialsException
 import com.homeassistant.application.port.inbound.identity.UserNameTakenException
+import com.homeassistant.domain.identity.Password
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
@@ -10,8 +11,7 @@ import com.homeassistant.feature.identity.port.outbound.UserNameConflict
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.feature.identity.port.outbound.UserRepository
 import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
-import com.homeassistant.domain.identity.Password
-import com.homeassistant.domain.identity.RegisteredUser
+import com.homeassistant.sharedkernel.RegisteredUser
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals

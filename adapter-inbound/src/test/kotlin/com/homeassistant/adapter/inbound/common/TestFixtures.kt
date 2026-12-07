@@ -16,6 +16,13 @@ import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.household.PendingInvitation
 import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
+import com.homeassistant.application.port.inbound.todo.TodoDraft
+import com.homeassistant.application.port.inbound.todo.TodoSearch
+import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoChange
+import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.finance.RoutingAccount
 import com.homeassistant.domain.household.HouseholdMember
@@ -82,3 +89,13 @@ val UnusedSearchMemory = SearchMemory { _, _ -> error("unused") }
 
 /** A transaction search a route under test never calls. */
 val UnusedFindTransactions = FindTransactions { _, _ -> error("unused") }
+
+/** Todos a route under test never uses. */
+object UnusedTodos : Todos {
+    override fun create(requester: UserId, draft: TodoDraft): Todo = error("unused")
+    override fun find(requester: UserId, search: TodoSearch): List<Todo> = error("unused")
+    override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> = error("unused")
+    override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo = error("unused")
+    override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
+    override fun delete(requester: UserId, id: TodoId) = error("unused")
+}

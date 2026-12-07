@@ -5,6 +5,7 @@
   const FEATURES = [
     { path: '/conversation', name: '대화' },
     { path: '/finance', name: '지출' },
+    { path: '/todo', name: '할 일' },
     { path: '/family', name: '가족' },
     { path: '/knowledge', name: '지식 주입' }
   ];

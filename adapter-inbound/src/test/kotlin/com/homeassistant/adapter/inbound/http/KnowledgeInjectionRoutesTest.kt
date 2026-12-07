@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.adapter.inbound.common.UnusedChat
 import com.homeassistant.adapter.inbound.common.UnusedContextAccess
 import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
@@ -77,6 +78,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -102,6 +104,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -142,6 +145,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -191,6 +195,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -246,6 +251,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -294,6 +300,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -335,6 +342,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
         val original = "%PDF-reference".toByteArray()
@@ -384,6 +392,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 
@@ -416,6 +425,7 @@ class KnowledgeInjectionRoutesTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
 

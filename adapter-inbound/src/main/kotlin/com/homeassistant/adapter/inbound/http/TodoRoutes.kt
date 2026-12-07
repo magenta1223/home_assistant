@@ -1,0 +1,252 @@
+package com.homeassistant.adapter.inbound.http
+
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
+import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
+import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
+import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
+import com.homeassistant.application.port.inbound.todo.TodoChangedConcurrentlyException
+import com.homeassistant.application.port.inbound.todo.TodoDraft
+import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
+import com.homeassistant.application.port.inbound.todo.TodoSearch
+import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.configuration.AppConfig
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.access.Visibility
+import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoChange
+import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.domain.todo.TodoPlacement
+import com.homeassistant.domain.todo.TodoPriority
+import com.homeassistant.domain.todo.TodoStatus
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.Parameters
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.patch
+import io.ktor.server.routing.post
+import io.ktor.server.routing.put
+import io.ktor.server.util.getOrFail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.time.DateTimeException
+import java.time.LocalDate
+
+/**
+ * Lets the authenticated user list, create, change and delete the todos of their household they can see, change who
+ * can see a top-level todo, and open a todo with its subtasks.
+ */
+internal fun Route.todoRoutes(todos: Todos) {
+    get(AppConfig.ROUTE_TODOS) {
+        val userId = call.authenticatedUserId()
+        call.answeringTodoFailures {
+            val search = call.request.queryParameters.toTodoSearch(userId)
+            val found = withContext(Dispatchers.IO) { todos.find(userId, search) }
+            call.respond(HttpStatusCode.OK, TodosResponse(found.map { it.toResponse() }))
+        }
+    }
+    post(AppConfig.ROUTE_TODOS) {
+        val userId = call.authenticatedUserId()
+        call.answeringTodoFailures {
+            val draft = call.receive<NewTodoRequest>().toDraft()
+            val created = withContext(Dispatchers.IO) { todos.create(userId, draft) }
+            call.respond(HttpStatusCode.Created, created.toResponse())
+        }
+    }
+    get(AppConfig.ROUTE_TODO) {
+        val userId = call.authenticatedUserId()
+        call.answeringTodoFailures {
+            val tree = withContext(Dispatchers.IO) { todos.findWithSubtasks(userId, call.todoId()) }
+            call.respond(HttpStatusCode.OK, TodosResponse(tree.map { it.toResponse() }))
+        }
+    }
+    patch(AppConfig.ROUTE_TODO) {
+        val userId = call.authenticatedUserId()
+        call.answeringTodoFailures {
+            val changes = call.receive<TodoChangesRequest>().changes.map { it.toChange() }
+            val changed = withContext(Dispatchers.IO) { todos.update(userId, call.todoId(), changes) }
+            call.respond(HttpStatusCode.OK, changed.toResponse())
+        }
+    }
+    put(AppConfig.ROUTE_TODO_ACCESS) {
+        val userId = call.authenticatedUserId()
+        call.answeringTodoFailures {
+            val access = call.receive<TodoAccessMessage>().toAccess()
+            val changed = withContext(Dispatchers.IO) { todos.changeAccess(userId, call.todoId(), access) }
+            call.respond(HttpStatusCode.OK, changed.toResponse())
+        }
+    }
+    delete(AppConfig.ROUTE_TODO) {
+        val userId = call.authenticatedUserId()
+        call.answeringTodoFailures {
+            withContext(Dispatchers.IO) { todos.delete(userId, call.todoId()) }
+            call.respond(HttpStatusCode.NoContent)
+        }
+    }
+}
+
+/** Runs [handle], answering a malformed request and each expected todo failure with its own status. */
+private suspend fun ApplicationCall.answeringTodoFailures(handle: suspend () -> Unit) {
+    try {
+        handle()
+    } catch (error: TodoNotFoundException) {
+        respond(HttpStatusCode.NotFound, mapOf("error" to error.message))
+    } catch (_: PermissionDeniedException) {
+        respond(HttpStatusCode.Forbidden, mapOf("error" to "only its creator or a household admin may do this"))
+    } catch (error: TodoChangedConcurrentlyException) {
+        respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
+    } catch (error: InvalidTodoAccessException) {
+        respondBadRequest(error)
+    } catch (error: AssigneeCannotSeeTodoException) {
+        respondBadRequest(error)
+    } catch (error: BadRequestException) {
+        respondBadRequest(error)
+    } catch (error: IllegalArgumentException) {
+        respondBadRequest(error)
+    } catch (error: DateTimeException) {
+        respondBadRequest(error)
+    }
+}
+
+private suspend fun ApplicationCall.respondBadRequest(error: Exception) =
+    respond(HttpStatusCode.BadRequest, mapOf("error" to (error.message ?: "invalid request")))
+
+private fun ApplicationCall.todoId() = TodoId(parameters.getOrFail("todoId"))
+
+/**
+ * The search the query of a todo list request describes: `status` as comma-separated statuses, `assignee` as `me` or a
+ * user id, `due` as the last due day, and `q` as text in the title.
+ */
+private fun Parameters.toTodoSearch(requester: UserId): TodoSearch = TodoSearch(
+    statuses = get("status")?.split(',')?.mapTo(linkedSetOf()) { TodoStatus.valueOf(it.trim()) }
+        ?: TodoStatus.entries.toSet(),
+    assignee = get("assignee")?.let { if (it == ME) requester else UserId(it) },
+    dueOnOrBefore = get("due")?.let(LocalDate::parse),
+    titleContains = get("q")?.trim()?.takeIf(String::isNotEmpty),
+)
+
+private fun NewTodoRequest.toDraft() = TodoDraft(
+    title = title,
+    placement = when {
+        parentId != null -> NewTodoPlacement.Under(TodoId(parentId))
+        access != null -> NewTodoPlacement.TopLevel(access.toAccess())
+        else -> throw IllegalArgumentException("a top-level todo needs access, a subtask its parentId")
+    },
+    description = description,
+    priority = priority,
+    due = due?.let(LocalDate::parse),
+    assignee = assigneeId?.let(::UserId),
+)
+
+private fun TodoAccessMessage.toAccess() = AccessControl(visibility, allowedUserIds.toSet())
+
+private fun TodoChangeMessage.toChange(): TodoChange = when (this) {
+    is TodoChangeMessage.Rename -> TodoChange.Rename(title)
+    is TodoChangeMessage.Describe -> TodoChange.Describe(description)
+    is TodoChangeMessage.ChangeStatus -> TodoChange.ChangeStatus(status)
+    is TodoChangeMessage.Reprioritize -> TodoChange.Reprioritize(priority)
+    is TodoChangeMessage.Assign -> TodoChange.Assign(UserId(assigneeId))
+    TodoChangeMessage.Unassign -> TodoChange.Unassign
+    is TodoChangeMessage.Reschedule -> TodoChange.Reschedule(LocalDate.parse(due))
+    TodoChangeMessage.ClearDue -> TodoChange.ClearDue
+}
+
+private fun Todo.toResponse() = TodoResponse(
+    id = id.value,
+    parentId = (placement as? TodoPlacement.Subtask)?.parent?.value,
+    rootId = root.value,
+    title = title,
+    description = description,
+    status = status,
+    priority = priority,
+    due = due?.toString(),
+    assigneeId = assignee?.value,
+    createdBy = createdBy.value,
+    createdAt = createdAt.toString(),
+    completedAt = completedAt?.toString(),
+    access = (placement as? TodoPlacement.TopLevel)?.access?.let {
+        TodoAccessMessage(it.visibility, it.allowedUserIds.toList())
+    },
+)
+
+private const val ME = "me"
+
+@Serializable
+private data class NewTodoRequest(
+    val title: String,
+    val description: String = "",
+    val parentId: String? = null,
+    val access: TodoAccessMessage? = null,
+    val priority: TodoPriority = TodoPriority.NONE,
+    val due: String? = null,
+    val assigneeId: String? = null,
+)
+
+@Serializable
+private data class TodoAccessMessage(val visibility: Visibility, val allowedUserIds: List<String> = emptyList())
+
+@Serializable
+private data class TodoChangesRequest(val changes: List<TodoChangeMessage>)
+
+/** One change of a todo, told apart by its `type`. */
+@Serializable
+private sealed interface TodoChangeMessage {
+    @Serializable
+    @SerialName("rename")
+    data class Rename(val title: String) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("describe")
+    data class Describe(val description: String) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("status")
+    data class ChangeStatus(val status: TodoStatus) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("priority")
+    data class Reprioritize(val priority: TodoPriority) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("assign")
+    data class Assign(val assigneeId: String) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("unassign")
+    data object Unassign : TodoChangeMessage
+
+    @Serializable
+    @SerialName("reschedule")
+    data class Reschedule(val due: String) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("clear-due")
+    data object ClearDue : TodoChangeMessage
+}
+
+@Serializable
+private data class TodosResponse(val todos: List<TodoResponse>)
+
+@Serializable
+private data class TodoResponse(
+    val id: String,
+    val parentId: String? = null,
+    val rootId: String,
+    val title: String,
+    val description: String,
+    val status: TodoStatus,
+    val priority: TodoPriority,
+    val due: String? = null,
+    val assigneeId: String? = null,
+    val createdBy: String,
+    val createdAt: String,
+    val completedAt: String? = null,
+    val access: TodoAccessMessage? = null,
+)

@@ -17,7 +17,7 @@ class SchemaMigrationTest {
         val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*ALL_TABLES) })
-        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
+        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
         assertFalse(dir.resolve("backups").exists())
     }
 
@@ -122,6 +122,7 @@ class SchemaMigrationTest {
             ActiveChatSessionTable, UserTable, UserCredentialTable, UserSessionTable, HouseholdTable,
             HouseholdMemberTable, HouseholdInvitationTable, FinanceTransactionTable, PaymentMethodSettingTable,
             RoutingAccountTable, TodoTable, TodoAllowedUserTable,
+            PushSubscriptionTable, NotificationOutboxTable, WebPushKeyTable,
         )
     }
 }

@@ -69,6 +69,7 @@ fun Application.module() {
             searchMemory = services.searchMemory,
             findTransactions = services.findTransactions,
             todos = services.todos,
+            pushSubscriptions = services.pushSubscriptions,
             readiness = { services.isReady },
         )
     } catch (failure: Exception) {

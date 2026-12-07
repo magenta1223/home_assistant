@@ -18,6 +18,7 @@ payload 형식은 여기에서 직접 다루지 않는다.
 | `chat` `usecase` | 10분 세션 lease와 provider conversation을 관리하고, agent가 turn 중 context tool로 context를 찾게 한다. | [conversation](chat/src/main/kotlin/com/homeassistant/feature/chat/usecase/README.md) |
 | `memory-xmemory` `usecase/episode` | proposal을 원자적으로 저장하고 Component 할당 outbox를 같은 transaction으로 남긴다. | - |
 | `todo` `usecase` | 가족 todo를 만들고 고치고 지운다. 하위 todo는 최상위 todo의 공개 범위를 따르고, 담당자는 그 todo를 볼 수 있는 구성원만 될 수 있다. 공개 범위 변경·삭제는 작성자나 `MANAGE_TODOS` 권한자만 한다. | - |
+| `notification` `usecase` | 브라우저의 Web Push 구독을 보관하고, 다른 feature가 변경과 같은 transaction으로 outbox에 남긴 알림을 구독한 모든 브라우저로 보낸다. 사라진 구독은 지우고, 실패하면 1분부터 두 배씩 늘려 다시 보내며 5번 실패하면 포기한다. | - |
 
 ## 전체 episode 쓰기 흐름
 

@@ -29,6 +29,7 @@ class ApplicationServicesTest {
             searchMemory = unused(),
             findTransactions = unused(),
             todos = unused(),
+            pushSubscriptions = unused(),
             runtimes = listOf(
                 RecordingRuntime("embedding", events),
                 RecordingRuntime("chat", events),
@@ -78,6 +79,7 @@ class ApplicationServicesTest {
             searchMemory = unused(),
             findTransactions = unused(),
             todos = unused(),
+            pushSubscriptions = unused(),
             runtimes = listOf(
                 embedding,
                 RecordingRuntime("expiry", events, stopFailure = IllegalStateException("stop failed")),

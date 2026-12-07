@@ -137,6 +137,9 @@
     }
   </style>
   <link rel="stylesheet" href="/assets/app-menu.css">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1e5b46">
 </head>
 <body>
 <main>
@@ -151,6 +154,11 @@
       <div><button id="login" type="button">로그인</button></div>
     </div>
     <p id="status" role="status"></p>
+    <div id="push-section" class="section" hidden>
+      <h2>알림</h2>
+      <p class="hint">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서 켜세요.</p>
+      <button id="enable-push" type="button" class="quiet">이 기기에서 알림 받기</button>
+    </div>
     <div class="section">
       <h2>새 할 일</h2>
       <form id="new-form" class="new">
@@ -216,6 +224,7 @@
 </main>
 <script src="/assets/http-auth-session.js"></script>
 <script src="/assets/app-menu.js"></script>
+<script src="/assets/push-notifications.js"></script>
 <script>
   const STATUSES = [
     { value: 'TODO', name: '할 일' },
@@ -245,7 +254,8 @@
 
   let members = [];
   let mine = false;
-  let focused = null;
+  // A notification opens this page at the todo it tells about.
+  let focused = new URLSearchParams(window.location.search).get('id');
   let opened = null;
 
   document.getElementById('login').addEventListener('click', authenticate);
@@ -267,6 +277,7 @@
   document.getElementById('save-detail').addEventListener('click', saveDetail);
   document.getElementById('delete-todo').addEventListener('click', deleteTodo);
   document.getElementById('close-detail').addEventListener('click', function () { detail.close(); });
+  document.getElementById('enable-push').addEventListener('click', enablePush);
   fillOptions(document.getElementById('detail-status'), STATUSES);
   fillOptions(document.getElementById('detail-priority'), PRIORITIES);
 
@@ -284,8 +295,19 @@
       fillOptions(document.getElementById('detail-assignee'), [{ value: '', name: '없음' }].concat(
         members.map(function (member) { return { value: member.userId, name: member.name }; })));
       await loadTodos();
+      document.getElementById('push-section').hidden = await window.HomeSecondBrainPush.isEnabled();
     } catch (error) {
       showError(error, {});
+    }
+  }
+
+  async function enablePush() {
+    try {
+      await window.HomeSecondBrainPush.enable();
+      document.getElementById('push-section').hidden = true;
+      setStatus('ready', '이 기기에서 알림을 받습니다.');
+    } catch (error) {
+      setStatus('error', error.message);
     }
   }
 

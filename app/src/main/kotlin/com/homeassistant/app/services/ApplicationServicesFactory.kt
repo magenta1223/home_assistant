@@ -25,6 +25,7 @@ object ApplicationServicesFactory {
         val chat = ChatModule(repositories)
         val finance = FinanceModule(repositories)
         val todo = TodoModule(repositories)
+        val notification = NotificationModule(repositories)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
             householdMembership = identity.households,
@@ -41,7 +42,9 @@ object ApplicationServicesFactory {
             searchMemory = memory.searchMemory,
             findTransactions = finance.findTransactions,
             todos = todo.todos,
-            runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes,
+            pushSubscriptions = notification.pushSubscriptions,
+            runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes +
+                notification.runtimes,
         )
     }
 

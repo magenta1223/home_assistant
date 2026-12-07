@@ -4,10 +4,12 @@ import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
+import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.access.Visibility
 import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
@@ -26,6 +28,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.batchInsert
@@ -35,10 +38,14 @@ import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.statements.UpdateBuilder
 import org.jetbrains.exposed.sql.update
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 
-internal class TodoRepositoryImpl(private val db: SqliteDatabases) : TodoRepository {
+internal class TodoRepositoryImpl(
+    private val db: SqliteDatabases,
+    private val clock: Clock = Clock.systemUTC(),
+) : TodoRepository {
 
     override fun findVisible(id: TodoId, reader: UserId): Todo? = db.read {
         toTodos(TodoTable.selectAll().where { (TodoTable.id eq id.value) and visibleTo(reader) }).singleOrNull()
@@ -65,10 +72,30 @@ internal class TodoRepositoryImpl(private val db: SqliteDatabases) : TodoReposit
         toTodos(TodoTable.selectAll().where { TodoTable.path like startingWith(path) }.orderBy(TodoTable.path))
     }
 
-    override fun save(todo: Todo): Todo = db.write {
+    override fun findDueUnreminded(day: LocalDate): List<Todo> = db.read {
+        toTodos(
+            TodoTable.selectAll()
+                .where {
+                    (TodoTable.dueDate eq day.toString()) and
+                        (TodoTable.status inList OPEN_STATUSES) and
+                        (TodoTable.dueRemindedOn.isNull() or (TodoTable.dueRemindedOn neq day.toString()))
+                }
+                .orderBy(TodoTable.createdAt),
+        )
+    }
+
+    override fun save(todo: Todo, notifications: List<Notification>): Todo = db.write {
         if (todo.version == 0L) add(todo) else replace(todo)
         replaceAllowedUsers(todo)
+        NotificationOutboxRepository.add(notifications, clock.instant())
         todo.copy(version = todo.version + 1)
+    }
+
+    override fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification) {
+        db.write {
+            TodoTable.update({ TodoTable.id eq id.value }) { it[dueRemindedOn] = day.toString() }
+            NotificationOutboxRepository.add(listOf(notification), clock.instant())
+        }
     }
 
     override fun deleteSubtree(id: TodoId) {
@@ -206,5 +233,6 @@ internal class TodoRepositoryImpl(private val db: SqliteDatabases) : TodoReposit
 
     private companion object {
         const val ESCAPE = '\\'
+        val OPEN_STATUSES = listOf(TodoStatus.TODO.name, TodoStatus.IN_PROGRESS.name)
     }
 }

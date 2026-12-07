@@ -1,6 +1,7 @@
 package com.homeassistant.feature.todo.port.outbound
 
 import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoStatus
@@ -21,12 +22,22 @@ interface TodoRepository {
     fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo>
 
     /**
+     * The todos of every household due on [day] that are neither done nor canceled and whose due day has not been
+     * reminded of yet.
+     */
+    fun findDueUnreminded(day: LocalDate): List<Todo>
+
+    /**
      * Stores [todo] and returns it with its version raised by one: a todo of version 0 is added, any other replaces
-     * the stored todo of that version.
+     * the stored todo of that version. [notifications] are left to be pushed in the same transaction, so they are kept
+     * exactly when the change is.
      *
      * @throws TodoChangeConflict when the stored todo is no longer of [todo]'s version or no longer exists.
      */
-    fun save(todo: Todo): Todo
+    fun save(todo: Todo, notifications: List<Notification>): Todo
+
+    /** Records that the todo [id] was reminded of its due [day], leaving [notification] to be pushed in the same transaction. */
+    fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification)
 
     /** Deletes the todo [id] and every subtask under it. */
     fun deleteSubtree(id: TodoId)

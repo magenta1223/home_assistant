@@ -14,6 +14,7 @@ import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.Permission
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
@@ -24,6 +25,7 @@ import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,8 +33,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class TodosServiceTest {
+    private val todos = InMemoryTodos(HOUSEHOLDS)
     private val service = TodosService(
-        InMemoryTodos(HOUSEHOLDS),
+        todos,
         HOUSEHOLDS,
         AdminsOnly(setOf(DONGHOON)),
         Clock.fixed(NOW, ZoneOffset.UTC),
@@ -126,6 +129,18 @@ class TodosServiceTest {
     }
 
     @Test
+    fun `a member handed a todo by someone else is notified, and no one is for a todo they took themselves`() {
+        val todo = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD).copy(assignee = DONGHOON))
+        service.update(DONGHOON, todo.id, listOf(TodoChange.Rename("분리수거 하기")))
+        service.update(SEUNGMIN, todo.id, listOf(TodoChange.Assign(SEUNGMIN)))
+
+        assertEquals(
+            listOf(Notification(DONGHOON, "할 일이 맡겨졌어요", "분리수거", "/todo?id=${todo.id.value}")),
+            todos.notifications,
+        )
+    }
+
+    @Test
     fun `deleting a todo deletes its subtasks`() {
         val top = service.create(SEUNGMIN, topLevel("이사", AccessControl.HOUSEHOLD))
         val subtask = service.create(SEUNGMIN, under(top.id, "짐 싸기"))
@@ -139,9 +154,13 @@ class TodosServiceTest {
 
     private fun under(parent: TodoId, title: String) = TodoDraft(title, NewTodoPlacement.Under(parent))
 
-    /** Keeps todos, showing a reader those of their household whose top-level todo's access lets them see it. */
+    /**
+     * Keeps todos, showing a reader those of their household whose top-level todo's access lets them see it, and the
+     * notifications left with them.
+     */
     private class InMemoryTodos(private val households: Households) : TodoRepository {
         private val stored = linkedMapOf<TodoId, Todo>()
+        val notifications = mutableListOf<Notification>()
 
         override fun findVisible(id: TodoId, reader: UserId): Todo? = stored[id]?.takeIf { isVisible(it, reader) }
 
@@ -153,10 +172,15 @@ class TodosServiceTest {
             return listOf(top) + stored.values.filter { it.placement is TodoPlacement.Subtask && isUnder(it, id) }
         }
 
-        override fun save(todo: Todo): Todo {
+        override fun findDueUnreminded(day: LocalDate): List<Todo> = error("unused")
+
+        override fun save(todo: Todo, notifications: List<Notification>): Todo {
             if (todo.version != 0L && stored[todo.id]?.version != todo.version) throw TodoChangeConflict(todo.id)
+            this.notifications += notifications
             return todo.copy(version = todo.version + 1).also { stored[it.id] = it }
         }
+
+        override fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification) = error("unused")
 
         override fun deleteSubtree(id: TodoId) {
             stored.values.filter { it.id == id || isUnder(it, id) }.map(Todo::id).forEach { stored.remove(it) }

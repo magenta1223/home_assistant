@@ -1,0 +1,18 @@
+package com.homeassistant.feature.todo.usecase
+
+import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.notification.Notification
+import com.homeassistant.domain.todo.Todo
+
+/** The notifications that tell members about their todos; each opens the todo it tells about. */
+internal object TodoNotifications {
+    /** Tells [assignee] that [todo] was handed to them. */
+    fun assigned(todo: Todo, assignee: UserId) =
+        Notification(recipient = assignee, title = "할 일이 맡겨졌어요", body = todo.title, path = pathOf(todo))
+
+    /** Tells whoever is responsible for [todo], its assignee or else its creator, that it is due today. */
+    fun dueToday(todo: Todo) =
+        Notification(recipient = todo.assignee ?: todo.createdBy, title = "오늘 마감인 할 일", body = todo.title, path = pathOf(todo))
+
+    private fun pathOf(todo: Todo) = "/todo?id=${todo.id.value}"
+}

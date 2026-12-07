@@ -44,7 +44,7 @@ object ApplicationServicesFactory {
             todos = todo.todos,
             pushSubscriptions = notification.pushSubscriptions,
             runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes +
-                notification.runtimes,
+                todo.runtimes + notification.runtimes,
         )
     }
 

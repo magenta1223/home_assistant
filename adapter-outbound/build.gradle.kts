@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":feature-chat"))
     implementation(project(":feature-memory-xmemory"))
     implementation(project(":feature-todo"))
+    implementation(project(":feature-notification"))
 
 
     implementation(libs.kotlinx.serialization.json)
@@ -27,6 +28,7 @@ dependencies {
     implementation(libs.flyway.core)
     implementation(libs.logback.classic)
     implementation(libs.pdfbox)
+    implementation(libs.webpush)
 
     testImplementation(libs.kotlin.test)
 }

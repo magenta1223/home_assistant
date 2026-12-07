@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.adapter.inbound.banksalad.BanksaladExportFixture
@@ -110,6 +111,7 @@ class FinanceImportRoutesTest {
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
                 todos = UnusedTodos,
+                pushSubscriptions = UnusedPushSubscriptions,
             )
         }
     }

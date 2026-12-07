@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedAuthentication
 import com.homeassistant.adapter.inbound.common.UnusedChat
@@ -156,6 +157,7 @@ class TodoRoutesTest {
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
                 todos = todos,
+                pushSubscriptions = UnusedPushSubscriptions,
             )
         }
     }

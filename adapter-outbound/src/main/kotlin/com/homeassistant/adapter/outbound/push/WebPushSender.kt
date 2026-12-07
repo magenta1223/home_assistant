@@ -1,0 +1,57 @@
+package com.homeassistant.adapter.outbound.push
+
+import com.homeassistant.domain.notification.Notification
+import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.feature.notification.port.outbound.PushResult
+import com.homeassistant.feature.notification.port.outbound.PushSender
+import com.interaso.webpush.VapidKeys
+import com.interaso.webpush.WebPush
+import com.interaso.webpush.WebPushException
+import com.interaso.webpush.WebPushService
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.util.Base64
+
+/**
+ * Pushes notifications with the Web Push protocol (RFC 8030), encrypted for each browser (RFC 8291) and signed with
+ * [vapidKeys] (RFC 8292) on behalf of [subject], the contact URL or mailto address push services may reach.
+ */
+internal class WebPushSender(subject: String, vapidKeys: VapidKeys) : PushSender {
+    private val service = WebPushService(subject = subject, vapidKeys = vapidKeys)
+    private val applicationServerKey = Base64.getUrlEncoder().withoutPadding().encodeToString(vapidKeys.applicationServerKey)
+
+    override fun applicationServerKey(): String = applicationServerKey
+
+    override fun send(subscription: PushSubscription, notification: Notification): PushResult {
+        val state = try {
+            service.send(
+                payload = Json.encodeToString(notification.toPayload()),
+                endpoint = subscription.endpoint,
+                p256dh = subscription.p256dh,
+                auth = subscription.auth,
+                ttl = TIME_TO_LIVE_SECONDS,
+            )
+        } catch (failure: WebPushException) {
+            throw IllegalStateException("push service refused the notification: ${failure.message}", failure)
+        } catch (failure: IOException) {
+            throw IllegalStateException("push service unreachable: ${failure.message}", failure)
+        }
+        return when (state) {
+            WebPush.SubscriptionState.ACTIVE -> PushResult.Accepted
+            WebPush.SubscriptionState.EXPIRED -> PushResult.SubscriptionGone
+        }
+    }
+
+    private fun Notification.toPayload() = NotificationPayload(title, body, path)
+
+    /** What the service worker reads from a push to show the notification. */
+    @Serializable
+    private data class NotificationPayload(val title: String, val body: String, val path: String)
+
+    private companion object {
+        /** How long a push service keeps a notification for a browser that is offline. */
+        const val TIME_TO_LIVE_SECONDS = 24 * 60 * 60
+    }
+}

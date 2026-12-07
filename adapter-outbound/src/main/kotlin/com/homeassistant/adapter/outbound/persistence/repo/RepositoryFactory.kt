@@ -18,6 +18,11 @@ import com.homeassistant.adapter.outbound.persistence.repo.finance.FinanceTransa
 import com.homeassistant.adapter.outbound.persistence.repo.finance.PaymentMethodSettingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.RoutingAccountRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.todo.TodoRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
+import com.homeassistant.adapter.outbound.persistence.repo.notification.PushSubscriptionRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.notification.WebPushKeyStore
+import com.homeassistant.adapter.outbound.push.WebPushSender
+import com.homeassistant.configuration.AppConfig
 
 object RepositoryFactory {
     fun create(dbPath: String): RepositoryStores {
@@ -44,6 +49,9 @@ object RepositoryFactory {
             paymentMethodSettings = PaymentMethodSettingRepositoryImpl(db),
             routingAccounts = RoutingAccountRepositoryImpl(db),
             todos = TodoRepositoryImpl(db),
+            pushSubscriptions = PushSubscriptionRepositoryImpl(db),
+            notificationOutbox = NotificationOutboxRepository(db),
+            pushSender = WebPushSender(AppConfig.WEB_PUSH_SUBJECT, WebPushKeyStore(db).findOrCreate()),
         )
     }
 }

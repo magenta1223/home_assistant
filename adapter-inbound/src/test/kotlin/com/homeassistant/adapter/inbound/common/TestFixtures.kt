@@ -19,6 +19,8 @@ import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBa
 import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.application.port.inbound.notification.PushSubscriptions
+import com.homeassistant.domain.notification.PushSubscription
 import com.homeassistant.domain.access.AccessControl
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
@@ -98,4 +100,11 @@ object UnusedTodos : Todos {
     override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo = error("unused")
     override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
     override fun delete(requester: UserId, id: TodoId) = error("unused")
+}
+
+/** Push subscriptions a route under test never uses. */
+object UnusedPushSubscriptions : PushSubscriptions {
+    override fun applicationServerKey(): String = error("unused")
+    override fun subscribe(subscription: PushSubscription): PushSubscription = error("unused")
+    override fun unsubscribe(owner: UserId, endpoint: String) = error("unused")
 }

@@ -19,6 +19,9 @@ import com.homeassistant.application.port.outbound.household.PermissionPolicy
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.feature.notification.port.outbound.NotificationOutbox
+import com.homeassistant.feature.notification.port.outbound.PushSender
+import com.homeassistant.feature.notification.port.outbound.PushSubscriptionRepository
 
 data class RepositoryStores(
     val sourceRecords: SourceRecordRepository,
@@ -40,4 +43,8 @@ data class RepositoryStores(
     val paymentMethodSettings: PaymentMethodSettingRepository,
     val routingAccounts: RoutingAccountRepository,
     val todos: TodoRepository,
+    val pushSubscriptions: PushSubscriptionRepository,
+    val notificationOutbox: NotificationOutbox,
+    /** Pushes notifications, signed with the key pair kept in the same database. */
+    val pushSender: PushSender,
 )

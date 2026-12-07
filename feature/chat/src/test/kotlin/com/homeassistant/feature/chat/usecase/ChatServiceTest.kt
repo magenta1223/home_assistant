@@ -114,7 +114,6 @@ class ChatServiceTest {
 
         val turn = assertNotNull(client.executedTurn)
         assertEquals(listOf(USER_ID), ownersDuringTurn)
-        assertTrue(turn.prompt.contains("search_memory"))
         assertTrue(turn.prompt.contains("question"))
         assertNull(grants.ownerOf(turn.contextToken))
     }

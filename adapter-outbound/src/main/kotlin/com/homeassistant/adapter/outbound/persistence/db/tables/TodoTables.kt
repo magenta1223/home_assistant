@@ -13,6 +13,7 @@ internal object TodoTable : Table("todos") {
     val status = text("status")
     val priority = text("priority")
     val dueDate = text("due_date").nullable()
+    val dueRemindedOn = text("due_reminded_on").nullable()
     val assigneeId = text("assignee_id").nullable()
     val createdBy = text("created_by")
     val createdAt = long("created_at")

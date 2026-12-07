@@ -18,6 +18,7 @@ import com.homeassistant.domain.household.HouseholdId
 import com.homeassistant.domain.household.Permission
 import com.homeassistant.domain.identity.RegisteredUser
 import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
@@ -30,8 +31,9 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * Keeps the todos of each household in [todos]. Who is in a household is read from [householdMembers] when asked, and
- * [permissions] tells who may change the access of, or delete, todos they did not create.
+ * Keeps the todos of each household in [todos], telling a member with a notification when someone else hands them a
+ * todo. Who is in a household is read from [householdMembers] when asked, and [permissions] tells who may change the
+ * access of, or delete, todos they did not create.
  */
 class TodosService(
     private val todos: TodoRepository,
@@ -57,7 +59,7 @@ class TodosService(
             version = 0,
         )
         draft.assignee?.let { requireCanSee(it, accessOf(todo, requester), memberIdsOf(requester)) }
-        return todos.save(todo)
+        return todos.save(todo, assignmentNotifications(todo, previousAssignee = null, requester))
     }
 
     override fun find(requester: UserId, search: TodoSearch): List<Todo> =
@@ -81,7 +83,7 @@ class TodosService(
         changed.assignee
             ?.takeIf { it != current.assignee }
             ?.let { requireCanSee(it, accessOf(changed, requester), memberIdsOf(requester)) }
-        return saveUnlessChangedMeanwhile(changed)
+        return saveUnlessChangedMeanwhile(changed, assignmentNotifications(changed, current.assignee, requester))
     }
 
     override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo {
@@ -95,7 +97,7 @@ class TodosService(
         todos.findVisibleSubtree(id, requester)
             .mapNotNullTo(linkedSetOf(), Todo::assignee)
             .forEach { requireCanSee(it, access, members) }
-        return saveUnlessChangedMeanwhile(current.copy(placement = TodoPlacement.TopLevel(access)))
+        return saveUnlessChangedMeanwhile(current.copy(placement = TodoPlacement.TopLevel(access)), emptyList())
     }
 
     override fun delete(requester: UserId, id: TodoId) {
@@ -145,12 +147,20 @@ class TodosService(
         if (assignee !in members || !access.isVisibleTo(assignee, members)) throw AssigneeCannotSeeTodoException(assignee)
     }
 
-    private fun saveUnlessChangedMeanwhile(todo: Todo): Todo =
+    private fun saveUnlessChangedMeanwhile(todo: Todo, notifications: List<Notification>): Todo =
         try {
-            todos.save(todo)
+            todos.save(todo, notifications)
         } catch (_: TodoChangeConflict) {
             throw TodoChangedConcurrentlyException(todo.id)
         }
+
+    /** Tells the new assignee of [todo] it was handed to them, unless they took it themselves. */
+    private fun assignmentNotifications(todo: Todo, previousAssignee: UserId?, requester: UserId): List<Notification> =
+        listOfNotNull(
+            todo.assignee
+                ?.takeIf { it != previousAssignee && it != requester }
+                ?.let { TodoNotifications.assigned(todo, it) },
+        )
 
     private fun householdOf(userId: UserId): HouseholdId =
         householdMembers.findHouseholdOf(userId) ?: throw UserAccessDeniedException()

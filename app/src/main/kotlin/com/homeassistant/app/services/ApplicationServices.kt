@@ -14,6 +14,7 @@ import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.Households
+import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.infrastructure.runtime.RuntimeState
 
@@ -47,6 +48,8 @@ class ApplicationServices internal constructor(
     val searchMemory: SearchMemory,
     /** Finds transactions for an agent during a chat turn. */
     val findTransactions: FindTransactions,
+    /** Keeps the todos of each household. */
+    val todos: Todos,
     private val runtimes: List<Runtime>,
 ) : AutoCloseable {
     /** Whether every managed runtime is running. */

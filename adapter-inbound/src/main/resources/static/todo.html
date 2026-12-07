@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Home Second Brain · 할 일</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, Pretendard, system-ui, sans-serif;
+      background: #f4f1ea;
+      color: #1d2a26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      height: var(--viewport-height, 100dvh);
+      overflow: hidden;
+      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+      background: radial-gradient(circle at top left, #dceadf 0, transparent 34rem), #f4f1ea;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: min(780px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 calc(36px + env(safe-area-inset-bottom));
+    }
+    .panel {
+      background: rgba(255,255,255,.88);
+      border: 1px solid #d9ded8;
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(36,53,46,.09);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .panel > * { flex: none; }
+    .auth {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+      padding: 18px 20px;
+      border-bottom: 1px solid #e1e5e1;
+      background: rgba(250,251,249,.8);
+    }
+    .auth[hidden] { display: none; }
+    label { display: block; margin-bottom: 7px; color: #43524c; font-size: 13px; font-weight: 800; }
+    input, select, textarea, button { font: inherit; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #cbd3cd;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+      color: #1d2a26;
+      outline: none;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: #3f8068; box-shadow: 0 0 0 3px rgba(63,128,104,.13); }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #1e5b46; }
+    button {
+      min-width: 72px;
+      height: 44px;
+      border: 0;
+      border-radius: 13px;
+      padding: 0 16px;
+      background: #1e5b46;
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button.quiet { background: #e8eee9; color: #1e5b46; }
+    button.danger { background: #f3e1de; color: #8a332b; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .hint { margin-top: 6px; color: #738079; font-size: 12px; }
+    .section { padding: 20px; border-bottom: 1px solid #e1e5e1; }
+    .section:last-child { border-bottom: 0; }
+    h2 { margin: 0 0 10px; color: #43524c; font-size: 13px; font-weight: 800; }
+    .new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+    .access { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; font-size: 14px; }
+    .access label { display: flex; gap: 6px; align-items: center; margin: 0; color: #1d2a26; font-weight: 700; }
+    .access select { width: auto; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+    .filters label { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
+    .tabs { display: flex; gap: 6px; }
+    .tabs button { height: 36px; min-width: 0; background: #e8eee9; color: #1e5b46; }
+    .tabs button[aria-pressed="true"] { background: #1e5b46; color: white; }
+    .group h3 { margin: 16px 0 8px; color: #43524c; font-size: 13px; }
+    ul.todos { margin: 0; padding: 0; list-style: none; }
+    ul.todos ul.todos { margin-left: 20px; border-left: 2px solid #e1e5e1; padding-left: 8px; }
+    .todo {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 4px 10px;
+      align-items: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .todo:hover { background: #f1f4f1; }
+    .todo .title { font-weight: 700; overflow-wrap: anywhere; }
+    .todo[data-status="DONE"] .title, .todo[data-status="CANCELED"] .title { color: #738079; text-decoration: line-through; }
+    .todo .meta { grid-column: 2 / 4; color: #738079; font-size: 12px; }
+    .todo .due-over { color: #8a332b; font-weight: 800; }
+    .pill { padding: 2px 8px; border-radius: 999px; background: #e8eee9; color: #1e5b46; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .priority { width: 18px; text-align: center; font-weight: 900; }
+    .priority[data-priority="URGENT"] { color: #b3261e; }
+    .priority[data-priority="HIGH"] { color: #c2620a; }
+    .priority[data-priority="MEDIUM"] { color: #3f8068; }
+    .priority[data-priority="LOW"] { color: #9aa59f; }
+    .more { margin: 4px 0 4px 26px; color: #1e5b46; font-size: 13px; font-weight: 800; cursor: pointer; background: none; height: auto; padding: 0; min-width: 0; }
+    .empty { margin: 0; color: #738079; font-size: 13px; }
+    #focus-bar { display: flex; gap: 10px; align-items: center; }
+    #focus-bar[hidden] { display: none; }
+    dialog { width: min(560px, calc(100% - 24px)); border: 0; border-radius: 22px; padding: 20px; }
+    dialog::backdrop { background: rgba(29,42,38,.35); }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+    .fields .wide { grid-column: 1 / 3; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-top: 16px; }
+    .actions div { display: flex; gap: 8px; }
+    #status { margin: 0; padding: 14px 20px 0; color: #738079; font-size: 13px; }
+    #status:empty { display: none; }
+    #status[data-state="error"] { color: #8a332b; }
+    #status[data-state="ready"] { color: #1e654a; }
+    @media (max-width: 620px) {
+      main { width: min(100% - 20px, 780px); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
+      .auth { grid-template-columns: 1fr; padding: 16px; }
+      .section { padding: 16px; }
+      .fields { grid-template-columns: 1fr; }
+      .fields .wide { grid-column: 1; }
+    }
+  </style>
+  <link rel="stylesheet" href="/assets/app-menu.css">
+</head>
+<body>
+<main>
+  <section class="panel" aria-label="할 일">
+    <div id="auth" class="auth" hidden>
+      <div>
+        <label for="login-name">이름</label>
+        <input id="login-name" autocomplete="username" maxlength="50">
+        <label for="login-password">비밀번호</label>
+        <input id="login-password" type="password" autocomplete="current-password">
+      </div>
+      <div><button id="login" type="button">로그인</button></div>
+    </div>
+    <p id="status" role="status"></p>
+    <div class="section">
+      <h2>새 할 일</h2>
+      <form id="new-form" class="new">
+        <input id="new-title" maxlength="200" aria-label="할 일" placeholder="예: 분리수거">
+        <button type="submit">추가</button>
+      </form>
+      <div class="access">
+        <label>공개 <select id="new-visibility"><option value="HOUSEHOLD">가족 전체</option><option value="RESTRICTED">선택한 구성원</option></select></label>
+        <span id="new-allowed"></span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="filters">
+        <div class="tabs">
+          <button type="button" id="show-all" aria-pressed="true">전체</button>
+          <button type="button" id="show-mine" aria-pressed="false">내 할 일</button>
+        </div>
+        <label><input id="show-closed" type="checkbox"> 완료·취소 포함</label>
+      </div>
+      <div id="focus-bar" hidden>
+        <button type="button" id="leave-focus" class="quiet">← 전체로</button>
+        <span id="focus-title"></span>
+      </div>
+      <div id="groups"></div>
+      <p id="no-todos" class="empty" hidden>할 일이 없습니다.</p>
+    </div>
+  </section>
+  <dialog id="detail" aria-label="할 일 상세">
+    <form id="detail-form" method="dialog">
+      <label for="detail-title">제목</label>
+      <input id="detail-title" maxlength="200">
+      <div class="fields">
+        <div><label for="detail-status">상태</label><select id="detail-status"></select></div>
+        <div><label for="detail-priority">우선순위</label><select id="detail-priority"></select></div>
+        <div><label for="detail-assignee">담당자</label><select id="detail-assignee"></select></div>
+        <div><label for="detail-due">마감일</label><input id="detail-due" type="date"></div>
+        <div class="wide"><label for="detail-description">설명</label><textarea id="detail-description" maxlength="4000"></textarea></div>
+        <div class="wide" id="detail-access-field">
+          <label>공개</label>
+          <div class="access">
+            <select id="detail-visibility"><option value="HOUSEHOLD">가족 전체</option><option value="RESTRICTED">선택한 구성원</option></select>
+            <span id="detail-allowed"></span>
+          </div>
+          <div class="hint">하위 할 일은 최상위 할 일의 공개 범위를 따릅니다.</div>
+        </div>
+        <div class="wide">
+          <label for="subtask-title">하위 할 일</label>
+          <div class="new">
+            <input id="subtask-title" maxlength="200" placeholder="하위 할 일 추가">
+            <button type="button" id="add-subtask" class="quiet">추가</button>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="delete-todo" class="danger">삭제</button>
+        <div>
+          <button type="button" id="close-detail" class="quiet">닫기</button>
+          <button type="button" id="save-detail">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+</main>
+<script src="/assets/http-auth-session.js"></script>
+<script src="/assets/app-menu.js"></script>
+<script>
+  const STATUSES = [
+    { value: 'TODO', name: '할 일' },
+    { value: 'IN_PROGRESS', name: '진행 중' },
+    { value: 'DONE', name: '완료' },
+    { value: 'CANCELED', name: '취소' }
+  ];
+  const PRIORITIES = [
+    { value: 'NONE', name: '없음', mark: '' },
+    { value: 'URGENT', name: '긴급', mark: '!!' },
+    { value: 'HIGH', name: '높음', mark: '↑' },
+    { value: 'MEDIUM', name: '보통', mark: '–' },
+    { value: 'LOW', name: '낮음', mark: '↓' }
+  ];
+  // Levels of subtasks shown under a todo in the list; deeper ones open with the todo they are under.
+  const SHOWN_DEPTH = 3;
+
+  const status = document.getElementById('status');
+  const auth = document.getElementById('auth');
+  const groups = document.getElementById('groups');
+  const noTodos = document.getElementById('no-todos');
+  const showAll = document.getElementById('show-all');
+  const showMine = document.getElementById('show-mine');
+  const showClosed = document.getElementById('show-closed');
+  const focusBar = document.getElementById('focus-bar');
+  const detail = document.getElementById('detail');
+
+  let members = [];
+  let mine = false;
+  let focused = null;
+  let opened = null;
+
+  document.getElementById('login').addEventListener('click', authenticate);
+  showAll.addEventListener('click', function () { setMine(false); });
+  showMine.addEventListener('click', function () { setMine(true); });
+  showClosed.addEventListener('change', loadTodos);
+  document.getElementById('leave-focus').addEventListener('click', function () {
+    focused = null;
+    loadTodos();
+  });
+  document.getElementById('new-visibility').addEventListener('change', function (event) {
+    showAllowed(document.getElementById('new-allowed'), event.target.value, []);
+  });
+  document.getElementById('detail-visibility').addEventListener('change', function (event) {
+    showAllowed(document.getElementById('detail-allowed'), event.target.value, []);
+  });
+  document.getElementById('new-form').addEventListener('submit', createTodo);
+  document.getElementById('add-subtask').addEventListener('click', addSubtask);
+  document.getElementById('save-detail').addEventListener('click', saveDetail);
+  document.getElementById('delete-todo').addEventListener('click', deleteTodo);
+  document.getElementById('close-detail').addEventListener('click', function () { detail.close(); });
+  fillOptions(document.getElementById('detail-status'), STATUSES);
+  fillOptions(document.getElementById('detail-priority'), PRIORITIES);
+
+  function setMine(value) {
+    mine = value;
+    focused = null;
+    showAll.setAttribute('aria-pressed', String(!value));
+    showMine.setAttribute('aria-pressed', String(value));
+    loadTodos();
+  }
+
+  async function loadAll() {
+    try {
+      members = (await request('/api/household/members')).members;
+      fillOptions(document.getElementById('detail-assignee'), [{ value: '', name: '없음' }].concat(
+        members.map(function (member) { return { value: member.userId, name: member.name }; })));
+      await loadTodos();
+    } catch (error) {
+      showError(error, {});
+    }
+  }
+
+  async function loadTodos() {
+    try {
+      if (focused) {
+        const tree = (await request('/api/todos/' + encodeURIComponent(focused))).todos;
+        focusBar.hidden = false;
+        document.getElementById('focus-title').textContent = tree[0].title;
+        showGroups(tree.slice(0, 1), tree);
+        return;
+      }
+      focusBar.hidden = true;
+      const statuses = showClosed.checked ? STATUSES.map(function (s) { return s.value; }) : ['TODO', 'IN_PROGRESS'];
+      const query = '?status=' + statuses.join(',') + (mine ? '&assignee=me' : '');
+      const todos = (await request('/api/todos' + query)).todos;
+      const ids = new Set(todos.map(function (todo) { return todo.id; }));
+      // A todo whose parent is not listed is shown at the top, so a filtered-out parent hides none of its subtasks.
+      const tops = mine ? todos : todos.filter(function (todo) { return !todo.parentId || !ids.has(todo.parentId); });
+      showGroups(tops, mine ? [] : todos);
+    } catch (error) {
+      // Only a caller in no household is refused the list, so they are sent to join one.
+      if (error instanceof TodoError && error.status === 403) {
+        window.location.assign('/family');
+        return;
+      }
+      showError(error, { 404: '이 할 일을 볼 수 없습니다.' });
+    }
+  }
+
+  // Lists [tops] grouped by status, each with the subtasks in [all] under it.
+  function showGroups(tops, all) {
+    const childrenOf = new Map();
+    all.forEach(function (todo) {
+      if (!todo.parentId) return;
+      if (!childrenOf.has(todo.parentId)) childrenOf.set(todo.parentId, []);
+      childrenOf.get(todo.parentId).push(todo);
+    });
+    groups.replaceChildren.apply(groups, STATUSES.map(function (statusOption) {
+      const inStatus = tops.filter(function (todo) { return todo.status === statusOption.value; });
+      if (inStatus.length === 0) return null;
+      const group = document.createElement('div');
+      group.className = 'group';
+      const heading = document.createElement('h3');
+      heading.textContent = statusOption.name + ' ' + inStatus.length;
+      group.append(heading, todoList(inStatus, childrenOf, 0));
+      return group;
+    }).filter(Boolean));
+    noTodos.hidden = tops.length > 0;
+  }
+
+  function todoList(todos, childrenOf, depth) {
+    const list = document.createElement('ul');
+    list.className = 'todos';
+    todos.forEach(function (todo) {
+      const item = document.createElement('li');
+      item.appendChild(todoRow(todo, childrenOf));
+      const children = childrenOf.get(todo.id) || [];
+      if (children.length > 0 && depth < SHOWN_DEPTH) {
+        item.appendChild(todoList(children, childrenOf, depth + 1));
+      } else if (children.length > 0) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'more';
+        more.textContent = '하위 ' + children.length + '개 더 보기';
+        more.addEventListener('click', function () { focus(todo.id); });
+        item.appendChild(more);
+      }
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function todoRow(todo, childrenOf) {
+    const row = document.createElement('div');
+    row.className = 'todo';
+    row.dataset.status = todo.status;
+    const priority = document.createElement('span');
+    priority.className = 'priority';
+    priority.dataset.priority = todo.priority;
+    priority.textContent = optionOf(PRIORITIES, todo.priority).mark;
+    priority.title = '우선순위 ' + optionOf(PRIORITIES, todo.priority).name;
+    const title = document.createElement('span');
+    title.className = 'title';
+    title.textContent = todo.title;
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    pill.textContent = optionOf(STATUSES, todo.status).name;
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    const children = childrenOf.get(todo.id) || [];
+    const parts = [];
+    if (todo.assigneeId) parts.push(nameOf(todo.assigneeId));
+    if (children.length > 0) {
+      parts.push('하위 ' + children.filter(function (c) { return c.status === 'DONE'; }).length + '/' + children.length + ' 완료');
+    }
+    meta.textContent = parts.join(' · ');
+    if (todo.due) {
+      const due = document.createElement('span');
+      due.textContent = (parts.length ? ' · ' : '') + '마감 ' + todo.due;
+      if (isOverdue(todo)) due.className = 'due-over';
+      meta.appendChild(due);
+    }
+    row.append(priority, title, pill, meta);
+    row.addEventListener('click', function () { openDetail(todo); });
+    return row;
+  }
+
+  async function createTodo(event) {
+    event.preventDefault();
+    const input = document.getElementById('new-title');
+    if (!input.value.trim()) {
+      input.focus();
+      return;
+    }
+    try {
+      await request('/api/todos', jsonRequest('POST', {
+        title: input.value,
+        access: chosenAccess(document.getElementById('new-visibility'), document.getElementById('new-allowed'))
+      }));
+      input.value = '';
+      setStatus('', '');
+      loadTodos();
+    } catch (error) {
+      showError(error, { 400: '선택한 구성원에는 나를 포함해야 합니다.' });
+    }
+  }
+
+  async function openDetail(todo) {
+    opened = todo;
+    document.getElementById('detail-title').value = todo.title;
+    document.getElementById('detail-description').value = todo.description;
+    document.getElementById('detail-status').value = todo.status;
+    document.getElementById('detail-priority').value = todo.priority;
+    document.getElementById('detail-assignee').value = todo.assigneeId || '';
+    document.getElementById('detail-due').value = todo.due || '';
+    document.getElementById('subtask-title').value = '';
+    const accessField = document.getElementById('detail-access-field');
+    accessField.hidden = !todo.access;
+    if (todo.access) {
+      document.getElementById('detail-visibility').value = todo.access.visibility;
+      showAllowed(document.getElementById('detail-allowed'), todo.access.visibility, todo.access.allowedUserIds);
+    }
+    detail.showModal();
+  }
+
+  async function saveDetail() {
+    try {
+      const changes = changesOf(opened);
+      if (changes.length > 0) await request('/api/todos/' + encodeURIComponent(opened.id), jsonRequest('PATCH', { changes: changes }));
+      if (opened.access) await saveAccess();
+      detail.close();
+      setStatus('ready', '저장했습니다.');
+      loadTodos();
+    } catch (error) {
+      showError(error, {
+        400: '담당자는 이 할 일을 볼 수 있는 구성원이어야 하고, 선택한 구성원에는 나를 포함해야 합니다.',
+        403: '공개 범위는 만든 사람이나 관리자만 바꿀 수 있습니다.',
+        409: '다른 사람이 먼저 고쳤습니다. 다시 열어 확인하세요.'
+      });
+    }
+  }
+
+  async function saveAccess() {
+    const access = chosenAccess(document.getElementById('detail-visibility'), document.getElementById('detail-allowed'));
+    const before = opened.access;
+    if (access.visibility === before.visibility &&
+      access.allowedUserIds.slice().sort().join() === before.allowedUserIds.slice().sort().join()) return;
+    await request('/api/todos/' + encodeURIComponent(opened.id) + '/access', jsonRequest('PUT', access));
+  }
+
+  // The changes the detail form makes to [todo], in the order they are made.
+  function changesOf(todo) {
+    const changes = [];
+    const title = document.getElementById('detail-title').value;
+    const description = document.getElementById('detail-description').value;
+    const statusValue = document.getElementById('detail-status').value;
+    const priority = document.getElementById('detail-priority').value;
+    const assignee = document.getElementById('detail-assignee').value;
+    const due = document.getElementById('detail-due').value;
+    if (title !== todo.title) changes.push({ type: 'rename', title: title });
+    if (description !== todo.description) changes.push({ type: 'describe', description: description });
+    if (statusValue !== todo.status) changes.push({ type: 'status', status: statusValue });
+    if (priority !== todo.priority) changes.push({ type: 'priority', priority: priority });
+    if (assignee !== (todo.assigneeId || '')) changes.push(assignee ? { type: 'assign', assigneeId: assignee } : { type: 'unassign' });
+    if (due !== (todo.due || '')) changes.push(due ? { type: 'reschedule', due: due } : { type: 'clear-due' });
+    return changes;
+  }
+
+  async function addSubtask() {
+    const input = document.getElementById('subtask-title');
+    if (!input.value.trim()) {
+      input.focus();
+      return;
+    }
+    try {
+      await request('/api/todos', jsonRequest('POST', { title: input.value, parentId: opened.id }));
+      input.value = '';
+      setStatus('ready', '하위 할 일을 추가했습니다.');
+      loadTodos();
+    } catch (error) {
+      showError(error, {});
+    }
+  }
+
+  async function deleteTodo() {
+    if (!window.confirm('이 할 일과 그 아래 하위 할 일을 모두 삭제할까요?')) return;
+    try {
+      await request('/api/todos/' + encodeURIComponent(opened.id), { method: 'DELETE' });
+      detail.close();
+      if (focused === opened.id) focused = null;
+      setStatus('ready', '삭제했습니다.');
+      loadTodos();
+    } catch (error) {
+      showError(error, { 403: '만든 사람이나 관리자만 삭제할 수 있습니다.' });
+    }
+  }
+
+  function focus(id) {
+    focused = id;
+    loadTodos();
+  }
+
+  // Shows a checkbox per household member when [visibility] is RESTRICTED, with [allowed] checked.
+  function showAllowed(container, visibility, allowed) {
+    if (visibility !== 'RESTRICTED') {
+      container.replaceChildren();
+      return;
+    }
+    container.replaceChildren.apply(container, members.map(function (member) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = member.userId;
+      box.checked = allowed.indexOf(member.userId) >= 0;
+      label.append(box, document.createTextNode(member.name));
+      return label;
+    }));
+  }
+
+  function chosenAccess(visibilitySelect, allowedContainer) {
+    const visibility = visibilitySelect.value;
+    const allowedUserIds = visibility === 'RESTRICTED'
+      ? Array.from(allowedContainer.querySelectorAll('input:checked')).map(function (box) { return box.value; })
+      : [];
+    return { visibility: visibility, allowedUserIds: allowedUserIds };
+  }
+
+  function isOverdue(todo) {
+    const today = new Date();
+    const local = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return (todo.status === 'TODO' || todo.status === 'IN_PROGRESS') && todo.due < local;
+  }
+
+  function nameOf(userId) {
+    const member = members.find(function (m) { return m.userId === userId; });
+    return member ? member.name : userId;
+  }
+
+  function optionOf(options, value) {
+    return options.find(function (option) { return option.value === value; });
+  }
+
+  function fillOptions(select, options) {
+    select.replaceChildren.apply(select, options.map(function (option) {
+      const element = document.createElement('option');
+      element.value = option.value;
+      element.textContent = option.name;
+      return element;
+    }));
+  }
+
+  function jsonRequest(method, body) {
+    return { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  }
+
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw new TodoError(response.status);
+    return response.status === 204 ? null : response.json();
+  }
+
+  function TodoError(status) {
+    this.status = status;
+  }
+
+  function showError(error, messages) {
+    if (error instanceof TodoError && error.status === 401) {
+      auth.hidden = false;
+      setStatus('', '로그인이 필요합니다.');
+      document.getElementById('login-name').focus();
+      return;
+    }
+    setStatus('error', (error instanceof TodoError && messages[error.status]) ||
+      '요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.');
+  }
+
+  function setStatus(state, text) {
+    status.dataset.state = state;
+    status.textContent = text;
+  }
+
+  async function authenticate() {
+    const login = document.getElementById('login');
+    const password = document.getElementById('login-password');
+    login.disabled = true;
+    try {
+      await window.HomeSecondBrainAuth.login(document.getElementById('login-name').value, password.value);
+      password.value = '';
+      auth.hidden = true;
+      setStatus('', '');
+      loadAll();
+    } catch (error) {
+      setStatus('error', error.message);
+    } finally {
+      login.disabled = false;
+    }
+  }
+
+  function trackVisualViewportHeight() {
+    const applyHeight = function () {
+      document.documentElement.style.setProperty('--viewport-height', window.visualViewport.height + 'px');
+    };
+    window.visualViewport.addEventListener('resize', applyHeight);
+    applyHeight();
+  }
+
+  trackVisualViewportHeight();
+  loadAll();
+</script>
+</body>
+</html>

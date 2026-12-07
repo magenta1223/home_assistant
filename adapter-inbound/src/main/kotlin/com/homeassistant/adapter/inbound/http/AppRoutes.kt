@@ -15,6 +15,7 @@ import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.household.Households
+import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.domain.identity.UserId
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
@@ -42,6 +43,7 @@ fun Application.configureRoutes(
     contextAccess: ContextAccess,
     searchMemory: SearchMemory,
     findTransactions: FindTransactions,
+    todos: Todos,
     readiness: () -> Boolean = { true },
 ) {
     configureHttpAuthentication(httpApiKeys, authentication)
@@ -62,6 +64,7 @@ fun Application.configureRoutes(
                 paymentMethodSettingRoutes(paymentMethodSettings)
                 routingAccountRoutes(routingAccounts)
                 importBacklogRoutes(importBacklog)
+                todoRoutes(todos)
             }
         }
     }

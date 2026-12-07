@@ -1,5 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
+import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.adapter.inbound.common.UnusedChat
 import com.homeassistant.adapter.inbound.common.UnusedContextAccess
 import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
@@ -100,6 +101,7 @@ class HouseholdMembershipGuardTest {
                 contextAccess = UnusedContextAccess,
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
             )
         }
     }

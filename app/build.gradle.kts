@@ -34,6 +34,7 @@ dependencies {
     implementation(project(":feature-sourceimport"))
     implementation(project(":feature-chat"))
     implementation(project(":feature-memory-xmemory"))
+    implementation(project(":feature-todo"))
 
     // Ktor server
     implementation(libs.ktor.server.core)

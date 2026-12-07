@@ -18,6 +18,7 @@ import com.homeassistant.application.port.outbound.household.HouseholdMembers
 import com.homeassistant.application.port.outbound.household.PermissionPolicy
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
+import com.homeassistant.feature.todo.port.outbound.TodoRepository
 
 data class RepositoryStores(
     val sourceRecords: SourceRecordRepository,
@@ -38,4 +39,5 @@ data class RepositoryStores(
     val permissions: PermissionPolicy,
     val paymentMethodSettings: PaymentMethodSettingRepository,
     val routingAccounts: RoutingAccountRepository,
+    val todos: TodoRepository,
 )

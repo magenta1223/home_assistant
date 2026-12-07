@@ -69,5 +69,5 @@ fun Application.configureRoutes(
         }
     }
     // Context tools authenticate with the per-turn context token instead of a user login.
-    contextToolServer(contextAccess, householdMembership, searchMemory, findTransactions)
+    contextToolServer(contextAccess, householdMembership, searchMemory, findTransactions, todos, households)
 }

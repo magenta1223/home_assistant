@@ -3,6 +3,8 @@ package com.homeassistant.adapter.inbound.mcp
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
+import com.homeassistant.application.port.inbound.household.Households
+import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
 import com.homeassistant.configuration.AppConfig
@@ -38,17 +40,20 @@ import java.time.format.DateTimeParseException
  * Serves the context tools an agent calls while it answers, over MCP Streamable HTTP at
  * [AppConfig.ROUTE_CONTEXT_TOOLS]. Each request is answered statelessly as the user its bearer context token was
  * issued for, so the agent cannot name a user; a request without a valid token is rejected with 401, and one whose
- * user is in no household as [householdMembership] tells with 403, before any MCP message is read.
+ * user is in no household as [householdMembership] tells with 403, before any MCP message is read. Besides memory and
+ * transactions, the agent finds, creates and changes the household's todos with [todos].
  */
 fun Application.contextToolServer(
     contextAccess: ContextAccess,
     householdMembership: HouseholdMembershipCheck,
     searchMemory: SearchMemory,
     findTransactions: FindTransactions,
+    todos: Todos,
+    households: Households,
 ) {
     authenticateContextOwner(contextAccess, householdMembership)
     mcpStatelessStreamableHttp(path = AppConfig.ROUTE_CONTEXT_TOOLS) {
-        toolsFor(call.attributes[CONTEXT_OWNER], searchMemory, findTransactions)
+        toolsFor(call.attributes[CONTEXT_OWNER], searchMemory, findTransactions, todos, households)
     }
 }
 
@@ -76,7 +81,13 @@ private fun Application.authenticateContextOwner(contextAccess: ContextAccess, h
 }
 
 /** The tools answering as [owner]. */
-private fun toolsFor(owner: UserId, searchMemory: SearchMemory, findTransactions: FindTransactions): Server =
+private fun toolsFor(
+    owner: UserId,
+    searchMemory: SearchMemory,
+    findTransactions: FindTransactions,
+    todos: Todos,
+    households: Households,
+): Server =
     Server(
         Implementation(name = SERVER_NAME, version = SERVER_VERSION),
         ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
@@ -115,6 +126,7 @@ private fun toolsFor(owner: UserId, searchMemory: SearchMemory, findTransactions
             }
             textResult { transactionReport(search, findTransactions.find(owner, search)) }
         }
+        addTodoTools(owner, todos, households)
     }
 
 /**
@@ -140,20 +152,20 @@ private fun CallToolRequest.dateArgument(name: String): LocalDate {
 }
 
 /** Runs a blocking [lookup] off the request thread and returns its text. */
-private suspend fun textResult(lookup: () -> String): CallToolResult =
+internal suspend fun textResult(lookup: () -> String): CallToolResult =
     CallToolResult(content = listOf(TextContent(withContext(Dispatchers.IO) { lookup() })))
 
-private fun CallToolRequest.stringArgument(name: String): String? =
+internal fun CallToolRequest.stringArgument(name: String): String? =
     arguments?.get(name)?.jsonPrimitive?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
 
-private fun JsonObjectBuilder.string(name: String, description: String) {
+internal fun JsonObjectBuilder.string(name: String, description: String) {
     putJsonObject(name) {
         put("type", "string")
         put("description", description)
     }
 }
 
-private fun toolError(message: String) = CallToolResult(content = listOf(TextContent(message)), isError = true)
+internal fun toolError(message: String) = CallToolResult(content = listOf(TextContent(message)), isError = true)
 
 private val CONTEXT_OWNER = AttributeKey<UserId>("ContextOwner")
 private const val BEARER = "Bearer "

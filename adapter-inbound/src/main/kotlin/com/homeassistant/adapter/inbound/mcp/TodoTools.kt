@@ -1,0 +1,219 @@
+package com.homeassistant.adapter.inbound.mcp
+
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
+import com.homeassistant.application.port.inbound.household.Households
+import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
+import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
+import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
+import com.homeassistant.application.port.inbound.todo.TodoChangedConcurrentlyException
+import com.homeassistant.application.port.inbound.todo.TodoDraft
+import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
+import com.homeassistant.application.port.inbound.todo.TodoSearch
+import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoChange
+import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.domain.todo.TodoPlacement
+import com.homeassistant.domain.todo.TodoPriority
+import com.homeassistant.domain.todo.TodoStatus
+import io.modelcontextprotocol.kotlin.sdk.server.Server
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
+import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
+import kotlinx.serialization.json.buildJsonObject
+import java.time.DateTimeException
+import java.time.LocalDate
+
+/**
+ * Adds the tools with which an agent finds, creates and changes the household todos [owner] can see, as [owner]. The
+ * agent names members by their display names, which [households] resolves within [owner]'s household. Deleting a todo
+ * and changing who can see one are left to the todo page.
+ */
+internal fun Server.addTodoTools(owner: UserId, todos: Todos, households: Households) {
+    addTool(
+        name = FIND_TODOS,
+        description = "Lists the household todos the user can see, at any depth, the soonest due first. Each line is " +
+            "id | title | status | priority | due | assignee | parent id.",
+        inputSchema = ToolSchema(
+            properties = buildJsonObject {
+                string(STATUS, "Optional. Comma-separated statuses among $STATUS_NAMES. Defaults to TODO,IN_PROGRESS.")
+                string(ASSIGNEE, "Optional. Only todos assigned to this member: $ME or a household member's name.")
+                string(DUE_BY, "Optional. Only todos due on or before this day, as YYYY-MM-DD.")
+                string(QUERY, "Optional. Only todos whose title contains this text.")
+            },
+        ),
+        toolAnnotations = ToolAnnotations(readOnlyHint = true),
+    ) { request ->
+        answering {
+            val members = households.membersOf(owner)
+            todoReport(todos.find(owner, request.todoSearch(owner, members)), members)
+        }
+    }
+    addTool(
+        name = CREATE_TODO,
+        description = "Creates a household todo, or a subtask under parent_id. A top-level todo needs visibility: " +
+            "ask the user who may see it when they have not said. Returns the created todo as a find_todos line.",
+        inputSchema = ToolSchema(
+            properties = buildJsonObject {
+                string(TITLE, "What to do, in the user's language.")
+                string(PARENT_ID, "Optional. The id of the todo this is a subtask of; it is seen by whoever sees that one.")
+                string(
+                    VISIBILITY,
+                    "Required without parent_id. $HOUSEHOLD for the whole household, or comma-separated names of " +
+                        "the members who may see it, the user among them.",
+                )
+                string(ASSIGNEE, "Optional. $ME or a household member's name.")
+                string(DUE, "Optional. The due day, as YYYY-MM-DD.")
+                string(PRIORITY, "Optional. One of $PRIORITY_NAMES. Defaults to NONE.")
+                string(DESCRIPTION, "Optional. Details.")
+            },
+            required = listOf(TITLE),
+        ),
+        toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
+    ) { request ->
+        answering {
+            val members = households.membersOf(owner)
+            "Created: " + todoLine(todos.create(owner, request.todoDraft(owner, members)), members)
+        }
+    }
+    addTool(
+        name = UPDATE_TODO,
+        description = "Changes a household todo the user can see and returns it as a find_todos line.",
+        inputSchema = ToolSchema(
+            properties = buildJsonObject {
+                string(ID, "The todo's id from find_todos.")
+                string(TITLE, "Optional. The new title.")
+                string(STATUS, "Optional. One of $STATUS_NAMES.")
+                string(PRIORITY, "Optional. One of $PRIORITY_NAMES.")
+                string(ASSIGNEE, "Optional. $ME, a household member's name, or $NONE to unassign.")
+                string(DUE, "Optional. The due day as YYYY-MM-DD, or $NONE to clear it.")
+            },
+            required = listOf(ID),
+        ),
+        toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
+    ) { request ->
+        answering {
+            val members = households.membersOf(owner)
+            val id = TodoId(requireNotNull(request.stringArgument(ID)) { "$ID is required" })
+            todoLine(todos.update(owner, id, request.todoChanges(owner, members)), members)
+        }
+    }
+}
+
+/** The text [lookup] returns, or a tool error telling the agent why the request was refused. */
+private suspend fun answering(lookup: () -> String): CallToolResult =
+    try {
+        textResult(lookup)
+    } catch (error: IllegalArgumentException) {
+        toolError(error.message ?: "invalid arguments")
+    } catch (_: DateTimeException) {
+        toolError("dates must be given as YYYY-MM-DD")
+    } catch (error: TodoNotFoundException) {
+        toolError(error.message ?: "todo not found")
+    } catch (error: InvalidTodoAccessException) {
+        toolError(error.message ?: "invalid visibility")
+    } catch (error: AssigneeCannotSeeTodoException) {
+        toolError(error.message ?: "the assignee cannot see the todo")
+    } catch (error: TodoChangedConcurrentlyException) {
+        toolError(error.message ?: "the todo was changed meanwhile")
+    } catch (_: PermissionDeniedException) {
+        toolError("permission denied")
+    }
+
+private fun CallToolRequest.todoSearch(owner: UserId, members: List<HouseholdMember>) = TodoSearch(
+    statuses = stringArgument(STATUS)?.let(::statusesOf) ?: setOf(TodoStatus.TODO, TodoStatus.IN_PROGRESS),
+    assignee = stringArgument(ASSIGNEE)?.let { memberNamed(it, owner, members) },
+    dueOnOrBefore = stringArgument(DUE_BY)?.let(LocalDate::parse),
+    titleContains = stringArgument(QUERY),
+)
+
+private fun CallToolRequest.todoDraft(owner: UserId, members: List<HouseholdMember>) = TodoDraft(
+    title = requireNotNull(stringArgument(TITLE)) { "$TITLE is required" },
+    placement = stringArgument(PARENT_ID)?.let { NewTodoPlacement.Under(TodoId(it)) }
+        ?: NewTodoPlacement.TopLevel(accessOf(requireNotNull(stringArgument(VISIBILITY)) { VISIBILITY_REQUIRED }, owner, members)),
+    description = stringArgument(DESCRIPTION).orEmpty(),
+    priority = stringArgument(PRIORITY)?.let { TodoPriority.valueOf(it.uppercase()) } ?: TodoPriority.NONE,
+    due = stringArgument(DUE)?.let(LocalDate::parse),
+    assignee = stringArgument(ASSIGNEE)?.let { memberNamed(it, owner, members) },
+)
+
+/** The changes the arguments ask for, in a fixed order. */
+private fun CallToolRequest.todoChanges(owner: UserId, members: List<HouseholdMember>): List<TodoChange> {
+    val changes = listOfNotNull(
+        stringArgument(TITLE)?.let(TodoChange::Rename),
+        stringArgument(STATUS)?.let { TodoChange.ChangeStatus(TodoStatus.valueOf(it.uppercase())) },
+        stringArgument(PRIORITY)?.let { TodoChange.Reprioritize(TodoPriority.valueOf(it.uppercase())) },
+        stringArgument(ASSIGNEE)?.let {
+            if (it == NONE) TodoChange.Unassign else TodoChange.Assign(memberNamed(it, owner, members))
+        },
+        stringArgument(DUE)?.let { if (it == NONE) TodoChange.ClearDue else TodoChange.Reschedule(LocalDate.parse(it)) },
+    )
+    require(changes.isNotEmpty()) { "nothing to change" }
+    return changes
+}
+
+private fun statusesOf(names: String): Set<TodoStatus> =
+    names.split(',').mapTo(linkedSetOf()) { TodoStatus.valueOf(it.trim().uppercase()) }
+
+/** [HOUSEHOLD] or the members named in [names], comma-separated. */
+private fun accessOf(names: String, owner: UserId, members: List<HouseholdMember>): AccessControl =
+    if (names == HOUSEHOLD) {
+        AccessControl.HOUSEHOLD
+    } else {
+        AccessControl.restricted(names.split(',').map { memberNamed(it.trim(), owner, members) })
+    }
+
+private fun memberNamed(name: String, owner: UserId, members: List<HouseholdMember>): UserId =
+    if (name == ME) {
+        owner
+    } else {
+        members.firstOrNull { it.user.displayName == name }?.user?.userId
+            ?: throw IllegalArgumentException("no household member is named $name")
+    }
+
+/** [found] written for the agent: how many, then one line each. */
+private fun todoReport(found: List<Todo>, members: List<HouseholdMember>): String = buildString {
+    appendLine("${found.size} todos found.")
+    found.take(MAX_LISTED).forEach { appendLine(todoLine(it, members)) }
+    if (found.size > MAX_LISTED) appendLine("(${found.size - MAX_LISTED} more not listed)")
+}.trimEnd()
+
+private fun todoLine(todo: Todo, members: List<HouseholdMember>): String =
+    listOf(
+        todo.id.value,
+        todo.title,
+        todo.status.name,
+        todo.priority.name,
+        todo.due?.let { "due $it" } ?: "no due day",
+        todo.assignee?.let { nameOf(it, members) } ?: "unassigned",
+        (todo.placement as? TodoPlacement.Subtask)?.let { "under ${it.parent.value}" } ?: "top-level",
+    ).joinToString(" | ", prefix = "- ")
+
+private fun nameOf(userId: UserId, members: List<HouseholdMember>): String =
+    members.firstOrNull { it.user.userId == userId }?.user?.displayName ?: userId.value
+
+private const val FIND_TODOS = "find_todos"
+private const val CREATE_TODO = "create_todo"
+private const val UPDATE_TODO = "update_todo"
+private const val ID = "id"
+private const val TITLE = "title"
+private const val DESCRIPTION = "description"
+private const val STATUS = "status"
+private const val PRIORITY = "priority"
+private const val ASSIGNEE = "assignee"
+private const val DUE = "due"
+private const val DUE_BY = "due_by"
+private const val QUERY = "query"
+private const val PARENT_ID = "parent_id"
+private const val VISIBILITY = "visibility"
+private const val HOUSEHOLD = "household"
+private const val ME = "me"
+private const val NONE = "none"
+private const val MAX_LISTED = 200
+private const val VISIBILITY_REQUIRED = "$VISIBILITY is required for a top-level todo: ask the user who may see it"
+private val STATUS_NAMES = TodoStatus.entries.joinToString(", ")
+private val PRIORITY_NAMES = TodoPriority.entries.joinToString(", ")

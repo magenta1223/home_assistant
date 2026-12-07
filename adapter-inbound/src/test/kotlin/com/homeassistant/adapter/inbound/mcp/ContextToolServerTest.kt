@@ -4,7 +4,24 @@ import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
+import com.homeassistant.adapter.inbound.common.FixedHouseholds
+import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
+import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
+import com.homeassistant.application.port.inbound.todo.TodoDraft
+import com.homeassistant.application.port.inbound.todo.TodoSearch
+import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.household.HouseholdMember
+import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.domain.identity.RegisteredUser
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoChange
+import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.domain.todo.TodoPlacement
+import com.homeassistant.domain.todo.TodoPriority
+import com.homeassistant.domain.todo.TodoStatus
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.identity.UserId
@@ -31,6 +48,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.Test
@@ -39,13 +57,13 @@ import kotlin.test.assertTrue
 
 class ContextToolServerTest {
     @Test
-    fun `search_memory and find_transactions are listed as tools`() = testApplication {
+    fun `memory, transaction and todo tools are listed`() = testApplication {
         application { serve(RecordingSearch()) }
 
         val tools = rpc("tools/list", "{}", token = TURN_TOKEN).result()["tools"]!!.jsonArray
 
         assertEquals(
-            listOf("search_memory", "find_transactions"),
+            listOf("search_memory", "find_transactions", "find_todos", "create_todo", "update_todo"),
             tools.map { it.jsonObject["name"]!!.jsonPrimitive.content },
         )
     }
@@ -138,6 +156,81 @@ class ContextToolServerTest {
     }
 
     @Test
+    fun `find_todos finds the owner's open todos assigned to them and names the assignee`() = testApplication {
+        val todos = RecordingTodos()
+        application { serve(RecordingSearch(), todos = todos) }
+
+        val result = rpc(
+            "tools/call",
+            """{"name":"find_todos","arguments":{"assignee":"me","due_by":"2026-12-13"}}""",
+            token = TURN_TOKEN,
+        ).result()
+
+        assertEquals(
+            listOf(TodoSearch(setOf(TodoStatus.TODO, TodoStatus.IN_PROGRESS), OWNER, LocalDate.of(2026, 12, 13))),
+            todos.searches,
+        )
+        assertEquals(
+            """
+            1 todos found.
+            - todo-1 | 분리수거 | TODO | NONE | due 2026-12-09 | 동훈 | top-level
+            """.trimIndent(),
+            result.text(),
+        )
+    }
+
+    @Test
+    fun `create_todo shares a top-level todo with the members it names`() = testApplication {
+        val todos = RecordingTodos()
+        application { serve(RecordingSearch(), todos = todos) }
+
+        rpc(
+            "tools/call",
+            """{"name":"create_todo","arguments":{"title":"선물 준비","visibility":"동훈, 승민","assignee":"승민"}}""",
+            token = TURN_TOKEN,
+        ).result()
+
+        assertEquals(
+            TodoDraft(
+                title = "선물 준비",
+                placement = NewTodoPlacement.TopLevel(AccessControl.restricted(listOf(OWNER, PARTNER))),
+                assignee = PARTNER,
+            ),
+            todos.drafts.single(),
+        )
+    }
+
+    @Test
+    fun `create_todo without visibility asks the agent to ask the user`() = testApplication {
+        val todos = RecordingTodos()
+        application { serve(RecordingSearch(), todos = todos) }
+
+        val result = rpc(
+            "tools/call",
+            """{"name":"create_todo","arguments":{"title":"분리수거"}}""",
+            token = TURN_TOKEN,
+        ).result()
+
+        assertEquals(true, result["isError"]!!.jsonPrimitive.boolean)
+        assertTrue(result.text().contains("ask the user"))
+        assertTrue(todos.drafts.isEmpty())
+    }
+
+    @Test
+    fun `update_todo makes the asked changes`() = testApplication {
+        val todos = RecordingTodos()
+        application { serve(RecordingSearch(), todos = todos) }
+
+        rpc(
+            "tools/call",
+            """{"name":"update_todo","arguments":{"id":"todo-1","status":"done","assignee":"none"}}""",
+            token = TURN_TOKEN,
+        ).result()
+
+        assertEquals(listOf(listOf(TodoChange.ChangeStatus(TodoStatus.DONE), TodoChange.Unassign)), todos.changes)
+    }
+
+    @Test
     fun `a request with a context token that grants nothing is rejected with 401`() = testApplication {
         val search = RecordingSearch()
         application { serve(search) }
@@ -177,6 +270,7 @@ class ContextToolServerTest {
         searchMemory: SearchMemory,
         findTransactions: FindTransactions = RecordingTransactions(emptyList()),
         householdMembership: HouseholdMembershipCheck = HouseholdMembershipCheck { true },
+        todos: Todos = UnusedTodos,
     ) {
         install(ContentNegotiation) { json(JsonSerializer.json) }
         contextToolServer(
@@ -184,6 +278,8 @@ class ContextToolServerTest {
             householdMembership,
             searchMemory,
             findTransactions,
+            todos,
+            FixedHouseholds { MEMBERS },
         )
     }
 
@@ -225,9 +321,57 @@ class ContextToolServerTest {
         }
     }
 
+    /** Keeps what it was asked and finds one todo assigned to the owner. */
+    private class RecordingTodos : Todos {
+        val drafts = mutableListOf<TodoDraft>()
+        val searches = mutableListOf<TodoSearch>()
+        val changes = mutableListOf<List<TodoChange>>()
+
+        override fun create(requester: UserId, draft: TodoDraft): Todo {
+            drafts += draft
+            return ASSIGNED_TODO
+        }
+
+        override fun find(requester: UserId, search: TodoSearch): List<Todo> {
+            searches += search
+            return listOf(ASSIGNED_TODO)
+        }
+
+        override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> = error("unused")
+
+        override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo {
+            this.changes += changes
+            return ASSIGNED_TODO
+        }
+
+        override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
+
+        override fun delete(requester: UserId, id: TodoId) = error("unused")
+    }
+
     private companion object {
         const val TURN_TOKEN = "turn-token"
         val OWNER = UserId("member-1")
+        val PARTNER = UserId("member-2")
+        val MEMBERS = listOf(
+            HouseholdMember(RegisteredUser(OWNER, "동훈"), HouseholdRole.ADMIN),
+            HouseholdMember(RegisteredUser(PARTNER, "승민"), HouseholdRole.MEMBER),
+        )
+        val ASSIGNED_TODO = Todo(
+            id = TodoId("todo-1"),
+            household = HouseholdId("home"),
+            placement = TodoPlacement.TopLevel(AccessControl.HOUSEHOLD),
+            title = "분리수거",
+            description = "",
+            status = TodoStatus.TODO,
+            priority = TodoPriority.NONE,
+            due = LocalDate.of(2026, 12, 9),
+            assignee = OWNER,
+            createdBy = OWNER,
+            createdAt = Instant.parse("2026-12-07T00:00:00Z"),
+            completedAt = null,
+            version = 1,
+        )
         val LUNCH = FinanceTransaction(
             ownerId = OWNER,
             occurredAt = LocalDateTime.of(2026, 11, 3, 12, 30, 15),

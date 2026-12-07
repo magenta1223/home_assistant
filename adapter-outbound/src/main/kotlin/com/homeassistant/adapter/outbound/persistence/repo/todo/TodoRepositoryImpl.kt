@@ -1,0 +1,210 @@
+package com.homeassistant.adapter.outbound.persistence.repo.todo
+
+import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
+import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserTable
+import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
+import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.access.Visibility
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.domain.todo.TodoPlacement
+import com.homeassistant.domain.todo.TodoPriority
+import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
+import com.homeassistant.feature.todo.port.outbound.TodoCriteria
+import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import org.jetbrains.exposed.sql.LikePattern
+import org.jetbrains.exposed.sql.Op
+import org.jetbrains.exposed.sql.Query
+import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.batchInsert
+import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.or
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.statements.UpdateBuilder
+import org.jetbrains.exposed.sql.update
+import java.time.Instant
+import java.time.LocalDate
+
+internal class TodoRepositoryImpl(private val db: SqliteDatabases) : TodoRepository {
+
+    override fun findVisible(id: TodoId, reader: UserId): Todo? = db.read {
+        toTodos(TodoTable.selectAll().where { (TodoTable.id eq id.value) and visibleTo(reader) }).singleOrNull()
+    }
+
+    override fun findVisibleMatching(criteria: TodoCriteria): List<Todo> = db.read {
+        toTodos(
+            TodoTable.selectAll()
+                .where(matching(criteria))
+                .orderBy(
+                    TodoTable.dueDate.isNull() to SortOrder.ASC,
+                    TodoTable.dueDate to SortOrder.ASC,
+                    TodoTable.createdAt to SortOrder.ASC,
+                ),
+        )
+    }
+
+    override fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo> = db.read {
+        val path = TodoTable.select(TodoTable.path)
+            .where { (TodoTable.id eq id.value) and visibleTo(reader) }
+            .singleOrNull()
+            ?.get(TodoTable.path)
+            ?: return@read emptyList()
+        toTodos(TodoTable.selectAll().where { TodoTable.path like startingWith(path) }.orderBy(TodoTable.path))
+    }
+
+    override fun save(todo: Todo): Todo = db.write {
+        if (todo.version == 0L) add(todo) else replace(todo)
+        replaceAllowedUsers(todo)
+        todo.copy(version = todo.version + 1)
+    }
+
+    override fun deleteSubtree(id: TodoId) {
+        db.write {
+            val path = TodoTable.select(TodoTable.path).where { TodoTable.id eq id.value }.singleOrNull()
+                ?.get(TodoTable.path)
+                ?: return@write
+            TodoAllowedUserTable.deleteWhere { TodoAllowedUserTable.todoId eq id.value }
+            TodoTable.deleteWhere { TodoTable.path like startingWith(path) }
+        }
+    }
+
+    private fun add(todo: Todo) {
+        val path = when (val placement = todo.placement) {
+            is TodoPlacement.TopLevel -> "/${todo.id.value}/"
+            is TodoPlacement.Subtask -> pathOf(placement.parent) + "${todo.id.value}/"
+        }
+        TodoTable.insert {
+            it[id] = todo.id.value
+            it[householdId] = todo.household.value
+            it[parentId] = (todo.placement as? TodoPlacement.Subtask)?.parent?.value
+            it[rootId] = todo.root.value
+            it[TodoTable.path] = path
+            it[createdBy] = todo.createdBy.value
+            it[createdAt] = todo.createdAt.toEpochMilli()
+            it.setContent(todo)
+        }
+    }
+
+    /** Replaces the stored todo of [todo]'s version, or throws [TodoChangeConflict] when none is stored any more. */
+    private fun replace(todo: Todo) {
+        val updated = TodoTable.update({ (TodoTable.id eq todo.id.value) and (TodoTable.version eq todo.version) }) {
+            it.setContent(todo)
+        }
+        if (updated == 0) throw TodoChangeConflict(todo.id)
+    }
+
+    /** Sets what a todo may change after it is created, and the version it is saved as. */
+    private fun UpdateBuilder<*>.setContent(todo: Todo) {
+        this[TodoTable.title] = todo.title
+        this[TodoTable.description] = todo.description
+        this[TodoTable.status] = todo.status.name
+        this[TodoTable.priority] = todo.priority.name
+        this[TodoTable.dueDate] = todo.due?.toString()
+        this[TodoTable.assigneeId] = todo.assignee?.value
+        this[TodoTable.completedAt] = todo.completedAt?.toEpochMilli()
+        this[TodoTable.visibility] = (todo.placement as? TodoPlacement.TopLevel)?.access?.visibility?.name
+        this[TodoTable.version] = todo.version + 1
+    }
+
+    private fun replaceAllowedUsers(todo: Todo) {
+        val placement = todo.placement as? TodoPlacement.TopLevel ?: return
+        TodoAllowedUserTable.deleteWhere { TodoAllowedUserTable.todoId eq todo.id.value }
+        TodoAllowedUserTable.batchInsert(placement.access.allowedUserIds) { userId ->
+            this[TodoAllowedUserTable.todoId] = todo.id.value
+            this[TodoAllowedUserTable.userId] = userId
+        }
+    }
+
+    private fun pathOf(id: TodoId): String =
+        TodoTable.select(TodoTable.path).where { TodoTable.id eq id.value }.single()[TodoTable.path]
+
+    /** The SQL condition of [criteria]; a criterion that is not given adds no condition. */
+    private fun matching(criteria: TodoCriteria): Op<Boolean> =
+        listOfNotNull(
+            visibleTo(criteria.reader),
+            TodoTable.status inList criteria.statuses.map(TodoStatus::name),
+            criteria.assignee?.let { TodoTable.assigneeId eq it.value },
+            criteria.dueOnOrBefore?.let { TodoTable.dueDate lessEq it.toString() },
+            criteria.titleContains?.let { TodoTable.title like containing(it) },
+        ).reduce(Op<Boolean>::and)
+
+    /**
+     * Todos [reader] can see now, as [AccessControl.isVisibleTo] decides for the top-level todo each one sits under:
+     * one of [reader]'s household that is shared with the household or names [reader].
+     */
+    private fun visibleTo(reader: UserId): Op<Boolean> =
+        TodoTable.rootId inSubQuery TodoTable.select(TodoTable.id).where {
+            TodoTable.parentId.isNull() and
+                (TodoTable.householdId inSubQuery HouseholdCondition.householdOf(reader)) and
+                (
+                    (TodoTable.visibility eq Visibility.HOUSEHOLD.name) or
+                        (TodoTable.id inSubQuery allowedTodoIdsOf(reader))
+                    )
+        }
+
+    private fun allowedTodoIdsOf(reader: UserId): Query =
+        TodoAllowedUserTable.select(TodoAllowedUserTable.todoId).where { TodoAllowedUserTable.userId eq reader.value }
+
+    /** The todos of [rows], with the members each restricted top-level one is shared with. */
+    private fun toTodos(rows: Query): List<Todo> {
+        val found = rows.toList()
+        val allowed = allowedUsersOf(found.filter { it[TodoTable.visibility] == Visibility.RESTRICTED.name })
+        return found.map { it.toTodo(allowed[it[TodoTable.id]].orEmpty()) }
+    }
+
+    private fun allowedUsersOf(rows: List<ResultRow>): Map<String, List<String>> {
+        if (rows.isEmpty()) return emptyMap()
+        return TodoAllowedUserTable.selectAll()
+            .where { TodoAllowedUserTable.todoId inList rows.map { it[TodoTable.id] } }
+            .map { it[TodoAllowedUserTable.todoId] to it[TodoAllowedUserTable.userId] }
+            .groupBy({ it.first }, { it.second })
+    }
+
+    private fun ResultRow.toTodo(allowedUserIds: List<String>): Todo = Todo(
+        id = TodoId(this[TodoTable.id]),
+        household = HouseholdId(this[TodoTable.householdId]),
+        placement = placement(allowedUserIds),
+        title = this[TodoTable.title],
+        description = this[TodoTable.description],
+        status = TodoStatus.valueOf(this[TodoTable.status]),
+        priority = TodoPriority.valueOf(this[TodoTable.priority]),
+        due = this[TodoTable.dueDate]?.let(LocalDate::parse),
+        assignee = this[TodoTable.assigneeId]?.let(::UserId),
+        createdBy = UserId(this[TodoTable.createdBy]),
+        createdAt = Instant.ofEpochMilli(this[TodoTable.createdAt]),
+        completedAt = this[TodoTable.completedAt]?.let(Instant::ofEpochMilli),
+        version = this[TodoTable.version],
+    )
+
+    private fun ResultRow.placement(allowedUserIds: List<String>): TodoPlacement =
+        when (val parent = this[TodoTable.parentId]) {
+            null -> TodoPlacement.TopLevel(
+                AccessControl(Visibility.valueOf(checkNotNull(this[TodoTable.visibility])), allowedUserIds.toSet()),
+            )
+            else -> TodoPlacement.Subtask(TodoId(parent), TodoId(this[TodoTable.rootId]))
+        }
+
+    /** Matches text that starts with [prefix], with the wildcards in [prefix] taken literally. */
+    private fun startingWith(prefix: String): LikePattern = LikePattern.ofLiteral(prefix, ESCAPE) + "%"
+
+    /** Matches text that contains [part] anywhere, with the wildcards in [part] taken literally. */
+    private fun containing(part: String): LikePattern =
+        LikePattern("%", ESCAPE) + LikePattern.ofLiteral(part, ESCAPE) + "%"
+
+    private companion object {
+        const val ESCAPE = '\\'
+    }
+}

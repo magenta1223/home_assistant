@@ -1,0 +1,160 @@
+package com.homeassistant.feature.todo.usecase
+
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
+import com.homeassistant.application.port.inbound.access.UserAccessDeniedException
+import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
+import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
+import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
+import com.homeassistant.application.port.inbound.todo.TodoChangedConcurrentlyException
+import com.homeassistant.application.port.inbound.todo.TodoDraft
+import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
+import com.homeassistant.application.port.inbound.todo.TodoSearch
+import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.application.port.outbound.household.HouseholdMembers
+import com.homeassistant.application.port.outbound.household.PermissionPolicy
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.access.Visibility
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.household.Permission
+import com.homeassistant.domain.identity.RegisteredUser
+import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoChange
+import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.domain.todo.TodoPlacement
+import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
+import com.homeassistant.feature.todo.port.outbound.TodoCriteria
+import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import java.time.Clock
+import java.util.UUID
+
+/**
+ * Keeps the todos of each household in [todos]. Who is in a household is read from [householdMembers] when asked, and
+ * [permissions] tells who may change the access of, or delete, todos they did not create.
+ */
+class TodosService(
+    private val todos: TodoRepository,
+    private val householdMembers: HouseholdMembers,
+    private val permissions: PermissionPolicy,
+    private val clock: Clock = Clock.systemUTC(),
+) : Todos {
+
+    override fun create(requester: UserId, draft: TodoDraft): Todo {
+        val todo = Todo(
+            id = TodoId("todo-${UUID.randomUUID()}"),
+            household = householdOf(requester),
+            placement = placementOf(requester, draft.placement),
+            title = draft.title.trim(),
+            description = draft.description.trim(),
+            status = TodoStatus.TODO,
+            priority = draft.priority,
+            due = draft.due,
+            assignee = draft.assignee,
+            createdBy = requester,
+            createdAt = clock.instant(),
+            completedAt = null,
+            version = 0,
+        )
+        draft.assignee?.let { requireCanSee(it, accessOf(todo, requester), memberIdsOf(requester)) }
+        return todos.save(todo)
+    }
+
+    override fun find(requester: UserId, search: TodoSearch): List<Todo> =
+        todos.findVisibleMatching(
+            TodoCriteria(
+                reader = requester,
+                statuses = search.statuses,
+                assignee = search.assignee,
+                dueOnOrBefore = search.dueOnOrBefore,
+                titleContains = search.titleContains,
+            ),
+        )
+
+    override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> =
+        todos.findVisibleSubtree(id, requester).ifEmpty { throw TodoNotFoundException(id) }
+
+    override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo {
+        val current = requireVisible(id, requester)
+        val now = clock.instant()
+        val changed = changes.fold(current) { todo, change -> todo.with(change, now) }
+        changed.assignee
+            ?.takeIf { it != current.assignee }
+            ?.let { requireCanSee(it, accessOf(changed, requester), memberIdsOf(requester)) }
+        return saveUnlessChangedMeanwhile(changed)
+    }
+
+    override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo {
+        val current = requireVisible(id, requester)
+        requireMayManage(requester, current)
+        if (current.placement !is TodoPlacement.TopLevel) {
+            throw InvalidTodoAccessException("a subtask is seen by whoever can see its top-level todo")
+        }
+        val members = memberIdsOf(requester)
+        requireValidAccess(requester, access, members)
+        todos.findVisibleSubtree(id, requester)
+            .mapNotNullTo(linkedSetOf(), Todo::assignee)
+            .forEach { requireCanSee(it, access, members) }
+        return saveUnlessChangedMeanwhile(current.copy(placement = TodoPlacement.TopLevel(access)))
+    }
+
+    override fun delete(requester: UserId, id: TodoId) {
+        requireMayManage(requester, requireVisible(id, requester))
+        todos.deleteSubtree(id)
+    }
+
+    /** Where a todo created by [requester] with [placement] goes, checking they can see the todo it goes under. */
+    private fun placementOf(requester: UserId, placement: NewTodoPlacement): TodoPlacement = when (placement) {
+        is NewTodoPlacement.TopLevel -> {
+            requireValidAccess(requester, placement.access, memberIdsOf(requester))
+            TodoPlacement.TopLevel(placement.access)
+        }
+        is NewTodoPlacement.Under -> {
+            val parent = requireVisible(placement.parent, requester)
+            TodoPlacement.Subtask(parent.id, parent.root)
+        }
+    }
+
+    /** The access that decides who can see [todo]: its own when it is top-level, else its top-level todo's. */
+    private fun accessOf(todo: Todo, reader: UserId): AccessControl = when (val placement = todo.placement) {
+        is TodoPlacement.TopLevel -> placement.access
+        is TodoPlacement.Subtask -> accessOf(requireVisible(placement.root, reader), reader)
+    }
+
+    private fun requireVisible(id: TodoId, reader: UserId): Todo =
+        todos.findVisible(id, reader) ?: throw TodoNotFoundException(id)
+
+    /** A todo's access may be changed, and the todo deleted, by whoever created it and by those who manage todos. */
+    private fun requireMayManage(requester: UserId, todo: Todo) {
+        if (todo.createdBy != requester && !permissions.isGranted(requester, Permission.MANAGE_TODOS)) {
+            throw PermissionDeniedException()
+        }
+    }
+
+    /** A restricted todo is seen only by members of [requester]'s household, [requester] among them. */
+    private fun requireValidAccess(requester: UserId, access: AccessControl, members: Set<UserId>) {
+        if (access.visibility == Visibility.HOUSEHOLD) return
+        val allowed = access.allowedUserIds.mapTo(hashSetOf(), ::UserId)
+        if (requester !in allowed) throw InvalidTodoAccessException("a restricted todo must include its requester")
+        if (!members.containsAll(allowed)) {
+            throw InvalidTodoAccessException("a restricted todo may include only household members")
+        }
+    }
+
+    private fun requireCanSee(assignee: UserId, access: AccessControl, members: Set<UserId>) {
+        if (assignee !in members || !access.isVisibleTo(assignee, members)) throw AssigneeCannotSeeTodoException(assignee)
+    }
+
+    private fun saveUnlessChangedMeanwhile(todo: Todo): Todo =
+        try {
+            todos.save(todo)
+        } catch (_: TodoChangeConflict) {
+            throw TodoChangedConcurrentlyException(todo.id)
+        }
+
+    private fun householdOf(userId: UserId): HouseholdId =
+        householdMembers.findHouseholdOf(userId) ?: throw UserAccessDeniedException()
+
+    private fun memberIdsOf(userId: UserId): Set<UserId> =
+        householdMembers.findMembersOf(userId).mapTo(hashSetOf(), RegisteredUser::userId)
+}

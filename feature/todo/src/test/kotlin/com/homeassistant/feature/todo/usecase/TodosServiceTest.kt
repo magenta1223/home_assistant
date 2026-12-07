@@ -1,0 +1,204 @@
+package com.homeassistant.feature.todo.usecase
+
+import com.homeassistant.application.port.inbound.access.PermissionDeniedException
+import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
+import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
+import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
+import com.homeassistant.application.port.inbound.todo.TodoDraft
+import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
+import com.homeassistant.application.port.inbound.todo.TodoSearch
+import com.homeassistant.application.port.outbound.household.HouseholdMembers
+import com.homeassistant.application.port.outbound.household.PermissionPolicy
+import com.homeassistant.domain.access.AccessControl
+import com.homeassistant.domain.household.HouseholdId
+import com.homeassistant.domain.household.Permission
+import com.homeassistant.domain.identity.RegisteredUser
+import com.homeassistant.domain.identity.UserId
+import com.homeassistant.domain.todo.Todo
+import com.homeassistant.domain.todo.TodoChange
+import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.domain.todo.TodoPlacement
+import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
+import com.homeassistant.feature.todo.port.outbound.TodoCriteria
+import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class TodosServiceTest {
+    private val service = TodosService(
+        InMemoryTodos(HOUSEHOLDS),
+        HOUSEHOLDS,
+        AdminsOnly(setOf(DONGHOON)),
+        Clock.fixed(NOW, ZoneOffset.UTC),
+    )
+
+    @Test
+    fun `a todo shared with the household is seen by its members and by no one else`() {
+        val todo = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD))
+
+        assertEquals(listOf(todo), service.find(DONGHOON, TodoSearch()))
+        assertTrue(service.find(GUEST, TodoSearch()).isEmpty())
+        assertFailsWith<TodoNotFoundException> { service.findWithSubtasks(GUEST, todo.id) }
+    }
+
+    @Test
+    fun `a restricted todo is seen only by the members it names`() {
+        val todo = service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.restricted(listOf(SEUNGMIN))))
+
+        assertEquals(listOf(todo), service.find(SEUNGMIN, TodoSearch()))
+        assertTrue(service.find(DONGHOON, TodoSearch()).isEmpty())
+    }
+
+    @Test
+    fun `a subtask is seen by whoever can see its top-level todo`() {
+        val top = service.create(SEUNGMIN, topLevel("이사", AccessControl.restricted(listOf(SEUNGMIN, DONGHOON))))
+        val middle = service.create(DONGHOON, under(top.id, "짐 싸기"))
+        val bottom = service.create(SEUNGMIN, under(middle.id, "옷장"))
+
+        assertEquals(TodoPlacement.Subtask(middle.id, top.id), bottom.placement)
+        assertEquals(listOf(top, middle, bottom), service.findWithSubtasks(DONGHOON, top.id))
+        assertFailsWith<TodoNotFoundException> { service.create(GUEST, under(top.id, "남의 일")) }
+    }
+
+    @Test
+    fun `a todo cannot be assigned to someone who cannot see it`() {
+        val todo = service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.restricted(listOf(SEUNGMIN))))
+
+        assertFailsWith<AssigneeCannotSeeTodoException> {
+            service.update(SEUNGMIN, todo.id, listOf(TodoChange.Assign(DONGHOON)))
+        }
+        assertFailsWith<AssigneeCannotSeeTodoException> {
+            service.create(SEUNGMIN, topLevel("청소", AccessControl.HOUSEHOLD).copy(assignee = GUEST))
+        }
+    }
+
+    @Test
+    fun `changes are made in order and completing records when`() {
+        val todo = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD))
+
+        val done = service.update(
+            DONGHOON,
+            todo.id,
+            listOf(TodoChange.Assign(DONGHOON), TodoChange.ChangeStatus(TodoStatus.DONE)),
+        )
+
+        assertEquals(DONGHOON, done.assignee)
+        assertEquals(NOW, done.completedAt)
+        assertEquals(listOf(done), service.find(SEUNGMIN, TodoSearch(statuses = setOf(TodoStatus.DONE))))
+    }
+
+    @Test
+    fun `only the creator or an admin changes who can see a todo or deletes it`() {
+        val todo = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD))
+        val byOther = service.create(DONGHOON, topLevel("장보기", AccessControl.HOUSEHOLD))
+
+        assertFailsWith<PermissionDeniedException> { service.delete(SEUNGMIN, byOther.id) }
+        service.changeAccess(DONGHOON, todo.id, AccessControl.restricted(listOf(DONGHOON, SEUNGMIN)))
+        service.delete(SEUNGMIN, todo.id)
+
+        assertEquals(listOf(byOther), service.find(SEUNGMIN, TodoSearch()))
+    }
+
+    @Test
+    fun `access cannot be narrowed past someone assigned to a subtask`() {
+        val top = service.create(SEUNGMIN, topLevel("이사", AccessControl.HOUSEHOLD))
+        service.create(SEUNGMIN, under(top.id, "짐 싸기").copy(assignee = DONGHOON))
+
+        assertFailsWith<AssigneeCannotSeeTodoException> {
+            service.changeAccess(SEUNGMIN, top.id, AccessControl.restricted(listOf(SEUNGMIN)))
+        }
+    }
+
+    @Test
+    fun `a restricted todo must include its requester and only household members`() {
+        assertFailsWith<InvalidTodoAccessException> {
+            service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.restricted(listOf(DONGHOON))))
+        }
+        assertFailsWith<InvalidTodoAccessException> {
+            service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.restricted(listOf(SEUNGMIN, GUEST))))
+        }
+    }
+
+    @Test
+    fun `deleting a todo deletes its subtasks`() {
+        val top = service.create(SEUNGMIN, topLevel("이사", AccessControl.HOUSEHOLD))
+        val subtask = service.create(SEUNGMIN, under(top.id, "짐 싸기"))
+
+        service.delete(SEUNGMIN, top.id)
+
+        assertFailsWith<TodoNotFoundException> { service.findWithSubtasks(SEUNGMIN, subtask.id) }
+    }
+
+    private fun topLevel(title: String, access: AccessControl) = TodoDraft(title, NewTodoPlacement.TopLevel(access))
+
+    private fun under(parent: TodoId, title: String) = TodoDraft(title, NewTodoPlacement.Under(parent))
+
+    /** Keeps todos, showing a reader those of their household whose top-level todo's access lets them see it. */
+    private class InMemoryTodos(private val households: Households) : TodoRepository {
+        private val stored = linkedMapOf<TodoId, Todo>()
+
+        override fun findVisible(id: TodoId, reader: UserId): Todo? = stored[id]?.takeIf { isVisible(it, reader) }
+
+        override fun findVisibleMatching(criteria: TodoCriteria): List<Todo> =
+            stored.values.filter { isVisible(it, criteria.reader) && it.status in criteria.statuses }
+
+        override fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo> {
+            val top = findVisible(id, reader) ?: return emptyList()
+            return listOf(top) + stored.values.filter { it.placement is TodoPlacement.Subtask && isUnder(it, id) }
+        }
+
+        override fun save(todo: Todo): Todo {
+            if (todo.version != 0L && stored[todo.id]?.version != todo.version) throw TodoChangeConflict(todo.id)
+            return todo.copy(version = todo.version + 1).also { stored[it.id] = it }
+        }
+
+        override fun deleteSubtree(id: TodoId) {
+            stored.values.filter { it.id == id || isUnder(it, id) }.map(Todo::id).forEach { stored.remove(it) }
+        }
+
+        private fun isUnder(todo: Todo, ancestor: TodoId): Boolean {
+            val placement = todo.placement as? TodoPlacement.Subtask ?: return false
+            return placement.parent == ancestor || stored[placement.parent]?.let { isUnder(it, ancestor) } == true
+        }
+
+        private fun isVisible(todo: Todo, reader: UserId): Boolean {
+            val top = stored.getValue(todo.root).placement as TodoPlacement.TopLevel
+            val members = households.findMembersOf(reader).mapTo(hashSetOf(), RegisteredUser::userId)
+            return households.findHouseholdOf(reader) == todo.household && top.access.isVisibleTo(reader, members)
+        }
+    }
+
+    /** Two households, read as they are now. */
+    private class Households(private val householdOf: Map<UserId, HouseholdId>) : HouseholdMembers {
+        override fun findMembersOf(userId: UserId): List<RegisteredUser> {
+            val household = householdOf[userId] ?: return emptyList()
+            return householdOf.filterValues { it == household }.keys.map { RegisteredUser(it, it.value) }
+        }
+
+        override fun findHouseholdOf(userId: UserId): HouseholdId? = householdOf[userId]
+    }
+
+    private class AdminsOnly(private val admins: Set<UserId>) : PermissionPolicy {
+        override fun isGranted(userId: UserId, permission: Permission): Boolean = userId in admins
+    }
+
+    private companion object {
+        val NOW: Instant = Instant.parse("2026-12-07T10:00:00Z")
+        val DONGHOON = UserId("donghoon")
+        val SEUNGMIN = UserId("seungmin")
+        val GUEST = UserId("guest")
+        val HOUSEHOLDS = Households(
+            mapOf(
+                DONGHOON to HouseholdId("home"),
+                SEUNGMIN to HouseholdId("home"),
+                GUEST to HouseholdId("other"),
+            ),
+        )
+    }
+}

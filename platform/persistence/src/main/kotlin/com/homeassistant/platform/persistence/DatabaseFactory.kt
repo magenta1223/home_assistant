@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.db
+package com.homeassistant.platform.persistence
 
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.DatabaseConfig
@@ -7,7 +7,8 @@ import org.sqlite.SQLiteConfig.JournalMode
 import org.sqlite.SQLiteConfig.SynchronousMode
 import org.sqlite.SQLiteConfig.TransactionMode
 
-internal object DatabaseFactory {
+/** Opens the application database, migrated to the latest schema, for the persistence adapters of every module. */
+object DatabaseFactory {
     /**
      * Brings the SQLite database at [dbPath] to the latest schema with [SchemaMigration], opens it for concurrent HTTP
      * requests and workers, and returns its read and write connections.

@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdInvitationTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdTable
@@ -17,6 +16,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers as 
 import com.homeassistant.feature.sourceimport.port.outbound.PermissionPolicy as SourceImportPermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers as TodoHouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy as TodoPermissionPolicy
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId

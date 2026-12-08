@@ -21,6 +21,7 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCh
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get

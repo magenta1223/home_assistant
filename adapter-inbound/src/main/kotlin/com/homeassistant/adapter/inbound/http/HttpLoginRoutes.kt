@@ -5,6 +5,7 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidCredentialsExc
 import com.homeassistant.feature.identity.api.port.inbound.LoginSession
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.identity.api.port.inbound.UserNameTakenException
+import com.homeassistant.platform.web.HTTP_SESSION_COOKIE
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
@@ -98,4 +99,3 @@ internal const val HTTP_SESSION_ROUTE = "/api/auth/session"
 internal const val HTTP_SIGNUP_ROUTE = "/api/auth/signup"
 internal const val HTTP_LOGIN_ROUTE = "/api/auth/login"
 internal const val HTTP_LOGOUT_ROUTE = "/api/auth/logout"
-internal const val HTTP_SESSION_COOKIE = "__Host-home-second-brain-session"

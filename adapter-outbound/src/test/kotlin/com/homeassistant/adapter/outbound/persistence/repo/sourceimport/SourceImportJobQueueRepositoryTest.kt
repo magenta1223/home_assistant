@@ -1,7 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
-import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
@@ -10,6 +8,8 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
+import com.homeassistant.platform.persistence.DatabaseFactory
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files

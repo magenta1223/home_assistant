@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.db
+package com.homeassistant.platform.persistence
 
 import org.flywaydb.core.Flyway
 import org.flywaydb.core.api.MigrationVersion

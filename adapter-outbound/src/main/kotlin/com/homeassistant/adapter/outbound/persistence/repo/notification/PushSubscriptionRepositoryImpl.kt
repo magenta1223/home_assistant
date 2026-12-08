@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.outbound.persistence.repo.notification
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.PushSubscriptionTable
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.port.outbound.PushSubscriptionRepository
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq

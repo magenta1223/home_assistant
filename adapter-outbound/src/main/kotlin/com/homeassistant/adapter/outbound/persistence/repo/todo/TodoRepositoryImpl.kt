@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.todo
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
@@ -14,6 +13,7 @@ import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

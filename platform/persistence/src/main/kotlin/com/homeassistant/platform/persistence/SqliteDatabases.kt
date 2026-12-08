@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.db
+package com.homeassistant.platform.persistence
 
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.Transaction
@@ -9,7 +9,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
  * writes. In WAL mode a reader never queues behind the writer, while writers stay serialized because each one begins
  * with `BEGIN IMMEDIATE`. A transaction that writes keeps its own reads on [writer].
  */
-internal class SqliteDatabases(private val reader: Database, private val writer: Database) {
+class SqliteDatabases(private val reader: Database, private val writer: Database) {
     /** Runs [statement] in a read-only transaction that sees the last committed state without waiting for a writer. */
     fun <T> read(statement: Transaction.() -> T): T = transaction(reader, statement)
 

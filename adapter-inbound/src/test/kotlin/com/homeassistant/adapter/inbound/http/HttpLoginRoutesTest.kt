@@ -28,6 +28,8 @@ import com.homeassistant.feature.identity.usecase.UserAuthenticationService
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.web.HTTP_SESSION_COOKIE
+import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth

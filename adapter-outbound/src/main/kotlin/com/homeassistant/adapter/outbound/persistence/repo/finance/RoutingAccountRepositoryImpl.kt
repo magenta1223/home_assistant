@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.outbound.persistence.repo.finance
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.RoutingAccountTable
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList

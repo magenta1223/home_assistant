@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.chat
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.ActiveChatSessionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.ChatSessionTable
 import com.homeassistant.feature.chat.port.outbound.ChatId
@@ -10,6 +9,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow

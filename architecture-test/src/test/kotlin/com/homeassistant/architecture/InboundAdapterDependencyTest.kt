@@ -4,16 +4,19 @@ import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
 
-/** Inbound adapters drive the feature and platform modules only through the inbound ports of their api modules. */
+/**
+ * Inbound adapters drive the feature and platform modules only through the inbound ports of their api modules, and use
+ * platform libraries directly.
+ */
 class InboundAdapterDependencyTest {
     @Test
-    fun `inbound adapters import from feature and platform modules only their api modules`() {
+    fun `inbound adapters import from feature and platform modules only their api modules or platform libraries`() {
         Konsist.scopeFromProduction(moduleName = "adapter-inbound")
             .files
             .assertTrue { file ->
                 file.imports
                     .filter { import -> MODULE_PACKAGES.any(import.name::startsWith) }
-                    .all { API.matches(it.name) }
+                    .all { API.matches(it.name) || PlatformLibraries.contains(it.name) }
             }
     }
 

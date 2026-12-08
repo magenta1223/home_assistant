@@ -7,6 +7,7 @@ import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.MonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.SpendingGroup
 import com.homeassistant.feature.finance.api.port.inbound.SpendingTransaction
+import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond

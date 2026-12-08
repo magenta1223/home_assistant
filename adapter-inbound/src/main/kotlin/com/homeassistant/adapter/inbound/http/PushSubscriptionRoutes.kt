@@ -3,6 +3,7 @@ package com.homeassistant.adapter.inbound.http
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
+import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond

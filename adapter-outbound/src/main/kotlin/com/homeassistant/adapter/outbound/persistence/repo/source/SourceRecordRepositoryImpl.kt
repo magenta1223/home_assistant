@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.source
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordViewerTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceReferenceTable
@@ -11,6 +10,7 @@ import com.homeassistant.feature.sourceimport.domain.SourceRecord
 import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

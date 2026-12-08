@@ -1,6 +1,7 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
+import com.homeassistant.platform.web.HttpUserPrincipal
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createRouteScopedPlugin

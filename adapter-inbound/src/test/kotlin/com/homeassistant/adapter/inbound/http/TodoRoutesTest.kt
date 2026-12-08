@@ -31,6 +31,7 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

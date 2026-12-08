@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.finance
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.FinanceTransactionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.PaymentMethodSettingTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.RoutingAccountTable
@@ -12,6 +11,7 @@ import com.homeassistant.feature.finance.port.outbound.FlowDirection
 import com.homeassistant.feature.finance.port.outbound.FlowTotal
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.Case
 import org.jetbrains.exposed.sql.Coalesce

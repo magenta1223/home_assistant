@@ -1,8 +1,7 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.platform.web
 
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
-import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.auth.AuthScheme
@@ -22,15 +21,19 @@ import java.security.MessageDigest
 private const val HTTP_API_KEY_AUTH_NAME = "http-api-key"
 private const val HTTP_SESSION_AUTH_NAME = "http-session"
 
-/** The authentication providers of a protected route: machines use API keys, people use session cookies. */
-internal val HTTP_AUTHENTICATION_NAMES = arrayOf(HTTP_API_KEY_AUTH_NAME, HTTP_SESSION_AUTH_NAME)
+/** The cookie that carries a signed-in person's session id. */
+const val HTTP_SESSION_COOKIE = "__Host-home-second-brain-session"
 
+/** The authentication providers of a protected route: machines use API keys, people use session cookies. */
+val HTTP_AUTHENTICATION_NAMES = arrayOf(HTTP_API_KEY_AUTH_NAME, HTTP_SESSION_AUTH_NAME)
+
+/** The user a protected call was authenticated as. */
 data class HttpUserPrincipal(
     val userId: UserId,
 ) : Principal
 
 /** The user that authentication resolved for this call; only a route inside an `authenticate` block may ask. */
-internal fun ApplicationCall.authenticatedUserId(): UserId =
+fun ApplicationCall.authenticatedUserId(): UserId =
     checkNotNull(principal<HttpUserPrincipal>()) { "The route is outside an authenticate block" }.userId
 
 @Serializable
@@ -67,7 +70,8 @@ object HttpApiKeyConfig {
         }
     }
 
-    internal fun hash(token: String): String = sha256(token)
+    /** The key a Bearer [token] is looked up by in the map [fromJson] builds. */
+    fun hash(token: String): String = sha256(token)
 
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
@@ -75,10 +79,13 @@ object HttpApiKeyConfig {
             .joinToString("") { "%02x".format(it) }
 }
 
-/** Installs Bearer API key and session cookie authentication; a protected route accepts either. */
+/**
+ * Installs Bearer API key and session cookie authentication; a protected route accepts either. [resolveSession] gives
+ * the user a session id belongs to, or null when the session is unknown or expired.
+ */
 fun Application.configureHttpAuthentication(
     apiKeyUsers: Map<String, UserId>,
-    authentication: UserAuthentication,
+    resolveSession: (sessionId: String) -> UserId?,
 ) {
     install(Authentication) {
         bearer(HTTP_API_KEY_AUTH_NAME) {
@@ -93,7 +100,7 @@ fun Application.configureHttpAuthentication(
                     ?.let { HttpAuthHeader.Single(AuthScheme.Bearer, it) }
             }
             authenticate { credential ->
-                withContext(Dispatchers.IO) { authentication.resolveSession(credential.token) }
+                withContext(Dispatchers.IO) { resolveSession(credential.token) }
                     ?.let(::HttpUserPrincipal)
             }
         }

@@ -24,6 +24,7 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobRe
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth

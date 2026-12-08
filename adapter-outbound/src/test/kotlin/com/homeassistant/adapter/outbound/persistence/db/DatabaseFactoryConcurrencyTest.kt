@@ -7,6 +7,8 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
+import com.homeassistant.platform.persistence.DatabaseFactory
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files

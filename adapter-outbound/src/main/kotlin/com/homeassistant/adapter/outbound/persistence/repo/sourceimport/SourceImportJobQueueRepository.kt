@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceImportJobRecordTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceImportJobTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceImportJobViewerTable
@@ -14,6 +13,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.FailedImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.outbound.persistence.repo.notification
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.WebPushKeyTable
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.interaso.webpush.VapidKeys
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll

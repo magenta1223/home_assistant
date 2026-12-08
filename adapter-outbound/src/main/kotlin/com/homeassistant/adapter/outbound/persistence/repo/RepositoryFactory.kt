@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo
 
-import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.repo.chat.ChatSessionRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.FinanceTransactionRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.PaymentMethodSettingRepositoryImpl
@@ -23,6 +22,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.sourceimport.SourceIm
 import com.homeassistant.adapter.outbound.persistence.repo.todo.TodoRepositoryImpl
 import com.homeassistant.adapter.outbound.push.WebPushSender
 import com.homeassistant.configuration.AppConfig
+import com.homeassistant.platform.persistence.DatabaseFactory
 
 object RepositoryFactory {
     fun create(dbPath: String): RepositoryStores {

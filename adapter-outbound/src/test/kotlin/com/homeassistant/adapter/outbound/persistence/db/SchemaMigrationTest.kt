@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.db
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.*
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.*
+import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.sql.SchemaUtils
 import java.io.File
 import java.nio.file.Files

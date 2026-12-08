@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentExtractionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
@@ -10,6 +9,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episod
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

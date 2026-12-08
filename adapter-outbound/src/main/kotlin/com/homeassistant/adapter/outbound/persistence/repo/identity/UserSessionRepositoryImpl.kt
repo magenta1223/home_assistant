@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.UserSessionTable
 import com.homeassistant.feature.identity.port.outbound.StoredSession
 import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq

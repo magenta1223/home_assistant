@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.SourceRecordExtractionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.SourceRecordExtractionTable.EXTRACTED
@@ -12,6 +11,7 @@ import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.plus

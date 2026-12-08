@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":platform:config"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:runtime"))
+    implementation(project(":platform:web"))
     implementation(project(":feature:identity:impl"))
     implementation(project(":feature:finance:impl"))
     implementation(project(":feature:sourceimport:impl"))

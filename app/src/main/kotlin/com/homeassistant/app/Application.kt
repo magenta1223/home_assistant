@@ -1,10 +1,10 @@
 package com.homeassistant.app
 
-import com.homeassistant.adapter.inbound.http.HttpApiKeyConfig
 import com.homeassistant.adapter.inbound.http.configureRoutes
 import com.homeassistant.app.services.ApplicationServicesFactory
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.web.HttpApiKeyConfig
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped

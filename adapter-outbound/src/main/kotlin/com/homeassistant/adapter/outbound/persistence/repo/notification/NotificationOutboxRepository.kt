@@ -1,10 +1,10 @@
 package com.homeassistant.adapter.outbound.persistence.repo.notification
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.NotificationOutboxTable
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.notification.port.outbound.NotificationOutbox
 import com.homeassistant.platform.notification.port.outbound.WaitingNotification
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq

@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentEmbeddingTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentTable
 import com.homeassistant.adapter.outbound.persistence.repo.embedding.EmbeddingVectorCodec
@@ -9,6 +8,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Componen
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.contentFingerprint
+import com.homeassistant.platform.persistence.SqliteDatabases
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import org.jetbrains.exposed.sql.*

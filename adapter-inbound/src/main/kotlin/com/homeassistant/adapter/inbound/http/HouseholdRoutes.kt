@@ -9,6 +9,7 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationExce
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
+import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode

@@ -16,6 +16,7 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobRe
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
+import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserAccessDeniedException
 import com.homeassistant.sharedkernel.UserId

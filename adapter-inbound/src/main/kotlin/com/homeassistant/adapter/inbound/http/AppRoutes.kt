@@ -17,6 +17,8 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBa
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
+import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
+import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
@@ -48,7 +50,7 @@ fun Application.configureRoutes(
     pushSubscriptions: PushSubscriptions,
     readiness: () -> Boolean = { true },
 ) {
-    configureHttpAuthentication(httpApiKeys, authentication)
+    configureHttpAuthentication(httpApiKeys, authentication::resolveSession)
     routing {
         healthRoutes(readiness)
         // The pages and their scripts under resources/static, served at their own paths without the .html suffix.

@@ -36,6 +36,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordReposito
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
 import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser

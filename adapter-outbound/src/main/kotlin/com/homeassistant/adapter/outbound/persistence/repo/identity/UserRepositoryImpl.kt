@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.identity
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.UserCredentialTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.UserTable
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
@@ -8,6 +7,7 @@ import com.homeassistant.feature.identity.port.outbound.StoredCredential
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.feature.identity.port.outbound.UserRepository
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.JoinType

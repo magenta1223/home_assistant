@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group
 
-import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.*
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.repo.embedding.EmbeddingVectorCodec
@@ -17,6 +16,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupReposit
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.exceptions.ExposedSQLException

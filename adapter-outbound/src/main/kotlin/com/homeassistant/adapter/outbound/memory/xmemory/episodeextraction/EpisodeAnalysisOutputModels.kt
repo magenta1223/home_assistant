@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction
 
-import com.homeassistant.infrastructure.serialization.JsonSerializer
-import com.homeassistant.infrastructure.serialization.JsonSerializer.decodeFromString
-import com.homeassistant.infrastructure.serialization.JsonSerializer.encodeToString
-import com.homeassistant.infrastructure.serialization.JsonSerializer.parseToJsonElement
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.decodeFromString
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.encodeToString
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.parseToJsonElement
 import kotlinx.schema.Schema
 import kotlinx.schema.generator.json.JsonSchemaConfig
 import kotlinx.schema.generator.json.SerialDescription

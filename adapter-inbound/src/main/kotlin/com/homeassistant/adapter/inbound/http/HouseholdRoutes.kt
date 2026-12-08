@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
@@ -9,6 +8,7 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationExce
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId

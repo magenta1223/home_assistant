@@ -1,10 +1,10 @@
 package com.homeassistant.app.services
 
 import com.homeassistant.adapter.outbound.embedding.ollama.ManagedOllamaEmbeddingFactory
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.configuration.Env
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.infrastructure.runtime.Runtime
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.config.Env
+import com.homeassistant.platform.runtime.Runtime
 import org.slf4j.LoggerFactory
 
 /** Assembles the managed embedding model. */

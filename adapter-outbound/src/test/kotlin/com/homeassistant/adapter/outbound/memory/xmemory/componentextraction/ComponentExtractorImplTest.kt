@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.componentextraction
 
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
-import com.homeassistant.llm.CompletionClient
-import com.homeassistant.llm.CompletionImage
+import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionImage
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

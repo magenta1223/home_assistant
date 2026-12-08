@@ -2,9 +2,9 @@ package com.homeassistant.adapter.outbound.memory.xmemory.componentextraction
 
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
-import com.homeassistant.infrastructure.serialization.JsonSerializer.decodeFromString
-import com.homeassistant.infrastructure.serialization.JsonSerializer.encodeToString
-import com.homeassistant.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.decodeFromString
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.encodeToString
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 

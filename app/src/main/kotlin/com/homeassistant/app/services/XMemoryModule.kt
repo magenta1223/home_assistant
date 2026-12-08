@@ -21,7 +21,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionClient
 
 /**
  * Assembles the xMemory method: Episodes extracted from stored source records, Components and Groups built from them,

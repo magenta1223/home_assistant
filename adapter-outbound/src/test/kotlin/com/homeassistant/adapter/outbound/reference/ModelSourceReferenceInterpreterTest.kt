@@ -2,8 +2,8 @@ package com.homeassistant.adapter.outbound.reference
 
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
-import com.homeassistant.llm.CompletionClient
-import com.homeassistant.llm.CompletionImage
+import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionImage
 import kotlinx.coroutines.runBlocking
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage

@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.configuration.AppConfig
+import com.homeassistant.platform.config.AppConfig
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route

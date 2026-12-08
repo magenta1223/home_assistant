@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.configuration.AppConfig
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.platform.web.authenticatedUserId

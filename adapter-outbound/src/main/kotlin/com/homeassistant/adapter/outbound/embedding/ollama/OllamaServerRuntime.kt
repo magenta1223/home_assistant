@@ -1,13 +1,13 @@
 package com.homeassistant.adapter.outbound.embedding.ollama
 
 import com.homeassistant.adapter.outbound.embedding.ollama.install.PinnedOllamaDistribution
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.infrastructure.runtime.AbstractRuntime
-import com.homeassistant.infrastructure.runtime.RuntimeState
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.runtime.AbstractRuntime
+import com.homeassistant.platform.runtime.RuntimeState
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 import java.net.InetAddress

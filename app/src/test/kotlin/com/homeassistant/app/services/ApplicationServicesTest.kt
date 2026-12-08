@@ -1,7 +1,7 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.infrastructure.runtime.AbstractRuntime
-import com.homeassistant.infrastructure.runtime.RuntimeState
+import com.homeassistant.platform.runtime.AbstractRuntime
+import com.homeassistant.platform.runtime.RuntimeState
 import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals

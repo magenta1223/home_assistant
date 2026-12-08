@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.port.inbound.PaymentMethodSettings
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode

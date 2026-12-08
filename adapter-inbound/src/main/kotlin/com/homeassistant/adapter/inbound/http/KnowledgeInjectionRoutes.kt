@@ -2,7 +2,6 @@ package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.kakao.KakaoExportParser
 import com.homeassistant.adapter.inbound.text.PlainTextSourceParser
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
@@ -16,6 +15,7 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobRe
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserAccessDeniedException

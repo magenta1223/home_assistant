@@ -21,7 +21,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRe
 import com.homeassistant.adapter.outbound.persistence.repo.sourceimport.SourceImportJobQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.todo.TodoRepositoryImpl
 import com.homeassistant.adapter.outbound.push.WebPushSender
-import com.homeassistant.configuration.AppConfig
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.persistence.DatabaseFactory
 
 object RepositoryFactory {

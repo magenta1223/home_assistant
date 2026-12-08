@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.mcp
 
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
 import com.homeassistant.feature.finance.api.port.inbound.TransactionSearch
@@ -8,6 +7,7 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCh
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode

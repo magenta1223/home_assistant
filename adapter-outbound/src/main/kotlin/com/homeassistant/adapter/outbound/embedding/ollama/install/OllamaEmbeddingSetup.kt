@@ -2,8 +2,8 @@ package com.homeassistant.adapter.outbound.embedding.ollama.install
 
 import com.homeassistant.adapter.outbound.embedding.ollama.OllamaEndpoint
 import com.homeassistant.adapter.outbound.embedding.ollama.OllamaServerRuntime
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.infrastructure.serialization.JsonSerializer.decodeFromString
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.decodeFromString
 import kotlinx.serialization.Serializable
 import java.net.URI
 import java.net.http.HttpClient

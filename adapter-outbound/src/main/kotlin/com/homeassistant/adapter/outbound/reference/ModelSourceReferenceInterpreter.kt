@@ -6,9 +6,9 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInter
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult.Interpreted
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult.Rejected
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter
-import com.homeassistant.infrastructure.serialization.JsonSerializer
-import com.homeassistant.llm.CompletionClient
-import com.homeassistant.llm.CompletionImage
+import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionImage
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import kotlinx.serialization.Serializable
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument

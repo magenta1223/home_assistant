@@ -1,6 +1,6 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.configuration.AppConfig
+import com.homeassistant.platform.config.AppConfig
 
 /** How stored source records are memorized and searched; chosen once at startup from [AppConfig.ENV_VAR_MEMORY_METHOD]. */
 internal enum class MemoryMethod {

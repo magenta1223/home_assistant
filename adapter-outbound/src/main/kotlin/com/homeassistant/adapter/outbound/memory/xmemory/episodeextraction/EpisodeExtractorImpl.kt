@@ -4,8 +4,8 @@ import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
-import com.homeassistant.infrastructure.serialization.JsonSerializer.encodeToString
-import com.homeassistant.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.runtime.serialization.JsonSerializer.encodeToString
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

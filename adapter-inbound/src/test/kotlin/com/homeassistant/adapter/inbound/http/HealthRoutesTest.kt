@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json

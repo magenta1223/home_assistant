@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.outbound.embedding.ollama
 
-import com.homeassistant.infrastructure.runtime.RuntimeState
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.runtime.RuntimeState
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.int

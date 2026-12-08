@@ -1,8 +1,8 @@
 package com.homeassistant.platform.web
 
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.configuration.Env
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.config.Env
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.auth.AuthScheme
 import io.ktor.http.auth.HttpAuthHeader

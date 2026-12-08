@@ -3,9 +3,9 @@ package com.homeassistant.adapter.outbound.conversation
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
-import com.homeassistant.infrastructure.runtime.AbstractRuntime
-import com.homeassistant.llm.ChatClient
-import com.homeassistant.llm.McpToolServer
+import com.homeassistant.platform.llm.ChatClient
+import com.homeassistant.platform.llm.McpToolServer
+import com.homeassistant.platform.runtime.AbstractRuntime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

@@ -3,15 +3,15 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.inbound.scheduler.IdleChatExpiryWorker
 import com.homeassistant.adapter.outbound.conversation.AgentChatGateway
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.configuration.Env
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants
-import com.homeassistant.infrastructure.runtime.Runtime
-import com.homeassistant.llm.AgentClientFactory
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.config.Env
+import com.homeassistant.platform.llm.AgentClientFactory
+import com.homeassistant.platform.runtime.Runtime
 import java.time.Duration
 
 /**

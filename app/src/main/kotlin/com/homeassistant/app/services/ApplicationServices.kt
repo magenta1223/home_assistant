@@ -15,9 +15,9 @@ import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.api.port.inbound.Todos
-import com.homeassistant.infrastructure.runtime.Runtime
-import com.homeassistant.infrastructure.runtime.RuntimeState
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
+import com.homeassistant.platform.runtime.Runtime
+import com.homeassistant.platform.runtime.RuntimeState
 
 /** Serves the application's top-level use cases while [runtimes] run: they start in order and stop in reverse order. */
 class ApplicationServices internal constructor(

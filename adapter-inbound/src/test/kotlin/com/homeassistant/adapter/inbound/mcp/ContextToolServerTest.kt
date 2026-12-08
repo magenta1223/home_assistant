@@ -2,7 +2,6 @@ package com.homeassistant.adapter.inbound.mcp
 
 import com.homeassistant.adapter.inbound.common.FixedHouseholds
 import com.homeassistant.adapter.inbound.common.UnusedTodos
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
@@ -21,7 +20,8 @@ import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser

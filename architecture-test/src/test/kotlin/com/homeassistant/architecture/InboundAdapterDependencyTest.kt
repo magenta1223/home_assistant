@@ -41,7 +41,7 @@ class InboundAdapterDependencyTest {
         val API = Regex("""com\.homeassistant\.(feature|platform)\.\w+\.api\..+""")
         val API_INBOUND_PORT = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.api\.port\.inbound\..+""")
         val SCHEDULER_ALLOWED_PACKAGES = listOf(
-            "com.homeassistant.infrastructure.runtime.",
+            "com.homeassistant.platform.runtime.",
             "java.",
             "kotlin.",
             "kotlinx.coroutines.",

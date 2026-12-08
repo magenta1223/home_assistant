@@ -1,8 +1,8 @@
 package com.homeassistant.app.setup
 
 import com.homeassistant.adapter.outbound.embedding.ollama.install.OllamaEmbeddingSetup
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.configuration.Env
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.config.Env
 
 /**
  * Gradle entry point for the root `setupEmbedding` task.

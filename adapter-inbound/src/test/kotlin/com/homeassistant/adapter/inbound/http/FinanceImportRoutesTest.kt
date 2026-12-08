@@ -15,7 +15,6 @@ import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.UnusedTodos
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
@@ -23,7 +22,8 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth

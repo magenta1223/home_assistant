@@ -6,8 +6,8 @@ import com.homeassistant.adapter.outbound.reference.ModelSourceReferenceInterpre
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
-import com.homeassistant.infrastructure.runtime.Runtime
-import com.homeassistant.llm.CompletionClient
+import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.runtime.Runtime
 
 /** Assembles source import and the worker that completes submitted import jobs. */
 internal class SourceImportModule(

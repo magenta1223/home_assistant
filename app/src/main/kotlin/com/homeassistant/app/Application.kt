@@ -2,8 +2,8 @@ package com.homeassistant.app
 
 import com.homeassistant.adapter.inbound.http.configureRoutes
 import com.homeassistant.app.services.ApplicationServicesFactory
-import com.homeassistant.configuration.AppConfig
-import com.homeassistant.infrastructure.serialization.JsonSerializer
+import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HttpApiKeyConfig
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application

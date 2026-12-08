@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.banksalad.BanksaladLedgerParser
-import com.homeassistant.configuration.AppConfig
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
+import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive

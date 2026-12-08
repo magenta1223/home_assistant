@@ -1,16 +1,16 @@
 package com.homeassistant.feature.identity.usecase
 
-import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
-import com.homeassistant.application.port.inbound.household.HouseholdInvitation
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
-import com.homeassistant.application.port.inbound.household.Households
-import com.homeassistant.application.port.inbound.household.InvalidInvitationException
-import com.homeassistant.application.port.inbound.household.LastAdminException
-import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
-import com.homeassistant.application.port.inbound.household.PendingInvitation
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.household.Permission
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.Permission
+import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
+import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
+import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
+import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
+import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation

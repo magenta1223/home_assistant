@@ -19,8 +19,8 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobRe
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId

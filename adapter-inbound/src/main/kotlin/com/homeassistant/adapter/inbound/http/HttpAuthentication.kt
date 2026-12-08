@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
+import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.auth.AuthScheme

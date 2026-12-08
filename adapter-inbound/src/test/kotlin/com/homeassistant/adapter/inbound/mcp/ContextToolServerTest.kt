@@ -5,7 +5,6 @@ import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.TransactionSearch
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
 import com.homeassistant.application.port.inbound.todo.TodoDraft
@@ -13,14 +12,15 @@ import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId

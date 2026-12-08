@@ -1,7 +1,7 @@
-package com.homeassistant.application.port.inbound.household
+package com.homeassistant.feature.identity.api.port.inbound
 
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.sharedkernel.UserId
 import java.time.Instant
 

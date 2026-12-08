@@ -13,7 +13,6 @@ import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -30,6 +29,7 @@ import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId

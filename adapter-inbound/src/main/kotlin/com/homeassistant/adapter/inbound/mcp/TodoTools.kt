@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.mcp
 
-import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
 import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
 import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
@@ -9,13 +8,14 @@ import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
-import com.homeassistant.domain.household.HouseholdMember
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.domain.todo.TodoPlacement
 import com.homeassistant.domain.todo.TodoPriority
 import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId

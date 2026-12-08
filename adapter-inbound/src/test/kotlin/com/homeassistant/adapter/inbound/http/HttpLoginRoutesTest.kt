@@ -13,11 +13,11 @@ import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.UnusedTodos
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.identity.Password
+import com.homeassistant.feature.identity.api.domain.Password
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import com.homeassistant.feature.identity.port.outbound.StoredCredential

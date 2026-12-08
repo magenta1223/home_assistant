@@ -1,7 +1,7 @@
 package com.homeassistant.feature.identity.port.outbound
 
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId

@@ -1,6 +1,6 @@
-package com.homeassistant.application.port.inbound.identity
+package com.homeassistant.feature.identity.api.port.inbound
 
-import com.homeassistant.domain.identity.Password
+import com.homeassistant.feature.identity.api.domain.Password
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import java.time.Duration

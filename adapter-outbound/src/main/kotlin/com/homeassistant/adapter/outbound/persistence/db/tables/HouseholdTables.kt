@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.db.tables
 
-import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import org.jetbrains.exposed.sql.Table
 
 internal object HouseholdTable : Table("households") {

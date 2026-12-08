@@ -1,4 +1,4 @@
-package com.homeassistant.domain.household
+package com.homeassistant.feature.identity.api.domain
 
 import kotlin.test.Test
 import kotlin.test.assertFalse

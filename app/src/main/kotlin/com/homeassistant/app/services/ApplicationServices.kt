@@ -8,14 +8,14 @@ import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
-import com.homeassistant.application.port.inbound.household.Households
-import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.todo.Todos
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
+import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.infrastructure.runtime.RuntimeState
 

@@ -12,12 +12,12 @@ import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUse
 import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
 import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisResult
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
-import com.homeassistant.domain.household.HouseholdRole
 import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceImportJobStatus
 import com.homeassistant.domain.source.SourceRecordDraft
 import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.UserRegistration

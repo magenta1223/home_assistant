@@ -1,11 +1,11 @@
 package com.homeassistant.feature.identity.usecase
 
-import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
-import com.homeassistant.application.port.inbound.household.InvalidInvitationException
-import com.homeassistant.application.port.inbound.household.LastAdminException
-import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
+import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
+import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
+import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation

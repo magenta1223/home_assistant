@@ -1,6 +1,6 @@
 package com.homeassistant.feature.identity.port.outbound
 
-import com.homeassistant.domain.identity.Password
+import com.homeassistant.feature.identity.api.domain.Password
 
 /** Derives and verifies stored password hashes. */
 interface PasswordHasher {

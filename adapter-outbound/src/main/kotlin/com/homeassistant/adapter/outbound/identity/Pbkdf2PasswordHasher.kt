@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.identity
 
-import com.homeassistant.domain.identity.Password
+import com.homeassistant.feature.identity.api.domain.Password
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import java.security.MessageDigest

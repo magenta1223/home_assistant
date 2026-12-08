@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.inbound.household
+package com.homeassistant.feature.identity.api.port.inbound
 
 import com.homeassistant.sharedkernel.UserId
 

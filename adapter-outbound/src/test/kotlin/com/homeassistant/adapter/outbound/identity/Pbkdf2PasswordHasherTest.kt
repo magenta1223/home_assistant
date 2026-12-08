@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.identity
 
-import com.homeassistant.domain.identity.Password
+import com.homeassistant.feature.identity.api.domain.Password
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals

@@ -2,7 +2,6 @@ package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.kakao.KakaoExportParser
 import com.homeassistant.adapter.inbound.text.PlainTextSourceParser
-import com.homeassistant.application.port.inbound.household.Households
 import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
 import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUsersException
 import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
@@ -16,6 +15,7 @@ import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceDocumentDraft
 import com.homeassistant.domain.source.SourceImportJobStatus
 import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserAccessDeniedException
 import com.homeassistant.sharedkernel.UserId

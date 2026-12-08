@@ -1,10 +1,10 @@
 package com.homeassistant.feature.identity.usecase
 
-import com.homeassistant.application.port.inbound.identity.InvalidCredentialsException
-import com.homeassistant.application.port.inbound.identity.LoginSession
-import com.homeassistant.application.port.inbound.identity.UserAuthentication
-import com.homeassistant.application.port.inbound.identity.UserNameTakenException
-import com.homeassistant.domain.identity.Password
+import com.homeassistant.feature.identity.api.domain.Password
+import com.homeassistant.feature.identity.api.port.inbound.InvalidCredentialsException
+import com.homeassistant.feature.identity.api.port.inbound.LoginSession
+import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
+import com.homeassistant.feature.identity.api.port.inbound.UserNameTakenException
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import com.homeassistant.feature.identity.port.outbound.StoredSession
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict

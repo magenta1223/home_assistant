@@ -1,4 +1,4 @@
-package com.homeassistant.domain.identity
+package com.homeassistant.feature.identity.api.domain
 
 /** A password as the user typed it. It only passes through login and registration and is never stored. */
 class Password(val value: String) {

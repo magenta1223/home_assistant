@@ -9,6 +9,7 @@ dependencies {
 
     implementation(project(":configuration"))
     implementation(project(":infrastructure"))
+    implementation(project(":feature-identity-api"))
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)

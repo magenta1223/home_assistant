@@ -1,14 +1,14 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.household.AlreadyInHouseholdException
-import com.homeassistant.application.port.inbound.household.Households
-import com.homeassistant.application.port.inbound.household.InvalidInvitationException
-import com.homeassistant.application.port.inbound.household.LastAdminException
-import com.homeassistant.application.port.inbound.household.NotAHouseholdMemberException
-import com.homeassistant.application.port.inbound.household.PendingInvitation
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
+import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
+import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
+import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
+import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode

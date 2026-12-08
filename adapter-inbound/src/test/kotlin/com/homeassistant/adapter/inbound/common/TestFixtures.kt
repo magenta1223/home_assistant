@@ -10,10 +10,6 @@ import com.homeassistant.application.port.inbound.finance.FindTransactions
 import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
-import com.homeassistant.application.port.inbound.household.HouseholdInvitation
-import com.homeassistant.application.port.inbound.household.Households
-import com.homeassistant.application.port.inbound.household.PendingInvitation
-import com.homeassistant.application.port.inbound.identity.UserAuthentication
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
@@ -22,13 +18,17 @@ import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.finance.RoutingAccount
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.identity.Password
 import com.homeassistant.domain.notification.PushSubscription
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.Password
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
+import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
+import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 

@@ -17,7 +17,6 @@ import com.homeassistant.application.port.inbound.finance.FindMonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.MemberRoutingFlow
 import com.homeassistant.application.port.inbound.finance.MonthlyRoutingFlow
 import com.homeassistant.application.port.inbound.finance.RoutingFlowGroup
-import com.homeassistant.application.port.inbound.household.HouseholdMembershipCheck
 import com.homeassistant.application.port.inbound.sourceimport.SourceImport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
 import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
@@ -25,6 +24,7 @@ import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmi
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.domain.finance.FinanceTransaction
 import com.homeassistant.domain.finance.SpendingScope
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.infrastructure.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId

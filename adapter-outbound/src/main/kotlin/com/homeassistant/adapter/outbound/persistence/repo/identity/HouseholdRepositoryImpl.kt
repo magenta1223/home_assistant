@@ -5,10 +5,10 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdInvitat
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.UserTable
-import com.homeassistant.domain.household.HouseholdMember
-import com.homeassistant.domain.household.HouseholdRole
-import com.homeassistant.domain.household.Permission
 import com.homeassistant.feature.finance.port.outbound.HouseholdMembers as FinanceHouseholdMembers
+import com.homeassistant.feature.identity.api.domain.HouseholdMember
+import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.Permission
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation

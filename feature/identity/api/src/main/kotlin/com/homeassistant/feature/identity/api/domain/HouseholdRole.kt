@@ -1,4 +1,4 @@
-package com.homeassistant.domain.household
+package com.homeassistant.feature.identity.api.domain
 
 /** What a member may do in their household. Each role's permissions are fixed here rather than stored. */
 enum class HouseholdRole(private val permissions: Set<Permission>) {

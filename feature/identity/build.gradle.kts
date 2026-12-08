@@ -3,8 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":application"))
-    api(project(":domain"))
+    api(project(":feature-identity-api"))
 
     testImplementation(libs.kotlin.test)
 }

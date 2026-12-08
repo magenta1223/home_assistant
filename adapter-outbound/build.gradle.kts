@@ -4,9 +4,6 @@ plugins {
 }
 
 dependencies {
-    api(project(":application"))
-    api(project(":domain"))
-
     implementation(project(":configuration"))
     implementation(project(":integration-llm"))
     implementation(project(":infrastructure"))

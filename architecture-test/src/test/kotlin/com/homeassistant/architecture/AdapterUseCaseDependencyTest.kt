@@ -4,7 +4,7 @@ import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
 
-/** Adapters reach use cases only through ports, in the application and in every feature and platform module. */
+/** Adapters reach the use cases of every feature and platform module only through ports. */
 class AdapterUseCaseDependencyTest {
     @Test
     fun `adapters do not import use case implementations`() {
@@ -16,6 +16,6 @@ class AdapterUseCaseDependencyTest {
 
     private companion object {
         val ADAPTER_MODULES = listOf("adapter-inbound", "adapter-outbound")
-        val USE_CASE_PACKAGE = Regex("""com\.homeassistant\.(application|(feature|platform)\.[\w.]+)\.usecase\..+""")
+        val USE_CASE_PACKAGE = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.usecase\..+""")
     }
 }

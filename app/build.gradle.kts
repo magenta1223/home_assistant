@@ -25,8 +25,6 @@ dependencies {
     implementation(project(":adapter-inbound"))
     implementation(project(":adapter-outbound"))
     implementation(project(":configuration"))
-    implementation(project(":application"))
-    implementation(project(":domain"))
     implementation(project(":integration-llm"))
     implementation(project(":infrastructure"))
     implementation(project(":feature-identity"))

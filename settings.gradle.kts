@@ -1,5 +1,5 @@
 rootProject.name = "homeAssistant-backend"
-include("shared-kernel", "domain", "application", "configuration", "adapter-inbound", "adapter-outbound", "app")
+include("shared-kernel", "configuration", "adapter-inbound", "adapter-outbound", "app")
 
 include("integration-llm")
 include("infrastructure")

@@ -4,16 +4,16 @@ import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
 
-/** Inbound adapters drive the application only through its inbound ports. */
+/** Inbound adapters drive the feature and platform modules only through the inbound ports of their api modules. */
 class InboundAdapterDependencyTest {
     @Test
-    fun `inbound adapters import from the application only its inbound ports`() {
+    fun `inbound adapters import from feature and platform modules only their api modules`() {
         Konsist.scopeFromProduction(moduleName = "adapter-inbound")
             .files
             .assertTrue { file ->
                 file.imports
-                    .filter { it.name.startsWith(APPLICATION_PACKAGE) }
-                    .all { it.name.startsWith(APPLICATION_INBOUND_PORT_PACKAGE) }
+                    .filter { import -> MODULE_PACKAGES.any(import.name::startsWith) }
+                    .all { API.matches(it.name) }
             }
     }
 
@@ -34,11 +34,10 @@ class InboundAdapterDependencyTest {
     }
 
     private companion object {
-        const val APPLICATION_PACKAGE = "com.homeassistant.application."
-        const val APPLICATION_INBOUND_PORT_PACKAGE = "com.homeassistant.application.port.inbound."
+        val MODULE_PACKAGES = listOf("com.homeassistant.feature.", "com.homeassistant.platform.")
+        val API = Regex("""com\.homeassistant\.(feature|platform)\.\w+\.api\..+""")
         val API_INBOUND_PORT = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.api\.port\.inbound\..+""")
         val SCHEDULER_ALLOWED_PACKAGES = listOf(
-            APPLICATION_INBOUND_PORT_PACKAGE,
             "com.homeassistant.infrastructure.runtime.",
             "java.",
             "kotlin.",

@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.inbound.scheduler
 
-import com.homeassistant.application.port.inbound.todo.RemindDueTodos
+import com.homeassistant.feature.todo.api.port.inbound.RemindDueTodos
 
 /** Runs [RemindDueTodos] every [intervalSeconds], so a day's reminders go out within that long of their time. */
 class DueReminderWorker(

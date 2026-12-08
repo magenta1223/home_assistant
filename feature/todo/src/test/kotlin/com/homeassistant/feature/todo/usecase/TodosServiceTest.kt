@@ -1,16 +1,16 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.application.port.inbound.todo.AssigneeCannotSeeTodoException
-import com.homeassistant.application.port.inbound.todo.InvalidTodoAccessException
-import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
-import com.homeassistant.application.port.inbound.todo.TodoDraft
-import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
-import com.homeassistant.application.port.inbound.todo.TodoSearch
-import com.homeassistant.domain.todo.Todo
-import com.homeassistant.domain.todo.TodoChange
-import com.homeassistant.domain.todo.TodoId
-import com.homeassistant.domain.todo.TodoPlacement
-import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.api.domain.Todo
+import com.homeassistant.feature.todo.api.domain.TodoChange
+import com.homeassistant.feature.todo.api.domain.TodoId
+import com.homeassistant.feature.todo.api.domain.TodoPlacement
+import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.api.port.inbound.AssigneeCannotSeeTodoException
+import com.homeassistant.feature.todo.api.port.inbound.InvalidTodoAccessException
+import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
+import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
+import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
+import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict

@@ -5,11 +5,11 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserT
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
 import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
-import com.homeassistant.domain.todo.Todo
-import com.homeassistant.domain.todo.TodoId
-import com.homeassistant.domain.todo.TodoPlacement
-import com.homeassistant.domain.todo.TodoPriority
-import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.api.domain.Todo
+import com.homeassistant.feature.todo.api.domain.TodoId
+import com.homeassistant.feature.todo.api.domain.TodoPlacement
+import com.homeassistant.feature.todo.api.domain.TodoPriority
+import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository

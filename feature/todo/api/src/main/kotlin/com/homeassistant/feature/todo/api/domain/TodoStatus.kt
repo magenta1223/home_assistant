@@ -1,4 +1,4 @@
-package com.homeassistant.domain.todo
+package com.homeassistant.feature.todo.api.domain
 
 /** Where a todo is in its workflow. Any status may follow any other. */
 enum class TodoStatus {

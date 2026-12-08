@@ -1,10 +1,10 @@
-package com.homeassistant.application.port.inbound.todo
+package com.homeassistant.feature.todo.api.port.inbound
 
-import com.homeassistant.domain.todo.Todo
-import com.homeassistant.domain.todo.TodoChange
-import com.homeassistant.domain.todo.TodoId
-import com.homeassistant.domain.todo.TodoPriority
-import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.api.domain.Todo
+import com.homeassistant.feature.todo.api.domain.TodoChange
+import com.homeassistant.feature.todo.api.domain.TodoId
+import com.homeassistant.feature.todo.api.domain.TodoPriority
+import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId

@@ -5,12 +5,6 @@ import com.homeassistant.application.port.inbound.chat.ChatRequest
 import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.memory.SearchMemory
-import com.homeassistant.application.port.inbound.todo.TodoDraft
-import com.homeassistant.application.port.inbound.todo.TodoSearch
-import com.homeassistant.application.port.inbound.todo.Todos
-import com.homeassistant.domain.todo.Todo
-import com.homeassistant.domain.todo.TodoChange
-import com.homeassistant.domain.todo.TodoId
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
@@ -27,6 +21,12 @@ import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
+import com.homeassistant.feature.todo.api.domain.Todo
+import com.homeassistant.feature.todo.api.domain.TodoChange
+import com.homeassistant.feature.todo.api.domain.TodoId
+import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
+import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
+import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.sharedkernel.AccessControl

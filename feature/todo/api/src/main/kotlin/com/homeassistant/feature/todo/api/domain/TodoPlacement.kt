@@ -1,4 +1,4 @@
-package com.homeassistant.domain.todo
+package com.homeassistant.feature.todo.api.domain
 
 import com.homeassistant.sharedkernel.AccessControl
 

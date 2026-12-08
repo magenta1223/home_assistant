@@ -1,10 +1,10 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.domain.todo.Todo
-import com.homeassistant.domain.todo.TodoId
-import com.homeassistant.domain.todo.TodoPlacement
-import com.homeassistant.domain.todo.TodoPriority
-import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.api.domain.Todo
+import com.homeassistant.feature.todo.api.domain.TodoId
+import com.homeassistant.feature.todo.api.domain.TodoPlacement
+import com.homeassistant.feature.todo.api.domain.TodoPriority
+import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import com.homeassistant.platform.notification.api.domain.Notification

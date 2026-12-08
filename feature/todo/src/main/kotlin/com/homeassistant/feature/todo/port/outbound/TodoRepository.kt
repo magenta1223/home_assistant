@@ -1,8 +1,8 @@
 package com.homeassistant.feature.todo.port.outbound
 
-import com.homeassistant.domain.todo.Todo
-import com.homeassistant.domain.todo.TodoId
-import com.homeassistant.domain.todo.TodoStatus
+import com.homeassistant.feature.todo.api.domain.Todo
+import com.homeassistant.feature.todo.api.domain.TodoId
+import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate

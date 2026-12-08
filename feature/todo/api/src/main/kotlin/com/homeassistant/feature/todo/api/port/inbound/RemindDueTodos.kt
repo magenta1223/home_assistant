@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.inbound.todo
+package com.homeassistant.feature.todo.api.port.inbound
 
 /** Reminds members of the todos due today. */
 fun interface RemindDueTodos {

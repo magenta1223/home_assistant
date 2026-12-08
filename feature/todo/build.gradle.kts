@@ -3,8 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":application"))
-    api(project(":domain"))
+    api(project(":feature-todo-api"))
 
     implementation(project(":platform-notification-api"))
 

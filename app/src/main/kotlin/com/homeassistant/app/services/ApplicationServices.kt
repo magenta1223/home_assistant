@@ -3,7 +3,6 @@ package com.homeassistant.app.services
 import com.homeassistant.application.port.inbound.chat.Chat
 import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.memory.SearchMemory
-import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
@@ -15,6 +14,7 @@ import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
+import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.infrastructure.runtime.RuntimeState
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions

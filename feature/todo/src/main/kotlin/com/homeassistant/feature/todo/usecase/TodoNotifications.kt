@@ -1,6 +1,6 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.domain.todo.Todo
+import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.UserId
 

@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.usecase
 
-import com.homeassistant.application.port.inbound.memory.SearchMemory
-import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.memory.xmemory.episode.Episode
+import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
+import com.homeassistant.feature.memory.xmemory.domain.component.Component
+import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.sharedkernel.UserId

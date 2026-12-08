@@ -9,6 +9,7 @@ dependencies {
 
     implementation(project(":configuration"))
     implementation(project(":infrastructure"))
+    implementation(project(":feature-memory-api"))
     implementation(project(":feature-chat-api"))
     implementation(project(":feature-todo-api"))
     implementation(project(":feature-finance-api"))

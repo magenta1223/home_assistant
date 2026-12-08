@@ -1,11 +1,11 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
-import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.memory.xmemory.retrieval.BackboneSelection
+import com.homeassistant.feature.memory.xmemory.domain.component.Component
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.domain.retrieval.BackboneSelection
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.sharedkernel.UserId

@@ -1,7 +1,6 @@
 package com.homeassistant.adapter.inbound.http
 
 import com.homeassistant.adapter.inbound.mcp.contextToolServer
-import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
@@ -13,6 +12,7 @@ import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
+import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.api.port.inbound.Todos

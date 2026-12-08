@@ -6,7 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.C
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
-import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
+import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch

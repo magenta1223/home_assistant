@@ -1,7 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents

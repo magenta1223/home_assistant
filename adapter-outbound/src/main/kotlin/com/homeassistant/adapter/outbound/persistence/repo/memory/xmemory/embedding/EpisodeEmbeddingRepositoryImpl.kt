@@ -4,11 +4,11 @@ import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeEmbeddingTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.repo.embedding.EmbeddingVectorCodec
-import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.application.port.outbound.embedding.contentFingerprint
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingKey
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.contentFingerprint
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import org.jetbrains.exposed.sql.*

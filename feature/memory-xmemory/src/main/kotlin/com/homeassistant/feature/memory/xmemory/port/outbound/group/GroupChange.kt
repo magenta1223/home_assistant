@@ -1,9 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.group
 
-import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.domain.memory.xmemory.group.ComponentPartition
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.domain.group.ComponentPartition
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
 import com.homeassistant.sharedkernel.HouseholdId
 
 sealed interface GroupTarget {

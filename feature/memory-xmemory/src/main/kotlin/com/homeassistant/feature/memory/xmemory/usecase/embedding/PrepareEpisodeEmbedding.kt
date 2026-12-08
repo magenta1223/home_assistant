@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.usecase.embedding
 
-import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingKey
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeEmbeddingRepository
 

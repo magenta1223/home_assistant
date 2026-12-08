@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.usecase.episode
 
-import com.homeassistant.domain.memory.xmemory.episode.Episode
-import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
+import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch

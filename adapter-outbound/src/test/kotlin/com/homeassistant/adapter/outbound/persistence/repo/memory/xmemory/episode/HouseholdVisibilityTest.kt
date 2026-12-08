@@ -2,10 +2,10 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.domain.memory.xmemory.episode.Episode
-import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
+import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
+import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor

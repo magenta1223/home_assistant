@@ -4,7 +4,7 @@ import com.homeassistant.adapter.inbound.scheduler.UpdateMemoryWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
-import com.homeassistant.domain.memory.xmemory.group.GroupPolicySettings
+import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
 import com.homeassistant.llm.AgentClientFactory
 
 /** Composition root: builds each feature module once and hands their use cases and runtimes to [ApplicationServices]. */

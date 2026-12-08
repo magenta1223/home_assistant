@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
-import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

@@ -1,10 +1,10 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
-import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.memory.xmemory.component.Component
-import com.homeassistant.domain.memory.xmemory.group.*
+import com.homeassistant.feature.memory.xmemory.domain.component.Component
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
+import com.homeassistant.feature.memory.xmemory.domain.group.*
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired

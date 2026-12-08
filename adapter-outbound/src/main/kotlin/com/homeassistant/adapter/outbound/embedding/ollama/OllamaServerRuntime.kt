@@ -1,10 +1,10 @@
 package com.homeassistant.adapter.outbound.embedding.ollama
 
 import com.homeassistant.adapter.outbound.embedding.ollama.install.PinnedOllamaDistribution
-import com.homeassistant.application.port.outbound.embedding.EmbeddingGenerator
-import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.infrastructure.runtime.AbstractRuntime
 import com.homeassistant.infrastructure.runtime.RuntimeState
 import com.homeassistant.infrastructure.serialization.JsonSerializer

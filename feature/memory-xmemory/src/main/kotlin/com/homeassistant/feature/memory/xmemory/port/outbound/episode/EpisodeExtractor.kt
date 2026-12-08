@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
-import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
+import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 
 /** Converts a source document into flat, evidence-backed atomic episodes. */

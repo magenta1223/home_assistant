@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.repo.embedding
 
-import com.homeassistant.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import kotlinx.serialization.json.*
 
 /** JSON text of stored vectors, shared by every table that stores one; domain and application remain independent of JSON. */

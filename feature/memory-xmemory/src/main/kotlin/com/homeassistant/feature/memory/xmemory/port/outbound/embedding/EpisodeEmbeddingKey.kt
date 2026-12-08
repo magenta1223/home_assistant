@@ -1,7 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.embedding
 
-import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.application.port.outbound.embedding.contentFingerprint
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.contentFingerprint
 
 data class EpisodeEmbeddingKey(val episodeId: Int, val contentHash: String, val space: EmbeddingSpace) {
     init { require(episodeId > 0 && contentHash.isNotBlank()) }

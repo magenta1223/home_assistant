@@ -1,9 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.group
 
-import com.homeassistant.application.port.outbound.embedding.Embedding
-import com.homeassistant.domain.embedding.EmbeddingVector
-import com.homeassistant.domain.memory.xmemory.group.Group
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
+import com.homeassistant.feature.memory.xmemory.domain.group.Group
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
 
 data class StoredGroup(val group: Group, val revision: Long, val centroid: EmbeddingVector) {
     init { require(revision > 0) }

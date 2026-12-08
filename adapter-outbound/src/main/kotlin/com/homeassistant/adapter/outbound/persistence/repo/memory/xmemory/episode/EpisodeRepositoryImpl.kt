@@ -7,8 +7,8 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.E
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentAssignmentOutboxRepository
-import com.homeassistant.domain.memory.xmemory.episode.Episode
-import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
+import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
+import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.sharedkernel.AccessControl

@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.group
 
-import com.homeassistant.domain.memory.xmemory.group.Group
+import com.homeassistant.feature.memory.xmemory.domain.group.Group
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 

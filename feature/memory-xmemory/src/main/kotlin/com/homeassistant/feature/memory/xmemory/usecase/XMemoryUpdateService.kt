@@ -1,10 +1,10 @@
 package com.homeassistant.feature.memory.xmemory.usecase
 
-import com.homeassistant.application.port.inbound.memory.MemoryUpdateResult
-import com.homeassistant.application.port.inbound.memory.SourceMemorizationOutcome
-import com.homeassistant.application.port.inbound.memory.SourceMemorizationResult
-import com.homeassistant.application.port.inbound.memory.UpdateMemory
-import com.homeassistant.domain.memory.xmemory.component.Component
+import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
+import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutcome
+import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
+import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
+import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository

@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.memory.xmemory.group.GroupMerge
-import com.homeassistant.domain.memory.xmemory.group.GroupMergePolicy
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
+import com.homeassistant.feature.memory.xmemory.domain.group.GroupMerge
+import com.homeassistant.feature.memory.xmemory.domain.group.GroupMergePolicy
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository

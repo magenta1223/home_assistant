@@ -7,9 +7,9 @@ import com.homeassistant.adapter.outbound.persistence.repo.embedding.EmbeddingVe
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeAccessCondition
-import com.homeassistant.application.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.domain.embedding.EmbeddingGeometry
-import com.homeassistant.domain.memory.xmemory.group.*
+import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
+import com.homeassistant.feature.memory.xmemory.domain.group.*
+import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeConflict
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired

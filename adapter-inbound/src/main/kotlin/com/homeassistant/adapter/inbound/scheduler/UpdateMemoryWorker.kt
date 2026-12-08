@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.inbound.scheduler
 
-import com.homeassistant.application.port.inbound.memory.MemoryUpdateResult
-import com.homeassistant.application.port.inbound.memory.SourceMemorizationOutcome
-import com.homeassistant.application.port.inbound.memory.SourceMemorizationResult
-import com.homeassistant.application.port.inbound.memory.UpdateMemory
+import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
+import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutcome
+import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
+import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 

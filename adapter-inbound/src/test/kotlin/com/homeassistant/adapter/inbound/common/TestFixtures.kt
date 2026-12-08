@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.inbound.common
 
-import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
@@ -20,6 +19,7 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
+import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange

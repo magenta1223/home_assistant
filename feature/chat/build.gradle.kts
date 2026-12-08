@@ -3,8 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":application"))
-    api(project(":domain"))
+    api(project(":feature-chat-api"))
 
     implementation(libs.logback.classic)
 

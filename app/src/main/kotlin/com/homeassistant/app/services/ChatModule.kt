@@ -3,10 +3,10 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.inbound.scheduler.IdleChatExpiryWorker
 import com.homeassistant.adapter.outbound.conversation.AgentChatGateway
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.application.port.inbound.chat.Chat
-import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.configuration.AppConfig
 import com.homeassistant.configuration.Env
+import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants

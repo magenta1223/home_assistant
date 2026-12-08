@@ -13,10 +13,10 @@ import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.UnusedTodos
-import com.homeassistant.application.port.inbound.chat.Chat
-import com.homeassistant.application.port.inbound.chat.ChatRequest
-import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.configuration.AppConfig
+import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
+import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest

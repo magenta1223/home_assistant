@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.inbound.chat
+package com.homeassistant.feature.chat.api.port.inbound
 
 /** Answers one question using episodes visible to the user. */
 interface Chat {

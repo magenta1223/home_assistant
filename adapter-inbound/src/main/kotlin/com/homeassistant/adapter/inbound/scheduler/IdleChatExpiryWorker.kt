@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.inbound.scheduler
 
-import com.homeassistant.application.port.inbound.chat.ExpireIdleChats
+import com.homeassistant.feature.chat.api.port.inbound.ExpireIdleChats
 
 /**
  * Runs [ExpireIdleChats] every [EXPIRY_CHECK_SECONDS].

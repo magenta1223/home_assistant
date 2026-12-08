@@ -1,6 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
-import com.homeassistant.application.port.inbound.chat.ContextAccess
+import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.sharedkernel.UserId
 import java.security.SecureRandom
 import java.time.Clock

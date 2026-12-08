@@ -1,8 +1,8 @@
 package com.homeassistant.feature.chat.usecase
 
-import com.homeassistant.application.port.inbound.chat.Chat
-import com.homeassistant.application.port.inbound.chat.ChatRequest
-import com.homeassistant.application.port.inbound.chat.ChatResult
+import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
+import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatSession

@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.inbound.chat
+package com.homeassistant.feature.chat.api.port.inbound
 
 import com.homeassistant.sharedkernel.UserId
 

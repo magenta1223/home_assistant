@@ -1,10 +1,10 @@
 package com.homeassistant.adapter.inbound.common
 
-import com.homeassistant.application.port.inbound.chat.Chat
-import com.homeassistant.application.port.inbound.chat.ChatRequest
-import com.homeassistant.application.port.inbound.chat.ChatResult
-import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.memory.SearchMemory
+import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
+import com.homeassistant.feature.chat.api.port.inbound.ChatResult
+import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow

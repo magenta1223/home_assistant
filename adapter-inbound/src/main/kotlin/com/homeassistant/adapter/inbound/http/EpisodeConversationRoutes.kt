@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.chat.Chat
-import com.homeassistant.application.port.inbound.chat.ChatRequest
-import com.homeassistant.application.port.inbound.chat.ChatResult
 import com.homeassistant.configuration.AppConfig
+import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
+import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond

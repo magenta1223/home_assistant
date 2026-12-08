@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.inbound.mcp
 
-import com.homeassistant.application.port.inbound.chat.ContextAccess
 import com.homeassistant.application.port.inbound.memory.SearchMemory
 import com.homeassistant.configuration.AppConfig
+import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
 import com.homeassistant.feature.finance.api.port.inbound.TransactionSearch
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck

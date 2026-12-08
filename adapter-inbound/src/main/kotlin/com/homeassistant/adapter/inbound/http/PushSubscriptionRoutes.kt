@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.platform.notification.api.domain.PushSubscription
+import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond

@@ -10,13 +10,13 @@ import com.homeassistant.application.port.inbound.finance.ImportFinanceTransacti
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.memory.SearchMemory
-import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
+import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate

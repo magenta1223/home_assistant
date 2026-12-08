@@ -9,7 +9,6 @@ import com.homeassistant.application.port.inbound.finance.ImportFinanceTransacti
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.memory.SearchMemory
-import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
@@ -18,6 +17,7 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBa
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.infrastructure.runtime.Runtime
 import com.homeassistant.infrastructure.runtime.RuntimeState
+import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 
 /** Serves the application's top-level use cases while [runtimes] run: they start in order and stop in reverse order. */
 class ApplicationServices internal constructor(

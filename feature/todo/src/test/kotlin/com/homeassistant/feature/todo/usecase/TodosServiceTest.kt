@@ -6,7 +6,6 @@ import com.homeassistant.application.port.inbound.todo.NewTodoPlacement
 import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoNotFoundException
 import com.homeassistant.application.port.inbound.todo.TodoSearch
-import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
@@ -17,6 +16,7 @@ import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.PermissionDeniedException

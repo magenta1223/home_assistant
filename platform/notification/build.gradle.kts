@@ -3,8 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":application"))
-    api(project(":domain"))
+    api(project(":platform-notification-api"))
 
     testImplementation(libs.kotlin.test)
 }

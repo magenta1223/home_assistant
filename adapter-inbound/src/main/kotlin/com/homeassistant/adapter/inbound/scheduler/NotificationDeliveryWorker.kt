@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.inbound.scheduler
 
-import com.homeassistant.application.port.inbound.notification.DeliverNotifications
+import com.homeassistant.platform.notification.api.port.inbound.DeliverNotifications
 
 /** Runs [DeliverNotifications] every [intervalSeconds]. */
 class NotificationDeliveryWorker(

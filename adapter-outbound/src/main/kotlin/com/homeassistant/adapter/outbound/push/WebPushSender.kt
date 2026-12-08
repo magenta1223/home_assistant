@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.outbound.push
 
-import com.homeassistant.domain.notification.Notification
-import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.port.outbound.PushResult
 import com.homeassistant.platform.notification.port.outbound.PushSender
 import com.interaso.webpush.VapidKeys

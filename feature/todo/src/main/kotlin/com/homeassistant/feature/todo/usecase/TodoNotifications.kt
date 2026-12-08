@@ -1,7 +1,7 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.domain.notification.Notification
 import com.homeassistant.domain.todo.Todo
+import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.UserId
 
 /** The notifications that tell members about their todos; each opens the todo it tells about. */

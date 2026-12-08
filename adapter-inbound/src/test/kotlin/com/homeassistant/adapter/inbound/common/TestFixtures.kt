@@ -11,13 +11,11 @@ import com.homeassistant.application.port.inbound.finance.ImportFinanceTransacti
 import com.homeassistant.application.port.inbound.finance.PaymentMethodSettings
 import com.homeassistant.application.port.inbound.finance.RoutingAccounts
 import com.homeassistant.application.port.inbound.memory.SearchMemory
-import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.application.port.inbound.todo.TodoDraft
 import com.homeassistant.application.port.inbound.todo.TodoSearch
 import com.homeassistant.application.port.inbound.todo.Todos
 import com.homeassistant.domain.finance.PaymentMethodSetting
 import com.homeassistant.domain.finance.RoutingAccount
-import com.homeassistant.domain.notification.PushSubscription
 import com.homeassistant.domain.todo.Todo
 import com.homeassistant.domain.todo.TodoChange
 import com.homeassistant.domain.todo.TodoId
@@ -29,6 +27,8 @@ import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
+import com.homeassistant.platform.notification.api.domain.PushSubscription
+import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 

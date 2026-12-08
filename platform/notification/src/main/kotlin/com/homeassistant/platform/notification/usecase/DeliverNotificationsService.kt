@@ -1,7 +1,7 @@
 package com.homeassistant.platform.notification.usecase
 
-import com.homeassistant.application.port.inbound.notification.DeliverNotifications
-import com.homeassistant.domain.notification.PushSubscription
+import com.homeassistant.platform.notification.api.domain.PushSubscription
+import com.homeassistant.platform.notification.api.port.inbound.DeliverNotifications
 import com.homeassistant.platform.notification.port.outbound.NotificationOutbox
 import com.homeassistant.platform.notification.port.outbound.PushResult
 import com.homeassistant.platform.notification.port.outbound.PushSender

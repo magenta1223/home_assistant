@@ -1,6 +1,6 @@
 package com.homeassistant.platform.notification.port.outbound
 
-import com.homeassistant.domain.notification.Notification
+import com.homeassistant.platform.notification.api.domain.Notification
 import java.time.Instant
 
 /**

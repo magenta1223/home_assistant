@@ -1,4 +1,4 @@
-package com.homeassistant.domain.notification
+package com.homeassistant.platform.notification.api.domain
 
 import com.homeassistant.sharedkernel.UserId
 

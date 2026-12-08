@@ -1,4 +1,4 @@
-package com.homeassistant.domain.finance
+package com.homeassistant.feature.finance.api.domain
 
 import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDateTime

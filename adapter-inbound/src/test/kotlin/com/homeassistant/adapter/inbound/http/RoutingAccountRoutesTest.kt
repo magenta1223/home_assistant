@@ -13,10 +13,10 @@ import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
 import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.UnusedTodos
-import com.homeassistant.application.port.inbound.finance.RoutingAccounts
-import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.finance.RoutingAccount
+import com.homeassistant.feature.finance.api.domain.RoutingAccount
+import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
+import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport

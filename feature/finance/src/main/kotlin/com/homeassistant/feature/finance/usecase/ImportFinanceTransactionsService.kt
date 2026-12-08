@@ -1,7 +1,7 @@
 package com.homeassistant.feature.finance.usecase
 
-import com.homeassistant.application.port.inbound.finance.ImportFinanceTransactions
-import com.homeassistant.domain.finance.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 
 /** Stores imported ledger transactions in the [FinanceTransactionRepository]. */

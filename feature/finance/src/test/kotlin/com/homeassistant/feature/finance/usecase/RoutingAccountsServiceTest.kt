@@ -1,8 +1,8 @@
 package com.homeassistant.feature.finance.usecase
 
-import com.homeassistant.application.port.inbound.finance.UnknownPaymentMethodException
-import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.finance.RoutingAccount
+import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
+import com.homeassistant.feature.finance.api.domain.RoutingAccount
+import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
 import com.homeassistant.sharedkernel.UserId

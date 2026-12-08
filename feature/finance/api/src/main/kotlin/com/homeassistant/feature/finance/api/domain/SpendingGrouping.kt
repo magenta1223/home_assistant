@@ -1,4 +1,4 @@
-package com.homeassistant.domain.finance
+package com.homeassistant.feature.finance.api.domain
 
 /** What spending is grouped by. */
 enum class SpendingGrouping {

@@ -1,7 +1,7 @@
-package com.homeassistant.application.port.inbound.finance
+package com.homeassistant.feature.finance.api.port.inbound
 
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.finance.SpendingScope
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.SpendingScope
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import java.time.YearMonth

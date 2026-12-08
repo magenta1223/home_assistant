@@ -1,6 +1,6 @@
-package com.homeassistant.application.port.inbound.finance
+package com.homeassistant.feature.finance.api.port.inbound
 
-import com.homeassistant.domain.finance.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 
 /** Brings transactions read from a household finance ledger into storage. */
 fun interface ImportFinanceTransactions {

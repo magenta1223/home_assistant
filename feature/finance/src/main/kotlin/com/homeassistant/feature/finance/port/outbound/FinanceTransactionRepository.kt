@@ -1,7 +1,7 @@
 package com.homeassistant.feature.finance.port.outbound
 
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.finance.SpendingGrouping
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.SpendingGrouping
 import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDateTime
 

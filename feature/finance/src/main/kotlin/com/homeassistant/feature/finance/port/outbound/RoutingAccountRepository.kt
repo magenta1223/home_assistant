@@ -1,6 +1,6 @@
 package com.homeassistant.feature.finance.port.outbound
 
-import com.homeassistant.domain.finance.RoutingAccount
+import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.sharedkernel.UserId
 
 /** Stores the routing account each user designated. */

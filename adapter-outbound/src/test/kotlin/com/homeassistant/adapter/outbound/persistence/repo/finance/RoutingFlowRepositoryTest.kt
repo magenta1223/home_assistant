@@ -2,8 +2,8 @@ package com.homeassistant.adapter.outbound.persistence.repo.finance
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.finance.RoutingAccount
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.FlowDirection
 import com.homeassistant.feature.finance.port.outbound.FlowTotal

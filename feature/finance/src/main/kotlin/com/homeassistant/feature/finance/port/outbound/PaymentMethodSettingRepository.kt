@@ -1,6 +1,6 @@
 package com.homeassistant.feature.finance.port.outbound
 
-import com.homeassistant.domain.finance.PaymentMethodSetting
+import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.sharedkernel.UserId
 
 /** Stores how each user presents their payment methods. */

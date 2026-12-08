@@ -3,7 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.finance
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.db.tables.FinanceTransactionTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.PaymentMethodSettingTable
-import com.homeassistant.domain.finance.PaymentMethodSetting
+import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.ResultRow

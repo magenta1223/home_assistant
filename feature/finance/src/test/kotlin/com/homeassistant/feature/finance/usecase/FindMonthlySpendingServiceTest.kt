@@ -1,12 +1,12 @@
 package com.homeassistant.feature.finance.usecase
 
-import com.homeassistant.application.port.inbound.finance.MonthlySpending
-import com.homeassistant.application.port.inbound.finance.SpendingGroup
-import com.homeassistant.application.port.inbound.finance.SpendingTransaction
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.finance.SpendingGrouping
-import com.homeassistant.domain.finance.SpendingScope
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
+import com.homeassistant.feature.finance.api.domain.SpendingGrouping
+import com.homeassistant.feature.finance.api.domain.SpendingScope
+import com.homeassistant.feature.finance.api.port.inbound.MonthlySpending
+import com.homeassistant.feature.finance.api.port.inbound.SpendingGroup
+import com.homeassistant.feature.finance.api.port.inbound.SpendingTransaction
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.FlowTotal

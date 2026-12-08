@@ -1,12 +1,12 @@
 package com.homeassistant.adapter.inbound.http
 
-import com.homeassistant.application.port.inbound.finance.FindMonthlySpending
-import com.homeassistant.application.port.inbound.finance.MonthlySpending
-import com.homeassistant.application.port.inbound.finance.SpendingGroup
-import com.homeassistant.application.port.inbound.finance.SpendingTransaction
 import com.homeassistant.configuration.AppConfig
-import com.homeassistant.domain.finance.SpendingGrouping
-import com.homeassistant.domain.finance.SpendingScope
+import com.homeassistant.feature.finance.api.domain.SpendingGrouping
+import com.homeassistant.feature.finance.api.domain.SpendingScope
+import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
+import com.homeassistant.feature.finance.api.port.inbound.MonthlySpending
+import com.homeassistant.feature.finance.api.port.inbound.SpendingGroup
+import com.homeassistant.feature.finance.api.port.inbound.SpendingTransaction
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond

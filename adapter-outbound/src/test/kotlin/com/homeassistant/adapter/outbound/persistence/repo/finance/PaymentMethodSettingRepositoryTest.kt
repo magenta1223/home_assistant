@@ -2,9 +2,9 @@ package com.homeassistant.adapter.outbound.persistence.repo.finance
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.domain.finance.FinanceTransaction
-import com.homeassistant.domain.finance.PaymentMethodSetting
-import com.homeassistant.domain.finance.SpendingGrouping
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
+import com.homeassistant.feature.finance.api.domain.SpendingGrouping
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners

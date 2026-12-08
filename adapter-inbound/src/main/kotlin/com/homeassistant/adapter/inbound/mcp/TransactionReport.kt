@@ -1,7 +1,7 @@
 package com.homeassistant.adapter.inbound.mcp
 
-import com.homeassistant.application.port.inbound.finance.TransactionSearch
-import com.homeassistant.domain.finance.FinanceTransaction
+import com.homeassistant.feature.finance.api.domain.FinanceTransaction
+import com.homeassistant.feature.finance.api.port.inbound.TransactionSearch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 

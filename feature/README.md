@@ -8,15 +8,15 @@ payload 형식은 여기에서 직접 다루지 않는다.
 
 | 패키지 | 책임 | 상세 문서 |
 |---|---|---|
-| `identity` `usecase` | 사용자를 이름·비밀번호로 등록·로그인시키고, 목록을 제공한다. | [identity](identity/src/main/kotlin/com/homeassistant/feature/identity/usecase/README.md) |
-| `memory-xmemory` `usecase/group` | 저장된 Component를 Group에 배치·분할하고 원자 확정한다. 명시적 내부 호출 전용이다. | [group](memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/group/README.md) |
-| `memory-xmemory` `usecase/component` | Episode에서 장기 지식을 Component로 추출한 뒤 Group 정리까지 이어가고, 대화용 Component 검색을 읽을 수 있는 출처 Episode로 거른다. | [component](memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/component/README.md) |
-| `memory-xmemory` `usecase/embedding` | Episode·Component 벡터를 저장된 것이 있으면 재사용하고 없으면 만들어 저장한다. 추출·Group·검색이 함께 쓴다. | - |
-| `memory-xmemory` `usecase` | `SearchMemory`를 구현한다. Component·Episode 검색 결과를 `## Components`·`## Episodes` 아래 `- entry` 줄로 쓰고(Episode는 `[savedAt=...]` 접두), 줄 단위로 최대 8,000자까지 담으며 entry 없이 남은 마지막 title은 버린다. 담을 것이 없으면 no-match 문구를 반환한다. | - |
-| `memory-xmemory` `usecase/episode` | 대화용으로 질문에 가까운, 사용자가 읽을 수 있는 Episode를 찾는다. | - |
-| `sourceimport` `usecase` | source record와 reference 원본을 저장하고 주입 job을 접수한 뒤, worker round에서 job을 하나씩 꺼내 reference 해석 record를 저장한다. | [sourceimport](sourceimport/src/main/kotlin/com/homeassistant/feature/sourceimport/usecase/README.md) |
-| `chat` `usecase` | 10분 세션 lease와 provider conversation을 관리하고, agent가 turn 중 context tool로 context를 찾게 한다. | [conversation](chat/src/main/kotlin/com/homeassistant/feature/chat/usecase/README.md) |
-| `memory-xmemory` `usecase/episode` | proposal을 원자적으로 저장하고 Component 할당 outbox를 같은 transaction으로 남긴다. | - |
+| `identity` `usecase` | 사용자를 이름·비밀번호로 등록·로그인시키고, 목록을 제공한다. | [identity](identity/impl/src/main/kotlin/com/homeassistant/feature/identity/usecase/README.md) |
+| `memory/xmemory` `usecase/group` | 저장된 Component를 Group에 배치·분할하고 원자 확정한다. 명시적 내부 호출 전용이다. | [group](memory/xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/group/README.md) |
+| `memory/xmemory` `usecase/component` | Episode에서 장기 지식을 Component로 추출한 뒤 Group 정리까지 이어가고, 대화용 Component 검색을 읽을 수 있는 출처 Episode로 거른다. | [component](memory/xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/component/README.md) |
+| `memory/xmemory` `usecase/embedding` | Episode·Component 벡터를 저장된 것이 있으면 재사용하고 없으면 만들어 저장한다. 추출·Group·검색이 함께 쓴다. | - |
+| `memory/xmemory` `usecase` | `SearchMemory`를 구현한다. Component·Episode 검색 결과를 `## Components`·`## Episodes` 아래 `- entry` 줄로 쓰고(Episode는 `[savedAt=...]` 접두), 줄 단위로 최대 8,000자까지 담으며 entry 없이 남은 마지막 title은 버린다. 담을 것이 없으면 no-match 문구를 반환한다. | - |
+| `memory/xmemory` `usecase/episode` | 대화용으로 질문에 가까운, 사용자가 읽을 수 있는 Episode를 찾는다. | - |
+| `sourceimport` `usecase` | source record와 reference 원본을 저장하고 주입 job을 접수한 뒤, worker round에서 job을 하나씩 꺼내 reference 해석 record를 저장한다. | [sourceimport](sourceimport/impl/src/main/kotlin/com/homeassistant/feature/sourceimport/usecase/README.md) |
+| `chat` `usecase` | 10분 세션 lease와 provider conversation을 관리하고, agent가 turn 중 context tool로 context를 찾게 한다. | [conversation](chat/impl/src/main/kotlin/com/homeassistant/feature/chat/usecase/README.md) |
+| `memory/xmemory` `usecase/episode` | proposal을 원자적으로 저장하고 Component 할당 outbox를 같은 transaction으로 남긴다. | - |
 | `todo` `usecase` | 가족 todo를 만들고 고치고 지운다. 하위 todo는 최상위 todo의 공개 범위를 따르고, 담당자는 그 todo를 볼 수 있는 구성원만 될 수 있다. 공개 범위 변경·삭제는 작성자나 `MANAGE_TODOS` 권한자만 한다. 다른 사람이 맡기면 담당자에게, 마감일 09:00(Asia/Seoul)부터는 담당자(없으면 작성자)에게 한 번 알림을 같은 transaction으로 outbox에 남긴다. | - |
 | `notification` `usecase` | 브라우저의 Web Push 구독을 보관하고, 다른 feature가 변경과 같은 transaction으로 outbox에 남긴 알림을 구독한 모든 브라우저로 보낸다. 사라진 구독은 지우고, 실패하면 1분부터 두 배씩 늘려 다시 보내며 5번 실패하면 포기한다. | - |
 

@@ -4,16 +4,16 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":configuration"))
-    implementation(project(":integration-llm"))
-    implementation(project(":infrastructure"))
-    implementation(project(":feature-identity"))
-    implementation(project(":feature-finance"))
-    implementation(project(":feature-sourceimport"))
-    implementation(project(":feature-chat"))
-    implementation(project(":feature-memory-xmemory"))
-    implementation(project(":feature-todo"))
-    implementation(project(":platform-notification"))
+    implementation(project(":platform:config"))
+    implementation(project(":platform:llm"))
+    implementation(project(":platform:runtime"))
+    implementation(project(":feature:identity:impl"))
+    implementation(project(":feature:finance:impl"))
+    implementation(project(":feature:sourceimport:impl"))
+    implementation(project(":feature:chat:impl"))
+    implementation(project(":feature:memory:xmemory"))
+    implementation(project(":feature:todo:impl"))
+    implementation(project(":platform:notification:impl"))
 
 
     implementation(libs.kotlinx.serialization.json)

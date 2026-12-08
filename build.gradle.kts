@@ -40,11 +40,12 @@ tasks.register("test") {
     group = "verification"
     description = "Runs every project and deployment script test."
     dependsOn(testDeploymentScripts)
-    dependsOn(subprojects.map { "${it.path}:test" })
+    dependsOn(subprojects.filter { it.buildFile.exists() }.map { "${it.path}:test" })
 }
 
 subprojects {
-    group = "com.homeassistant"
+    // Module names repeat across folders (api, impl), so each module is identified by its parent path as well.
+    group = "com.homeassistant" + parent!!.path.replace(':', '.').removeSuffix(".")
     version = "1.0.0"
 
     repositories {
@@ -61,5 +62,9 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
+    }
+
+    plugins.withType<BasePlugin> {
+        extensions.configure<BasePluginExtension> { archivesName.set(path.removePrefix(":").replace(':', '-')) }
     }
 }

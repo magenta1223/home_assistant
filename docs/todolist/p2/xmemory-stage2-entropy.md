@@ -2,7 +2,7 @@
 
 - 상태: HOLD — 임베딩 모델에 더해 entropy용 생성 모델까지 노트북에 올리는 부담 때문에 보류(2026-11-21)
 - 우선순위: P2
-- 선행 작업: [Component 검색](../../../feature/memory-xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/component/README.md#component-검색)
+- 선행 작업: [Component 검색](../../../feature/memory/xmemory/src/main/kotlin/com/homeassistant/feature/memory/xmemory/usecase/component/README.md#component-검색)
 - 근거: [xMemory v4](https://arxiv.org/html/2602.02007v4) §3.3, Algorithm 1, Appendix A.3·B
 
 ## 문제

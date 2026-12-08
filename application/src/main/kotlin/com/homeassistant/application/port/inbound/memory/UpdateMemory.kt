@@ -1,6 +1,6 @@
 package com.homeassistant.application.port.inbound.memory
 
-import com.homeassistant.domain.source.SourceDescriptor
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 
 /** Memorizes the source records stored since the last update with the configured memory method. */
 fun interface UpdateMemory {
@@ -24,7 +24,7 @@ sealed interface MemoryUpdateResult {
 }
 
 /** How memorizing the waiting records of [source] ended. */
-data class SourceMemorizationResult(val source: SourceDescriptor, val outcome: SourceMemorizationOutcome)
+data class SourceMemorizationResult(val source: MemorySourceDescriptor, val outcome: SourceMemorizationOutcome)
 
 sealed interface SourceMemorizationOutcome {
     /** [recordCount] records of the source were memorized. */

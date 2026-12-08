@@ -7,6 +7,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRe
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
 import com.homeassistant.domain.source.SourceDescriptor
 import com.homeassistant.domain.source.SourceRecordDraft
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
@@ -29,7 +30,7 @@ class EpisodeExtractionQueueRepositoryTest {
 
         val first = claim(queue)
         assertEquals(OWNER, first.submittedBy)
-        assertEquals(CHAT, first.document.source)
+        assertEquals(MemorySourceDescriptor(CHAT.type, CHAT.name), first.document.descriptor)
         assertEquals(listOf("early", "late"), first.keys())
         assertEquals(listOf("other"), claim(queue).keys())
         assertEquals(MEMBER, claim(queue).submittedBy)
@@ -113,7 +114,7 @@ class EpisodeExtractionQueueRepositoryTest {
         maxAttempts: Int = 5,
     ): EpisodeExtractionClaim? = queue.claimNext(now, retryBefore, staleProcessingBefore, maxAttempts)
 
-    private fun EpisodeExtractionClaim.keys() = document.records.map { it.deduplicationKey }
+    private fun EpisodeExtractionClaim.keys() = document.records.map { it.content.removePrefix("content-") }
 
     private fun EpisodeExtractionClaim.recordIds() = document.records.map { it.id }
 

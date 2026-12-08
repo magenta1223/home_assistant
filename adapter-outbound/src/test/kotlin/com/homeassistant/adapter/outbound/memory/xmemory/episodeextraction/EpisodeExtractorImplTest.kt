@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction
 
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceDocument
-import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.infrastructure.serialization.JsonSerializer.decodeFromString
 import com.homeassistant.llm.CompletionClient
 import com.homeassistant.llm.CompletionImage
@@ -106,10 +106,10 @@ class EpisodeExtractorImplTest {
         assertEquals(2, peak.get())
     }
 
-    private fun document(recordCount: Int): SourceDocument = SourceDocument(
-        source = SourceDescriptor(type = "test", name = "source"),
+    private fun document(recordCount: Int): MemorySource = MemorySource(
+        descriptor = MemorySourceDescriptor(type = "test", name = "source"),
         records = (1..recordCount).map {
-            SourceRecord(it, "key-$it", "content-$it", AccessControl.HOUSEHOLD)
+            MemorySourceRecord(it, "content-$it", AccessControl.HOUSEHOLD)
         },
     )
 

@@ -108,7 +108,7 @@ class SourceImportIntegrationTest {
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), analyzed)
         val claim = waitingRecords(db)
         assertEquals(USER_ID, claim.submittedBy)
-        assertEquals(listOf("a"), claim.document.records.map { it.deduplicationKey })
+        assertEquals(listOf("content-a"), claim.document.records.map { it.content })
         assertTrue(EpisodeRepositoryImpl(db).findVisibleTo(USER_ID).isEmpty())
     }
 
@@ -158,9 +158,11 @@ class SourceImportIntegrationTest {
         assertEquals(1, submitted.importedRecordCount)
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 3)), analyzed)
         val records = waitingRecords(db).document.records
-        assertEquals(listOf("typed", "reference:${reference.sha256}:page-1", "reference:${reference.sha256}:page-2"), records.map { it.deduplicationKey })
+        assertEquals(
+            listOf("직접 입력한 내용", "[reference: manual.pdf, page-1]", "[reference: manual.pdf, page-2]"),
+            records.map { it.content.lines().first() },
+        )
         assertTrue(records[1].content.contains("첫 페이지 해석"))
-        assertEquals("manual.pdf", records[1].reference?.fileName)
         assertEquals(AccessControl.restricted(listOf(USER_ID)), records[2].access)
     }
 
@@ -173,7 +175,7 @@ class SourceImportIntegrationTest {
         val analyzed = worker(db, interpreter).analyzeReadyJobs()
 
         assertEquals(listOf(SourceAnalysisResult.Failed(submitted.jobId, "PDF reference could not be opened")), analyzed)
-        assertEquals(listOf("typed"), waitingRecords(db).document.records.map { it.deduplicationKey })
+        assertEquals(listOf("직접 입력한 내용"), waitingRecords(db).document.records.map { it.content })
     }
 
     @Test

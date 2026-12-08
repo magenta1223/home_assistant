@@ -68,7 +68,7 @@ class XMemoryUpdateService(
     private suspend fun extractWaitingSources(roundStartedAt: Long): List<SourceMemorizationResult> = buildList {
         while (true) {
             val claim = claimSource(roundStartedAt) ?: break
-            add(SourceMemorizationResult(claim.document.source, extract(claim)))
+            add(SourceMemorizationResult(claim.document.descriptor, extract(claim)))
         }
     }
 

@@ -2,9 +2,9 @@ package com.homeassistant.feature.memory.xmemory.usecase.episode
 
 import com.homeassistant.domain.memory.xmemory.episode.Episode
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceDocument
-import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 class ExtractEpisodesTest {
     @Test
     fun `the claimed document's Episodes are stored as the submitter's with every claimed record`() = runBlocking<Unit> {
-        val claim = EpisodeExtractionClaim("claim", SUBMITTER, SourceDocument(SOURCE, listOf(record(1), record(2))))
+        val claim = EpisodeExtractionClaim("claim", SUBMITTER, MemorySource(SOURCE, listOf(record(1), record(2))))
         val extractor = RecordingExtractor(listOf(EpisodeProposal("title", "content", listOf(1))))
         val episodes = RecordingEpisodeRepository()
 
@@ -31,7 +31,7 @@ class ExtractEpisodesTest {
 
     @Test
     fun `records holding no Episode are still stored as extracted`() = runBlocking<Unit> {
-        val claim = EpisodeExtractionClaim("claim", SUBMITTER, SourceDocument(SOURCE, listOf(record(1))))
+        val claim = EpisodeExtractionClaim("claim", SUBMITTER, MemorySource(SOURCE, listOf(record(1))))
         val episodes = RecordingEpisodeRepository()
 
         val stored = ExtractEpisodes(RecordingExtractor(emptyList()), episodes).extract(claim)
@@ -41,9 +41,9 @@ class ExtractEpisodesTest {
     }
 
     private class RecordingExtractor(val proposals: List<EpisodeProposal>) : EpisodeExtractor {
-        val documents = mutableListOf<SourceDocument>()
+        val documents = mutableListOf<MemorySource>()
 
-        override suspend fun analyze(document: SourceDocument): List<EpisodeProposal> {
+        override suspend fun analyze(document: MemorySource): List<EpisodeProposal> {
             documents += document
             return proposals
         }
@@ -64,8 +64,8 @@ class ExtractEpisodesTest {
 
     private companion object {
         val SUBMITTER = UserId("member")
-        val SOURCE = SourceDescriptor("test", "chat")
+        val SOURCE = MemorySourceDescriptor("test", "chat")
 
-        fun record(id: Int) = SourceRecord(id, "record $id", "message $id", AccessControl.HOUSEHOLD)
+        fun record(id: Int) = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD)
     }
 }

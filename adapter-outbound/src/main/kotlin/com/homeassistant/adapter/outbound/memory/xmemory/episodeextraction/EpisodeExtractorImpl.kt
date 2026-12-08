@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction
 
 import com.homeassistant.domain.memory.xmemory.episode.EpisodeProposal
-import com.homeassistant.domain.source.SourceDocument
-import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
 import com.homeassistant.infrastructure.serialization.JsonSerializer.encodeToString
 import com.homeassistant.llm.CompletionClient
@@ -25,7 +25,7 @@ class EpisodeExtractorImpl(
         require(maxConcurrentChunks > 0) { "maxConcurrentChunks must be positive" }
     }
 
-    override suspend fun analyze(document: SourceDocument): List<EpisodeProposal> {
+    override suspend fun analyze(document: MemorySource): List<EpisodeProposal> {
         val semaphore = Semaphore(maxConcurrentChunks)
         return coroutineScope {
             chunkDocument(document)
@@ -35,7 +35,7 @@ class EpisodeExtractorImpl(
         }
     }
 
-    private suspend fun analyzeChunk(document: SourceDocument): List<EpisodeProposal> {
+    private suspend fun analyzeChunk(document: MemorySource): List<EpisodeProposal> {
         val raw = client.complete(
             system = EpisodeAnalysisPrompt.system(),
             userMessage = renderDocument(document),
@@ -54,7 +54,7 @@ class EpisodeExtractorImpl(
         }
     }
 
-    private fun chunkDocument(document: SourceDocument): List<SourceDocument> {
+    private fun chunkDocument(document: MemorySource): List<MemorySource> {
         val step = chunkSize - chunkOverlap
         return generateSequence(0) { it + step }
             .takeWhile { start ->
@@ -68,13 +68,13 @@ class EpisodeExtractorImpl(
             .toList()
     }
 
-    private fun parseEvidence(document: SourceDocument, evidenceRecordIds: List<String>): List<SourceRecord> =
+    private fun parseEvidence(document: MemorySource, evidenceRecordIds: List<String>): List<MemorySourceRecord> =
         evidenceRecordIds.map { recordId ->
             document.records.firstOrNull { it.promptId == recordId }
                 ?: throw IllegalArgumentException("Unknown evidence record id: $recordId")
         }.distinctBy { it.id }
 
-    private fun renderDocument(document: SourceDocument): String = EpisodeAnalysisInput(
+    private fun renderDocument(document: MemorySource): String = EpisodeAnalysisInput(
         records = document.records.map { it.toInput() },
     ).encodeToString()
 
@@ -85,8 +85,8 @@ class EpisodeExtractorImpl(
     }
 }
 
-private fun SourceRecord.toInput() =
+private fun MemorySourceRecord.toInput() =
     EpisodeAnalysisInputRecord(promptId, content)
 
-private val SourceRecord.promptId: String
+private val MemorySourceRecord.promptId: String
     get() = "r$id"

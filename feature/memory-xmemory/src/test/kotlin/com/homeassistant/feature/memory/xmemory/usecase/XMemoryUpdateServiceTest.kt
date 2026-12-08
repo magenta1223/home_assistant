@@ -16,9 +16,9 @@ import com.homeassistant.domain.memory.xmemory.group.GroupOrganizationPlanner
 import com.homeassistant.domain.memory.xmemory.group.GroupPlacementPolicy
 import com.homeassistant.domain.memory.xmemory.group.GroupPolicySettings
 import com.homeassistant.domain.memory.xmemory.group.GroupSplitPolicy
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceDocument
-import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
@@ -176,8 +176,8 @@ class XMemoryUpdateServiceTest {
             override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim? {
                 extractionCalls += "claim:$retryBefore:$staleProcessingBefore:$maxAttempts"
                 val id = sources.removeFirstOrNull() ?: return null
-                val record = SourceRecord(id, "record $id", "message $id", AccessControl.HOUSEHOLD)
-                return EpisodeExtractionClaim("claim-$id", UserId("member"), SourceDocument(source(id), listOf(record)))
+                val record = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD)
+                return EpisodeExtractionClaim("claim-$id", UserId("member"), MemorySource(source(id), listOf(record)))
             }
 
             override fun markFailed(claimId: String, error: String, now: Long): Boolean = extractionCalls.add("failed:$claimId")
@@ -195,7 +195,7 @@ class XMemoryUpdateServiceTest {
 
         private val extractEpisodes = ExtractEpisodes(
             object : EpisodeExtractor {
-                override suspend fun analyze(document: SourceDocument): List<EpisodeProposal> {
+                override suspend fun analyze(document: MemorySource): List<EpisodeProposal> {
                     val id = document.records.single().id
                     if (id in failingSources) error("model unavailable")
                     return listOf(EpisodeProposal("title $id", "$id", listOf(id)))
@@ -326,7 +326,7 @@ class XMemoryUpdateServiceTest {
     }
 
     private companion object {
-        fun source(id: Int) = SourceDescriptor("test", "source $id")
+        fun source(id: Int) = MemorySourceDescriptor("test", "source $id")
         const val NOW = 1_000_000L
         val SPACE = EmbeddingSpace("test", "v1")
         val VECTOR = EmbeddingVector.normalized(listOf(1.0, 0.0))

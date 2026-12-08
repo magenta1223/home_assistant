@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
-import com.homeassistant.domain.source.SourceDocument
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 import com.homeassistant.sharedkernel.UserId
 
 /**
@@ -10,7 +10,7 @@ import com.homeassistant.sharedkernel.UserId
 data class EpisodeExtractionClaim(
     val claimId: String,
     val submittedBy: UserId,
-    val document: SourceDocument,
+    val document: MemorySource,
 )
 
 /**

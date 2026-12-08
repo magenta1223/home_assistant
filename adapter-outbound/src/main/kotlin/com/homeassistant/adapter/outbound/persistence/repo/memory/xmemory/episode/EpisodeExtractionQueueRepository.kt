@@ -7,9 +7,9 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.S
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.SourceRecordExtractionTable.FAILED
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.SourceRecordExtractionTable.PROCESSING
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceDocument
-import com.homeassistant.domain.source.SourceRecord
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.sharedkernel.UserId
@@ -33,8 +33,8 @@ internal class EpisodeExtractionQueueRepository(private val db: SqliteDatabases)
         EpisodeExtractionClaim(
             claimId = claimId,
             submittedBy = UserId(first[SourceRecordTable.submittedBy]),
-            document = SourceDocument(
-                SourceDescriptor(first[SourceRecordTable.sourceType], first[SourceRecordTable.sourceName]),
+            document = MemorySource(
+                MemorySourceDescriptor(first[SourceRecordTable.sourceType], first[SourceRecordTable.sourceName]),
                 sourceRecords(rows),
             ),
         )
@@ -68,9 +68,11 @@ internal class EpisodeExtractionQueueRepository(private val db: SqliteDatabases)
             (SourceRecordTable.submittedBy eq row[SourceRecordTable.submittedBy])
     }
 
-    /** The source records stored in [rows], read inside the caller's transaction. */
-    private fun sourceRecords(rows: List<ResultRow>): List<SourceRecord> =
-        with(SourceRecordRepositoryImpl(db)) { rows.map { it.toSourceRecord() } }
+    /** The source records stored in [rows] as memory reads them, read inside the caller's transaction. */
+    private fun sourceRecords(rows: List<ResultRow>): List<MemorySourceRecord> =
+        with(SourceRecordRepositoryImpl(db)) {
+            rows.map { row -> row.toSourceRecord().let { MemorySourceRecord(it.id, it.content, it.access) } }
+        }
 
     private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =
         SqlExpressionBuilder.run {

@@ -1,4 +1,4 @@
-package com.homeassistant.feature.notification.port.outbound
+package com.homeassistant.platform.notification.port.outbound
 
 import com.homeassistant.domain.notification.PushSubscription
 import com.homeassistant.sharedkernel.UserId

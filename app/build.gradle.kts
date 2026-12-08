@@ -35,7 +35,7 @@ dependencies {
     implementation(project(":feature-chat"))
     implementation(project(":feature-memory-xmemory"))
     implementation(project(":feature-todo"))
-    implementation(project(":feature-notification"))
+    implementation(project(":platform-notification"))
 
     // Ktor server
     implementation(libs.ktor.server.core)

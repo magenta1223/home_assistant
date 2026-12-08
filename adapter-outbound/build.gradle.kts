@@ -16,7 +16,7 @@ dependencies {
     implementation(project(":feature-chat"))
     implementation(project(":feature-memory-xmemory"))
     implementation(project(":feature-todo"))
-    implementation(project(":feature-notification"))
+    implementation(project(":platform-notification"))
 
 
     implementation(libs.kotlinx.serialization.json)

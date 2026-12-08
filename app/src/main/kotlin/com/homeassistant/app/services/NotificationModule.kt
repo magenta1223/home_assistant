@@ -2,8 +2,8 @@ package com.homeassistant.app.services
 
 import com.homeassistant.adapter.inbound.scheduler.NotificationDeliveryWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.feature.notification.usecase.DeliverNotificationsService
-import com.homeassistant.feature.notification.usecase.PushSubscriptionsService
+import com.homeassistant.platform.notification.usecase.DeliverNotificationsService
+import com.homeassistant.platform.notification.usecase.PushSubscriptionsService
 
 /** Assembles pushed notifications: the browsers that receive them and the worker that delivers them. */
 internal class NotificationModule(repositories: RepositoryStores) {

@@ -1,9 +1,9 @@
-package com.homeassistant.feature.notification.usecase
+package com.homeassistant.platform.notification.usecase
 
 import com.homeassistant.application.port.inbound.notification.PushSubscriptions
 import com.homeassistant.domain.notification.PushSubscription
-import com.homeassistant.feature.notification.port.outbound.PushSender
-import com.homeassistant.feature.notification.port.outbound.PushSubscriptionRepository
+import com.homeassistant.platform.notification.port.outbound.PushSender
+import com.homeassistant.platform.notification.port.outbound.PushSubscriptionRepository
 import com.homeassistant.sharedkernel.UserId
 
 /** Keeps in [subscriptions] the browsers that receive notifications, subscribed with [sender]'s key. */

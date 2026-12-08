@@ -78,11 +78,12 @@
     button.quiet { background: #e8eee9; color: #1e5b46; }
     button.danger { background: #f3e1de; color: #8a332b; }
     button:disabled { opacity: .55; cursor: wait; }
+    #save-detail:disabled { cursor: not-allowed; }
+    [aria-invalid="true"] { border-color: #c98a82; }
     .hint { margin-top: 6px; color: #738079; font-size: 12px; }
     .section { padding: 20px; border-bottom: 1px solid #e1e5e1; }
     .section:last-child { border-bottom: 0; }
     h2 { margin: 0 0 10px; color: #43524c; font-size: 13px; font-weight: 800; }
-    .new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
     .access { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; font-size: 14px; }
     .access label { display: flex; gap: 6px; align-items: center; margin: 0; color: #1d2a26; font-weight: 700; }
     .access select { width: auto; }
@@ -160,15 +161,7 @@
       <button id="enable-push" type="button" class="quiet">이 기기에서 알림 받기</button>
     </div>
     <div class="section">
-      <h2>새 할 일</h2>
-      <form id="new-form" class="new">
-        <input id="new-title" maxlength="200" aria-label="할 일" placeholder="예: 분리수거">
-        <button type="submit">추가</button>
-      </form>
-      <div class="access">
-        <label>공개 <select id="new-visibility"><option value="HOUSEHOLD">가족 전체</option><option value="RESTRICTED">선택한 구성원</option></select></label>
-        <span id="new-allowed"></span>
-      </div>
+      <button type="button" id="new-todo">새 할 일</button>
     </div>
     <div class="section">
       <div class="filters">
@@ -188,28 +181,25 @@
   </section>
   <dialog id="detail" aria-label="할 일 상세">
     <form id="detail-form" method="dialog">
-      <label for="detail-title">제목</label>
-      <input id="detail-title" maxlength="200">
+      <h2 id="detail-heading"></h2>
+      <label for="detail-title">제목 (필수)</label>
+      <input id="detail-title" maxlength="200" required pattern=".*\S.*">
       <div class="fields">
-        <div><label for="detail-status">상태</label><select id="detail-status"></select></div>
+        <div id="detail-status-field"><label for="detail-status">상태</label><select id="detail-status"></select></div>
         <div><label for="detail-priority">우선순위</label><select id="detail-priority"></select></div>
         <div><label for="detail-assignee">담당자</label><select id="detail-assignee"></select></div>
         <div><label for="detail-due">마감일</label><input id="detail-due" type="date"></div>
         <div class="wide"><label for="detail-description">설명</label><textarea id="detail-description" maxlength="4000"></textarea></div>
         <div class="wide" id="detail-access-field">
-          <label>공개</label>
+          <label for="detail-visibility">공개 (필수)</label>
           <div class="access">
-            <select id="detail-visibility"><option value="HOUSEHOLD">가족 전체</option><option value="RESTRICTED">선택한 구성원</option></select>
+            <select id="detail-visibility" required><option value="">선택하세요</option><option value="HOUSEHOLD">가족 전체</option><option value="RESTRICTED">선택한 구성원</option></select>
             <span id="detail-allowed"></span>
           </div>
           <div class="hint">하위 할 일은 최상위 할 일의 공개 범위를 따릅니다.</div>
         </div>
-        <div class="wide">
-          <label for="subtask-title">하위 할 일</label>
-          <div class="new">
-            <input id="subtask-title" maxlength="200" placeholder="하위 할 일 추가">
-            <button type="button" id="add-subtask" class="quiet">추가</button>
-          </div>
+        <div class="wide" id="subtask-field">
+          <button type="button" id="add-subtask" class="quiet">하위 할 일 추가</button>
         </div>
       </div>
       <div class="actions">
@@ -256,7 +246,8 @@
   let mine = false;
   // A notification opens this page at the todo it tells about.
   let focused = new URLSearchParams(window.location.search).get('id');
-  let opened = null;
+  // What the detail dialog saves: { todo } to change an existing todo, or { parentId } to create one (null at the top).
+  let editing = null;
 
   document.getElementById('login').addEventListener('click', authenticate);
   showAll.addEventListener('click', function () { setMine(false); });
@@ -266,14 +257,13 @@
     focused = null;
     loadTodos();
   });
-  document.getElementById('new-visibility').addEventListener('change', function (event) {
-    showAllowed(document.getElementById('new-allowed'), event.target.value, []);
-  });
   document.getElementById('detail-visibility').addEventListener('change', function (event) {
     showAllowed(document.getElementById('detail-allowed'), event.target.value, []);
   });
-  document.getElementById('new-form').addEventListener('submit', createTodo);
-  document.getElementById('add-subtask').addEventListener('click', addSubtask);
+  document.getElementById('detail-form').addEventListener('input', showSaveability);
+  document.getElementById('detail-form').addEventListener('change', showSaveability);
+  document.getElementById('new-todo').addEventListener('click', function () { openNew(null); });
+  document.getElementById('add-subtask').addEventListener('click', function () { openNew(editing.todo.id); });
   document.getElementById('save-detail').addEventListener('click', saveDetail);
   document.getElementById('delete-todo').addEventListener('click', deleteTodo);
   document.getElementById('close-detail').addEventListener('click', function () { detail.close(); });
@@ -416,49 +406,90 @@
     return row;
   }
 
-  async function createTodo(event) {
-    event.preventDefault();
-    const input = document.getElementById('new-title');
-    if (!input.value.trim()) {
-      input.focus();
-      return;
-    }
-    try {
-      await request('/api/todos', jsonRequest('POST', {
-        title: input.value,
-        access: chosenAccess(document.getElementById('new-visibility'), document.getElementById('new-allowed'))
-      }));
-      input.value = '';
-      setStatus('', '');
-      loadTodos();
-    } catch (error) {
-      showError(error, { 400: '선택한 구성원에는 나를 포함해야 합니다.' });
-    }
+  function openDetail(todo) {
+    editing = { todo: todo };
+    showDetail('할 일', todo);
   }
 
-  async function openDetail(todo) {
-    opened = todo;
+  // Opens the detail dialog empty, to create a todo under [parentId], or at the top when it is null.
+  function openNew(parentId) {
+    editing = { parentId: parentId };
+    showDetail(parentId ? '하위 할 일 추가' : '새 할 일', {
+      title: '', description: '', status: 'TODO', priority: 'NONE', assigneeId: null, due: null,
+      access: parentId ? null : { visibility: '', allowedUserIds: [] }
+    });
+    document.getElementById('detail-title').focus();
+  }
+
+  // Fills the detail dialog with [todo] and shows it, with the controls that need a saved todo only when editing one.
+  function showDetail(heading, todo) {
+    const existing = Boolean(editing.todo);
+    document.getElementById('detail-heading').textContent = heading;
     document.getElementById('detail-title').value = todo.title;
     document.getElementById('detail-description').value = todo.description;
     document.getElementById('detail-status').value = todo.status;
     document.getElementById('detail-priority').value = todo.priority;
     document.getElementById('detail-assignee').value = todo.assigneeId || '';
     document.getElementById('detail-due').value = todo.due || '';
-    document.getElementById('subtask-title').value = '';
-    const accessField = document.getElementById('detail-access-field');
-    accessField.hidden = !todo.access;
+    document.getElementById('detail-status-field').hidden = !existing;
+    document.getElementById('subtask-field').hidden = !existing;
+    document.getElementById('delete-todo').hidden = !existing;
+    const visibility = document.getElementById('detail-visibility');
+    document.getElementById('detail-access-field').hidden = !todo.access;
+    visibility.disabled = !todo.access;
     if (todo.access) {
-      document.getElementById('detail-visibility').value = todo.access.visibility;
+      visibility.value = todo.access.visibility;
       showAllowed(document.getElementById('detail-allowed'), todo.access.visibility, todo.access.allowedUserIds);
     }
-    detail.showModal();
+    showSaveability();
+    if (!detail.open) detail.showModal();
+  }
+
+  // Marks the required fields left empty, and lets the dialog be saved only once the title and, for a top-level todo,
+  // who may see it are filled.
+  function showSaveability() {
+    const title = document.getElementById('detail-title');
+    const visibility = document.getElementById('detail-visibility');
+    const allowedChosen = visibility.disabled || visibility.value !== 'RESTRICTED' ||
+      document.querySelector('#detail-allowed input:checked') !== null;
+    title.setAttribute('aria-invalid', String(!title.checkValidity()));
+    visibility.setAttribute('aria-invalid', String(!visibility.checkValidity() || !allowedChosen));
+    document.getElementById('save-detail').disabled =
+      !(document.getElementById('detail-form').checkValidity() && allowedChosen);
   }
 
   async function saveDetail() {
+    if (editing.todo) await saveChanges(editing.todo);
+    else await createTodo(editing.parentId);
+  }
+
+  async function createTodo(parentId) {
+    const assignee = document.getElementById('detail-assignee').value;
+    const due = document.getElementById('detail-due').value;
+    const placement = parentId
+      ? { parentId: parentId }
+      : { access: chosenAccess(document.getElementById('detail-visibility'), document.getElementById('detail-allowed')) };
     try {
-      const changes = changesOf(opened);
-      if (changes.length > 0) await request('/api/todos/' + encodeURIComponent(opened.id), jsonRequest('PATCH', { changes: changes }));
-      if (opened.access) await saveAccess();
+      await request('/api/todos', jsonRequest('POST', Object.assign({
+        title: document.getElementById('detail-title').value,
+        description: document.getElementById('detail-description').value,
+        priority: document.getElementById('detail-priority').value,
+        assigneeId: assignee || null,
+        due: due || null
+      }, placement)));
+      detail.close();
+      setStatus('ready', '추가했습니다.');
+      loadTodos();
+    } catch (error) {
+      showError(error, { 400: '담당자는 이 할 일을 볼 수 있는 구성원이어야 하고, 선택한 구성원에는 나를 포함해야 합니다.' });
+    }
+  }
+
+  async function saveChanges(todo) {
+    try {
+      const changes = changesOf(todo);
+      if (changes.length > 0) await request('/api/todos/' + encodeURIComponent(todo.id), jsonRequest('PATCH', { changes: changes }));
+      if (todo.access) await saveAccess(todo);
       detail.close();
       setStatus('ready', '저장했습니다.');
       loadTodos();
@@ -471,12 +502,12 @@
     }
   }
 
-  async function saveAccess() {
+  async function saveAccess(todo) {
     const access = chosenAccess(document.getElementById('detail-visibility'), document.getElementById('detail-allowed'));
-    const before = opened.access;
+    const before = todo.access;
     if (access.visibility === before.visibility &&
       access.allowedUserIds.slice().sort().join() === before.allowedUserIds.slice().sort().join()) return;
-    await request('/api/todos/' + encodeURIComponent(opened.id) + '/access', jsonRequest('PUT', access));
+    await request('/api/todos/' + encodeURIComponent(todo.id) + '/access', jsonRequest('PUT', access));
   }
 
   // The changes the detail form makes to [todo], in the order they are made.
@@ -497,28 +528,13 @@
     return changes;
   }
 
-  async function addSubtask() {
-    const input = document.getElementById('subtask-title');
-    if (!input.value.trim()) {
-      input.focus();
-      return;
-    }
-    try {
-      await request('/api/todos', jsonRequest('POST', { title: input.value, parentId: opened.id }));
-      input.value = '';
-      setStatus('ready', '하위 할 일을 추가했습니다.');
-      loadTodos();
-    } catch (error) {
-      showError(error, {});
-    }
-  }
-
   async function deleteTodo() {
     if (!window.confirm('이 할 일과 그 아래 하위 할 일을 모두 삭제할까요?')) return;
+    const todo = editing.todo;
     try {
-      await request('/api/todos/' + encodeURIComponent(opened.id), { method: 'DELETE' });
+      await request('/api/todos/' + encodeURIComponent(todo.id), { method: 'DELETE' });
       detail.close();
-      if (focused === opened.id) focused = null;
+      if (focused === todo.id) focused = null;
       setStatus('ready', '삭제했습니다.');
       loadTodos();
     } catch (error) {

@@ -1,4 +1,4 @@
-package com.homeassistant.domain.source
+package com.homeassistant.feature.sourceimport.domain
 
 import com.homeassistant.sharedkernel.AccessControl
 

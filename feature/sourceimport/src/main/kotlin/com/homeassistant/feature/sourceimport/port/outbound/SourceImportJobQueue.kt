@@ -1,7 +1,7 @@
 package com.homeassistant.feature.sourceimport.port.outbound
 
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
+import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

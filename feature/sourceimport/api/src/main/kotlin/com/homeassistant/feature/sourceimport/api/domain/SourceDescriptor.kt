@@ -1,4 +1,4 @@
-package com.homeassistant.domain.source
+package com.homeassistant.feature.sourceimport.api.domain
 
 data class SourceDescriptor(
     val type: String,

@@ -1,4 +1,4 @@
-package com.homeassistant.domain.source
+package com.homeassistant.feature.sourceimport.api.domain
 
 import java.security.MessageDigest
 
@@ -26,15 +26,6 @@ class SourceReferenceDraft(
         const val MAX_BYTES: Int = 20 * 1024 * 1024
     }
 }
-
-/** Persisted reference metadata; binary content remains behind the repository boundary. */
-data class SourceReference(
-    val id: Int,
-    val fileName: String,
-    val mediaType: String,
-    val size: Int,
-    val sha256: String,
-)
 
 private fun sha256(value: ByteArray): String =
     MessageDigest.getInstance("SHA-256")

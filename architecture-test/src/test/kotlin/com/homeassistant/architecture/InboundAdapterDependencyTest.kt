@@ -26,13 +26,17 @@ class InboundAdapterDependencyTest {
         Konsist.scopeFromPackage("..adapter.inbound.scheduler..", moduleName = "adapter-inbound", sourceSetName = "main")
             .files
             .assertTrue { file ->
-                file.imports.all { import -> SCHEDULER_ALLOWED_PACKAGES.any { import.name.startsWith(it) } }
+                file.imports.all { import ->
+                    FEATURE_INBOUND_PORT.matches(import.name) ||
+                        SCHEDULER_ALLOWED_PACKAGES.any { import.name.startsWith(it) }
+                }
             }
     }
 
     private companion object {
         const val APPLICATION_PACKAGE = "com.homeassistant.application."
         const val APPLICATION_INBOUND_PORT_PACKAGE = "com.homeassistant.application.port.inbound."
+        val FEATURE_INBOUND_PORT = Regex("""com\.homeassistant\.feature\.[\w.]+\.api\.port\.inbound\..+""")
         val SCHEDULER_ALLOWED_PACKAGES = listOf(
             APPLICATION_INBOUND_PORT_PACKAGE,
             "com.homeassistant.infrastructure.runtime.",

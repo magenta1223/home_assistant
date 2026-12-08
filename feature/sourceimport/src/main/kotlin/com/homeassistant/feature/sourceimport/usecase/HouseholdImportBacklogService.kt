@@ -1,10 +1,10 @@
 package com.homeassistant.feature.sourceimport.usecase
 
-import com.homeassistant.application.port.inbound.sourceimport.FailedImport
-import com.homeassistant.application.port.inbound.sourceimport.HouseholdImportBacklog
-import com.homeassistant.application.port.inbound.sourceimport.ImportBacklog
-import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
-import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
+import com.homeassistant.feature.sourceimport.api.port.inbound.FailedImport
+import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
+import com.homeassistant.feature.sourceimport.api.port.inbound.ImportBacklog
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
 import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
 import com.homeassistant.feature.sourceimport.port.outbound.PermissionPolicy
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue

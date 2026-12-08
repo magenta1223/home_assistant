@@ -4,10 +4,10 @@ import com.homeassistant.adapter.outbound.persistence.db.DatabaseFactory
 import com.homeassistant.adapter.outbound.persistence.db.SqliteDatabases
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceImportJobStatus
-import com.homeassistant.domain.source.SourceRecordDraft
-import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
+import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
+import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.sharedkernel.AccessControl

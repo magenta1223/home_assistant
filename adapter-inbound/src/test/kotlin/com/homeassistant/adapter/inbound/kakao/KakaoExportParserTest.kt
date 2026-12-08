@@ -83,7 +83,7 @@ class KakaoExportParserTest {
 
     private fun parseFixture(name: String) = KakaoExportParser.parse(name, fixture(name))
 
-    private fun com.homeassistant.domain.source.SourceRecordDraft.canonicalValues() = deduplicationKey to content
+    private fun com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft.canonicalValues() = deduplicationKey to content
 
     private fun fixture(name: String): String =
         checkNotNull(javaClass.getResourceAsStream("/kakao/$name"))

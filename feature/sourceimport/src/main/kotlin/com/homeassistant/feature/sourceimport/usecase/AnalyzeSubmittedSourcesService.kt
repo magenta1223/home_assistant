@@ -1,10 +1,10 @@
 package com.homeassistant.feature.sourceimport.usecase
 
-import com.homeassistant.application.port.inbound.sourceimport.AnalyzeSubmittedSources
-import com.homeassistant.application.port.inbound.sourceimport.SourceAnalysisResult
-import com.homeassistant.domain.source.SourceRecord
-import com.homeassistant.domain.source.SourceRecordDraft
-import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
+import com.homeassistant.feature.sourceimport.domain.SourceRecord
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission

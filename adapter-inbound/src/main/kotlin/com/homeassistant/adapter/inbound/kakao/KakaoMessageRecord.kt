@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.inbound.kakao
 
-import com.homeassistant.domain.source.SourceRecordDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.ZoneId

@@ -1,4 +1,4 @@
-package com.homeassistant.application.port.inbound.sourceimport
+package com.homeassistant.feature.sourceimport.api.port.inbound
 
 /** Accepts submitted source records and reports how each submitted import is going. */
 interface SourceImport {

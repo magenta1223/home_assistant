@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.inbound.text
 
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceDocumentDraft
-import com.homeassistant.domain.source.SourceRecordDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
+import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import java.security.MessageDigest
 
 /** Converts one explicitly entered knowledge document into a source record. */

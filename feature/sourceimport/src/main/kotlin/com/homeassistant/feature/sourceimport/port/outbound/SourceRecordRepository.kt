@@ -1,10 +1,10 @@
 package com.homeassistant.feature.sourceimport.port.outbound
 
-import com.homeassistant.domain.source.SourceDescriptor
-import com.homeassistant.domain.source.SourceRecord
-import com.homeassistant.domain.source.SourceRecordDraft
-import com.homeassistant.domain.source.SourceReference
-import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
+import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.domain.SourceRecord
+import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

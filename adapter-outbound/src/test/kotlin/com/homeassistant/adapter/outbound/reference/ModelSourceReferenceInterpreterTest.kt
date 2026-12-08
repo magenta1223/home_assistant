@@ -1,6 +1,6 @@
 package com.homeassistant.adapter.outbound.reference
 
-import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.llm.CompletionClient
 import com.homeassistant.llm.CompletionImage

@@ -1,15 +1,15 @@
 package com.homeassistant.feature.sourceimport.usecase
 
-import com.homeassistant.application.port.inbound.sourceimport.DuplicateSourceRecordsException
-import com.homeassistant.application.port.inbound.sourceimport.InvalidAllowedUsersException
-import com.homeassistant.application.port.inbound.sourceimport.SourceAccessConflictException
-import com.homeassistant.application.port.inbound.sourceimport.SourceImport
-import com.homeassistant.application.port.inbound.sourceimport.SourceImportJobReport
-import com.homeassistant.application.port.inbound.sourceimport.SourceImportRequest
-import com.homeassistant.application.port.inbound.sourceimport.SourceImportSubmissionResult
-import com.homeassistant.application.port.inbound.sourceimport.SourceImportUnavailableException
-import com.homeassistant.domain.source.SourceDocumentDraft
-import com.homeassistant.domain.source.SourceReference
+import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
+import com.homeassistant.feature.sourceimport.api.port.inbound.DuplicateSourceRecordsException
+import com.homeassistant.feature.sourceimport.api.port.inbound.InvalidAllowedUsersException
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAccessConflictException
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
+import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue

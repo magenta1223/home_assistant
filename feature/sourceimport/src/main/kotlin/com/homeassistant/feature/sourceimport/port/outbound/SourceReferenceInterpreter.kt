@@ -1,6 +1,6 @@
 package com.homeassistant.feature.sourceimport.port.outbound
 
-import com.homeassistant.domain.source.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 
 /** Produces evidence text grounded in a binary PDF or image reference. */
 fun interface SourceReferenceInterpreter {

@@ -1,7 +1,7 @@
-package com.homeassistant.application.port.inbound.sourceimport
+package com.homeassistant.feature.sourceimport.api.port.inbound
 
-import com.homeassistant.domain.source.SourceDocumentDraft
-import com.homeassistant.domain.source.SourceImportJobStatus
+import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
+import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.Visibility
 

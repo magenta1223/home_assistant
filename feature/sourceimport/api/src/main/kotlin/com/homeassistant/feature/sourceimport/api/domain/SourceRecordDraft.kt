@@ -1,4 +1,4 @@
-package com.homeassistant.domain.source
+package com.homeassistant.feature.sourceimport.api.domain
 
 /** A source record to store, identified within its source type by [deduplicationKey]. */
 data class SourceRecordDraft(

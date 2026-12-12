@@ -6,6 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedd
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.EpisodeEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group.GroupRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -111,7 +112,7 @@ class EpisodeComponentAssignmentTest {
             TEST_HOUSEHOLD, access)).newRecords.single()
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
             EpisodeProposal("title", content, listOf(record.id))
-        }, listOf(record.id))).map { it.id }
+        }, db.memoryRecordsOf(listOf(record.id)))).map { it.id }
     }
 
     /** Assigns every claimable episode, completing its outbox row, then places the new Components in Groups. */
@@ -134,7 +135,9 @@ class EpisodeComponentAssignmentTest {
         val assign = AssignEpisodeToComponents(store, episodeEmbeddings, componentEmbeddings, extractor)
         val outbox = ComponentAssignmentOutboxRepository(db)
         val assigned = outbox.claimReady(10, NOW, NOW, NOW - 1, 5).map { task ->
-            assign.assign(task.episode).also { outbox.markCompleted(task.outboxId, task.attempt, NOW) }
+            val messages = db.memoryRecordsOf(task.episode.evidenceRefs).map { it.content }
+            val episode = with(task.episode) { PendingEpisode(id, title, content, access, task.household, messages) }
+            assign.assign(episode).also { outbox.markCompleted(task.outboxId, task.attempt, NOW) }
         }
         val organizer = OrganizeComponentIntoGroups(
             groups, componentEmbeddings,

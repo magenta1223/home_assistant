@@ -7,10 +7,10 @@ import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -18,27 +18,27 @@ import kotlin.test.assertEquals
 
 class ExtractEpisodesTest {
     @Test
-    fun `the claimed document's Episodes are stored as the submitter's with every claimed record`() = runBlocking<Unit> {
-        val claim = EpisodeExtractionClaim("claim", SUBMITTER, MemorySource(SOURCE, listOf(record(1), record(2))))
+    fun `the document's Episodes are stored as the submitter's with every record`() = runBlocking<Unit> {
+        val document = MemorySource(SOURCE, listOf(record(1), record(2)))
         val extractor = RecordingExtractor(listOf(EpisodeProposal("title", "content", listOf(1))))
         val episodes = RecordingEpisodeRepository()
 
-        val stored = ExtractEpisodes(extractor, episodes).extract(claim)
+        val stored = ExtractEpisodes(extractor, episodes).extract(SUBMITTER, document)
 
-        assertEquals(listOf(claim.document), extractor.documents)
-        assertEquals(listOf(EpisodeBatch(SUBMITTER, extractor.proposals, listOf(1, 2))), episodes.batches)
+        assertEquals(listOf(document), extractor.documents)
+        assertEquals(listOf(EpisodeBatch(SUBMITTER, extractor.proposals, document.records)), episodes.batches)
         assertEquals(listOf(1), stored.map { it.id })
     }
 
     @Test
     fun `records holding no Episode are still stored as extracted`() = runBlocking<Unit> {
-        val claim = EpisodeExtractionClaim("claim", SUBMITTER, MemorySource(SOURCE, listOf(record(1))))
+        val document = MemorySource(SOURCE, listOf(record(1)))
         val episodes = RecordingEpisodeRepository()
 
-        val stored = ExtractEpisodes(RecordingExtractor(emptyList()), episodes).extract(claim)
+        val stored = ExtractEpisodes(RecordingExtractor(emptyList()), episodes).extract(SUBMITTER, document)
 
         assertEquals(emptyList(), stored)
-        assertEquals(listOf(EpisodeBatch(SUBMITTER, emptyList(), listOf(1))), episodes.batches)
+        assertEquals(listOf(EpisodeBatch(SUBMITTER, emptyList(), document.records)), episodes.batches)
     }
 
     private class RecordingExtractor(val proposals: List<EpisodeProposal>) : EpisodeExtractor {
@@ -67,6 +67,6 @@ class ExtractEpisodesTest {
         val SUBMITTER = UserId("member")
         val SOURCE = MemorySourceDescriptor("test", "chat")
 
-        fun record(id: Int) = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD)
+        fun record(id: Int) = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"))
     }
 }

@@ -6,6 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.SourceReferenceT
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
 import com.homeassistant.feature.sourceimport.domain.SourceRecord
 import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
@@ -52,6 +53,13 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
             ?.let {
                 SourceReferenceDraft(it[SourceReferenceTable.fileName], it[SourceReferenceTable.mediaType], it[SourceReferenceTable.content].bytes)
             }
+    }
+
+    override fun findByIds(ids: Collection<Int>): List<StoredSourceRecord> = db.read {
+        SourceRecordTable.selectAll()
+            .where { SourceRecordTable.id inList ids }
+            .orderBy(SourceRecordTable.recordedAt to SortOrder.ASC, SourceRecordTable.id to SortOrder.ASC)
+            .map { it.toStoredSourceRecord() }
     }
 
     /** The record of [source]'s type stored under [deduplicationKey], or null when there is none. */
@@ -120,6 +128,18 @@ internal class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : Sou
                     .single()
                     .toSourceReference()
             },
+        )
+
+    /** The stored record in this row as the modules building on it read it, inside the caller's transaction. */
+    private fun ResultRow.toStoredSourceRecord(): StoredSourceRecord =
+        StoredSourceRecord(
+            id = this[SourceRecordTable.id],
+            source = SourceDescriptor(this[SourceRecordTable.sourceType], this[SourceRecordTable.sourceName]),
+            submittedBy = UserId(this[SourceRecordTable.submittedBy]),
+            household = HouseholdId(this[SourceRecordTable.householdId]),
+            recordedAt = this[SourceRecordTable.recordedAt],
+            content = this[SourceRecordTable.content],
+            access = toAccess(),
         )
 
     /** The id of the stored file of [reference], storing it first when no file with its hash is stored. */

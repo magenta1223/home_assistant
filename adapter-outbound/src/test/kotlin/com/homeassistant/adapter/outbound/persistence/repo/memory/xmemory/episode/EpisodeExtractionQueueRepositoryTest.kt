@@ -1,6 +1,8 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
+import com.homeassistant.adapter.outbound.persistence.repo.queueForExtraction
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -30,9 +32,9 @@ class EpisodeExtractionQueueRepositoryTest {
 
         val first = claim(queue)
         assertEquals(OWNER, first.submittedBy)
-        assertEquals(MemorySourceDescriptor(CHAT.type, CHAT.name), first.document.descriptor)
-        assertEquals(listOf("early", "late"), first.keys())
-        assertEquals(listOf("other"), claim(queue).keys())
+        assertEquals(MemorySourceDescriptor(CHAT.type, CHAT.name), first.source)
+        assertEquals(listOf("early", "late"), first.keys(db))
+        assertEquals(listOf("other"), claim(queue).keys(db))
         assertEquals(MEMBER, claim(queue).submittedBy)
         assertNull(claimNext(queue))
     }
@@ -43,7 +45,7 @@ class EpisodeExtractionQueueRepositoryTest {
         val claimed = claim(queue)
 
         EpisodeRepositoryImpl(db).save(
-            EpisodeBatch(OWNER, listOf(EpisodeProposal("title", "content", listOf(records.first()))), claimed.recordIds()),
+            EpisodeBatch(OWNER, listOf(EpisodeProposal("title", "content", listOf(records.first()))), db.memoryRecordsOf(claimed.recordIds)),
         )
 
         assertNull(claimNext(queue, staleProcessingBefore = Long.MAX_VALUE))
@@ -53,11 +55,11 @@ class EpisodeExtractionQueueRepositoryTest {
     @Test fun `records stored after a source was extracted form the next claim`() = withDatabase { db ->
         store(db, CHAT, OWNER, draft("first"))
         val queue = EpisodeExtractionQueueRepository(db)
-        EpisodeRepositoryImpl(db).save(EpisodeBatch(OWNER, emptyList(), claim(queue).recordIds()))
+        EpisodeRepositoryImpl(db).save(EpisodeBatch(OWNER, emptyList(), db.memoryRecordsOf(claim(queue).recordIds)))
 
         store(db, CHAT, OWNER, draft("first"), draft("second"))
 
-        assertEquals(listOf("second"), claim(queue).keys())
+        assertEquals(listOf("second"), claim(queue).keys(db))
     }
 
     @Test fun `a failed claim waits for the retry delay and stops after the attempt limit`() = withDatabase { db ->
@@ -78,7 +80,7 @@ class EpisodeExtractionQueueRepositoryTest {
 
         store(db, CHAT, OWNER, draft("new"))
 
-        assertEquals(listOf("new"), claim(queue, retryBefore = 10_000, maxAttempts = 1).keys())
+        assertEquals(listOf("new"), claim(queue, retryBefore = 10_000, maxAttempts = 1).keys(db))
     }
 
     @Test fun `a stale claim is reclaimed after the lease and can no longer fail its records`() = withDatabase { db ->
@@ -93,9 +95,20 @@ class EpisodeExtractionQueueRepositoryTest {
         assertTrue(queue.markFailed(fresh.claimId, "model unavailable", now = 1_000))
     }
 
+    @Test fun `queuing a claimed record again keeps its claim`() = withDatabase { db ->
+        val records = store(db, CHAT, OWNER, draft("a"))
+        val queue = EpisodeExtractionQueueRepository(db)
+        val claimed = claim(queue)
+
+        db.queueForExtraction(records)
+
+        assertNull(claimNext(queue))
+        assertTrue(queue.markFailed(claimed.claimId, "model unavailable", now = 0))
+    }
+
     private fun store(db: SqliteDatabases, source: SourceDescriptor, submittedBy: UserId, vararg drafts: SourceRecordDraft): List<Int> {
         val saved = SourceRecordRepositoryImpl(db).save(source, drafts.toList(), submittedBy, TEST_HOUSEHOLD, AccessControl.HOUSEHOLD)
-        return (saved as SourceRecordSaveResult.Saved).newRecords.map { it.id }
+        return (saved as SourceRecordSaveResult.Saved).newRecords.map { it.id }.also(db::queueForExtraction)
     }
 
     private fun claim(
@@ -114,9 +127,8 @@ class EpisodeExtractionQueueRepositoryTest {
         maxAttempts: Int = 5,
     ): EpisodeExtractionClaim? = queue.claimNext(now, retryBefore, staleProcessingBefore, maxAttempts)
 
-    private fun EpisodeExtractionClaim.keys() = document.records.map { it.content.removePrefix("content-") }
-
-    private fun EpisodeExtractionClaim.recordIds() = document.records.map { it.id }
+    private fun EpisodeExtractionClaim.keys(db: SqliteDatabases) =
+        db.memoryRecordsOf(recordIds).map { it.content.removePrefix("content-") }
 
     private fun draft(key: String, recordedAt: Long = 0) = SourceRecordDraft(key, "content-$key", recordedAt = recordedAt)
 

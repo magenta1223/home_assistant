@@ -1,10 +1,15 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
+import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
+import com.homeassistant.sharedkernel.HouseholdId
+
+/** The claimed [episode] of [household] waiting for Component assignment. */
 data class ComponentAssignmentTask(
     val outboxId: Int,
     /** Monotonically increasing claim generation used to fence stale workers. */
     val attempt: Int,
-    val episode: PendingEpisode,
+    val episode: Episode,
+    val household: HouseholdId,
 )
 
 /** Durable queue of episodes awaiting Component assignment, written in the same transaction as the episode. */

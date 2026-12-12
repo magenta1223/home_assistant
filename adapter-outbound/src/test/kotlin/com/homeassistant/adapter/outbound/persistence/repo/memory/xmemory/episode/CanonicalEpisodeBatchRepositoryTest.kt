@@ -3,7 +3,9 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
+import com.homeassistant.adapter.outbound.persistence.repo.queueForExtraction
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -29,6 +31,7 @@ class CanonicalEpisodeBatchRepositoryTest {
     fun `second episode failure rolls back episodes evidence outbox and extraction mark`() = withDatabase("batch-rollback") { db ->
         val sourceRecords = SourceRecordRepositoryImpl(db)
         val records = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(SOURCE, listOf(draft("one"), draft("two")), SUBMITTER, TEST_HOUSEHOLD)).newRecords
+        db.queueForExtraction(records.map { it.id })
         db.write {
             exec(
                 """
@@ -48,7 +51,7 @@ class CanonicalEpisodeBatchRepositoryTest {
                     proposal("ok", records[0].id),
                     proposal("fail", records[1].id),
                 ),
-                records.map { it.id },
+                db.memoryRecordsOf(records.map { it.id }),
             ))
         }
 
@@ -62,11 +65,12 @@ class CanonicalEpisodeBatchRepositoryTest {
         withDatabase("batch-idempotency") { db ->
             val sourceRecords = SourceRecordRepositoryImpl(db)
             val records = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(SOURCE, listOf(draft("one"), draft("two")), SUBMITTER, TEST_HOUSEHOLD)).newRecords
+            db.queueForExtraction(records.map { it.id })
             val repository = EpisodeRepositoryImpl(db)
             val firstRequest = listOf(item("stable-key", proposal("same", records[0].id)))
 
-            val first = repository.save(EpisodeBatch(USER, firstRequest, records.map { it.id }))
-            val retried = repository.save(EpisodeBatch(USER, firstRequest, records.map { it.id }))
+            val first = repository.save(EpisodeBatch(USER, firstRequest, db.memoryRecordsOf(records.map { it.id })))
+            val retried = repository.save(EpisodeBatch(USER, firstRequest, db.memoryRecordsOf(records.map { it.id })))
             val variants = repository.save(EpisodeBatch(
                 USER,
                 listOf(
@@ -76,7 +80,7 @@ class CanonicalEpisodeBatchRepositoryTest {
                         proposal("another fact", records[0].id),
                     ),
                 ),
-                records.map { it.id },
+                db.memoryRecordsOf(records.map { it.id }),
             ))
 
             assertEquals(first.single().id, retried.single().id)
@@ -99,7 +103,7 @@ class CanonicalEpisodeBatchRepositoryTest {
     /** The ids of the records still waiting for xMemory extraction. */
     private fun waitingRecordIds(db: SqliteDatabases): List<Int> =
         EpisodeExtractionQueueRepository(db).claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5)
-            ?.document?.records?.map { it.id }.orEmpty()
+            ?.recordIds.orEmpty()
 
     private inline fun withDatabase(prefix: String, block: (SqliteDatabases) -> Unit) {
         val path = Files.createTempFile(prefix, ".db")

@@ -2,6 +2,8 @@ package com.homeassistant.feature.sourceimport.usecase
 
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored
+import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
 import com.homeassistant.feature.sourceimport.domain.SourceRecord
@@ -18,7 +20,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Claims submitted analyses from the [SourceImportJobQueue] one at a time until none is ready, stores the records
- * interpreted from their reference, and records each outcome on the job. Episodes are extracted from the stored records by the memory update.
+ * interpreted from their reference, publishes [SourceRecordsStored] for every record the job covers to the [listeners],
+ * and records each outcome on the job. A listener that fails fails the job, so the event is published again on retry.
  * A failed job is retried after [retryDelayMillis] until [maxAttempts]; a job left in progress longer than
  * [processingLeaseMillis] is reclaimed.
  */
@@ -26,6 +29,7 @@ class AnalyzeSubmittedSourcesService(
     private val jobs: SourceImportJobQueue,
     private val sourceRecords: SourceRecordRepository,
     private val referenceInterpreter: SourceReferenceInterpreter,
+    private val listeners: List<SourceRecordsStoredListener>,
     private val clock: Clock = Clock.systemUTC(),
     private val retryDelayMillis: Long = DEFAULT_RETRY_DELAY_MILLIS,
     private val processingLeaseMillis: Long = DEFAULT_PROCESSING_LEASE_MILLIS,
@@ -41,9 +45,9 @@ class AnalyzeSubmittedSourcesService(
         for (job in generateSequence(::claimNext)) add(analyze(job))
     }
 
-    /** Stores the records [job] covers and records on it how that ended. */
+    /** Stores the records [job] covers, announces them, and records on the job how that ended. */
     private suspend fun analyze(job: SourceImportJob): SourceAnalysisResult =
-        runCatching { storeRecords(job.submission) }
+        runCatching { storeRecords(job.submission).also(::publishStored).size }
             .fold(
                 onSuccess = { recordCount ->
                     jobs.markCompleted(job.id, job.attempt, recordCount, clock.millis())
@@ -69,11 +73,17 @@ class AnalyzeSubmittedSourcesService(
     }
 
     /**
-     * Stores the records of [submission]'s interpreted reference and returns how many source records it covers: its
-     * newly submitted records and every record of its reference.
+     * Stores the records of [submission]'s interpreted reference and returns the ids of every source record it covers:
+     * its newly submitted records and every record of its reference.
      */
-    private suspend fun storeRecords(submission: SourceImportSubmission): Int =
-        (submission.sourceRecordIds + referenceRecords(submission).map { it.id }).distinct().size
+    private suspend fun storeRecords(submission: SourceImportSubmission): List<Int> =
+        (submission.sourceRecordIds + referenceRecords(submission).map { it.id }).distinct()
+
+    /** Tells every listener that the records [recordIds] were stored. */
+    private fun publishStored(recordIds: List<Int>) {
+        val event = SourceRecordsStored(sourceRecords.findByIds(recordIds))
+        listeners.forEach { it.onStored(event) }
+    }
 
     /** The records of [submission]'s interpreted reference, stored now or by an earlier attempt; empty when it has none. */
     private suspend fun referenceRecords(submission: SourceImportSubmission): List<SourceRecord> {

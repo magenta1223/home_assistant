@@ -1,18 +1,15 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable.COMPLETED
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable.FAILED
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable.PENDING
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable.PROCESSING
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentExtractionTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeEvidenceTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.HouseholdId
 import org.jetbrains.exposed.sql.*
@@ -50,7 +47,8 @@ internal class ComponentAssignmentOutboxRepository(private val db: SqliteDatabas
                 it[updatedAt] = now
             }
             if (claimed == 0) return@mapNotNull null
-            ComponentAssignmentTask(outboxId, attempt, pendingEpisode(row))
+            val episode = with(EpisodeRepositoryImpl(this@ComponentAssignmentOutboxRepository.db)) { row.toEpisode() }
+            ComponentAssignmentTask(outboxId, attempt, episode, HouseholdId(row[EpisodeTable.householdId]))
         }
     }
 
@@ -84,16 +82,6 @@ internal class ComponentAssignmentOutboxRepository(private val db: SqliteDatabas
 
     private fun isExtracted(episodeId: Int): Boolean =
         ComponentExtractionTable.select(ComponentExtractionTable.episodeId).where { ComponentExtractionTable.episodeId eq episodeId }.any()
-
-    /** The episode with the messages it was written from, oldest first, read from the same transaction as its claim. */
-    private fun pendingEpisode(row: ResultRow): PendingEpisode {
-        val episode = with(EpisodeRepositoryImpl(db)) { row.toEpisode() }
-        val messages = (EpisodeEvidenceTable innerJoin SourceRecordTable).select(SourceRecordTable.content)
-            .where { EpisodeEvidenceTable.episodeId eq episode.id }
-            .orderBy(SourceRecordTable.id)
-            .map { it[SourceRecordTable.content] }
-        return PendingEpisode(episode.id, episode.title, episode.content, episode.access, HouseholdId(row[EpisodeTable.householdId]), messages)
-    }
 
     private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =
         SqlExpressionBuilder.run {

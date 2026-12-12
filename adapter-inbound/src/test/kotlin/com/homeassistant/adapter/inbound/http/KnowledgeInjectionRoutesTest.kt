@@ -475,6 +475,8 @@ class KnowledgeInjectionRoutesTest {
         override fun saveReference(reference: SourceReferenceDraft): SourceReference = error("no reference is submitted")
 
         override fun findReferenceContent(referenceId: Int): SourceReferenceDraft? = null
+
+        override fun findByIds(ids: Collection<Int>) = error("a submission never reads stored records")
     }
 
     /** A job queue that a submission with nothing new never reaches. */

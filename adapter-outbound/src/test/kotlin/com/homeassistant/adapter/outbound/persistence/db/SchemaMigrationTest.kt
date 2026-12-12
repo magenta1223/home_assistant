@@ -18,7 +18,7 @@ class SchemaMigrationTest {
         val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*ALL_TABLES) })
-        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
+        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
         assertFalse(dir.resolve("backups").exists())
     }
 
@@ -35,6 +35,8 @@ class SchemaMigrationTest {
             query(file, "SELECT id || ':' || household_id || ':' || visibility FROM source_records ORDER BY id"))
         assertEquals(listOf("7:h1:HOUSEHOLD:a day out"),
             query(file, "SELECT id || ':' || household_id || ':' || visibility || ':' || title FROM episodes"))
+        assertEquals(listOf("1:PENDING:chat:talk:bob:300", "2:PENDING:chat:note:carol:300"),
+            query(file, "SELECT source_record_id || ':' || status || ':' || source_type || ':' || source_name || ':' || submitted_by || ':' || recorded_at FROM xmemory_source_record_extractions ORDER BY source_record_id"))
         assertEquals(listOf("3:h1:HOUSEHOLD"), query(file, "SELECT id || ':' || household_id || ':' || visibility FROM source_import_jobs"))
         assertEquals(listOf("4:h1"), query(file, "SELECT id || ':' || household_id FROM component_groups"))
         assertEquals(listOf("1:4"), query(file, "SELECT component_id || ':' || group_id FROM component_group_memberships"))

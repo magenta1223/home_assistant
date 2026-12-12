@@ -7,6 +7,7 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityPermissionPolicy
+import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
@@ -19,6 +20,7 @@ internal class SourceImportModule(
     completionClient: CompletionClient,
     households: Households,
     memberships: HouseholdMemberships,
+    sourceRecordsStoredListeners: List<SourceRecordsStoredListener>,
 ) {
     private val householdMembers = IdentityHouseholdMembers(households, memberships)
 
@@ -40,6 +42,7 @@ internal class SourceImportModule(
         jobs = repositories.sourceImportJobQueue,
         sourceRecords = repositories.sourceRecords,
         referenceInterpreter = ModelSourceReferenceInterpreter(completionClient),
+        listeners = sourceRecordsStoredListeners,
     )
 
     /** The worker that completes submitted import jobs. */

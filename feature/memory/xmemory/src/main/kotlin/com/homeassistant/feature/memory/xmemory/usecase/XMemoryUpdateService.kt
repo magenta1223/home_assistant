@@ -5,9 +5,12 @@ import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutco
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired
@@ -15,12 +18,14 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeT
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceRecords
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.concurrent.CancellationException
 
 /**
- * Updates memory the xMemory way: relays the [EpisodeExtractionQueue] to [ExtractEpisodes], relays the
+ * Updates memory the xMemory way: relays the [EpisodeExtractionQueue] to [ExtractEpisodes] with each claimed record's
+ * content read from [sourceRecords], relays the
  * Component-assignment outbox to [AssignEpisodeToComponents], places the unplaced Components with
  * [OrganizeComponentIntoGroups], and then runs [MergeSmallGroups]. One failed source, Episode or Component never stops
  * the others: a failed source or Episode is recorded on its queue and logged, and a failed Component is logged and
@@ -28,6 +33,7 @@ import java.util.concurrent.CancellationException
  * from outdated Group vectors would be wrong.
  */
 class XMemoryUpdateService(
+    private val sourceRecords: SourceRecords,
     private val extractionQueue: EpisodeExtractionQueue,
     private val extractEpisodes: ExtractEpisodes,
     private val outbox: ComponentAssignmentOutbox,
@@ -68,7 +74,7 @@ class XMemoryUpdateService(
     private suspend fun extractWaitingSources(roundStartedAt: Long): List<SourceMemorizationResult> = buildList {
         while (true) {
             val claim = claimSource(roundStartedAt) ?: break
-            add(SourceMemorizationResult(claim.document.descriptor, extract(claim)))
+            add(SourceMemorizationResult(claim.source, extract(claim)))
         }
     }
 
@@ -83,9 +89,9 @@ class XMemoryUpdateService(
 
     /** Extracts [claim]'s Episodes, memorizing every claimed record; a failure is recorded on the claim. */
     private suspend fun extract(claim: EpisodeExtractionClaim): SourceMemorizationOutcome {
-        return runCatching { extractEpisodes.extract(claim) }
+        return runCatching { extractEpisodes.extract(claim.submittedBy, documentOf(claim)) }
             .fold(
-                onSuccess = { SourceMemorizationOutcome.Memorized(claim.document.records.size) },
+                onSuccess = { SourceMemorizationOutcome.Memorized(claim.recordIds.size) },
                 onFailure = { failure ->
                     if (failure is CancellationException) throw failure
                     extractionQueue.markFailed(claim.claimId, failure.reason(), clock.millis())
@@ -93,6 +99,13 @@ class XMemoryUpdateService(
                 },
             )
     }
+
+    /** The claimed records of [claim] with their content, read from [sourceRecords]. */
+    private fun documentOf(claim: EpisodeExtractionClaim): MemorySource =
+        MemorySource(
+            claim.source,
+            sourceRecords.findByIds(claim.recordIds).map { MemorySourceRecord(it.id, it.content, it.access, it.household) },
+        )
 
     /** Places every unplaced Component, stopping at the first [GroupRebuildRequired]. */
     private fun placeUnplacedComponents(batchSize: Int): Placement =
@@ -136,7 +149,7 @@ class XMemoryUpdateService(
 
     /** Assigns [task]'s Episode and records the outcome in the outbox; a failure is also logged. */
     private fun assign(task: ComponentAssignmentTask) {
-        runCatching { assignEpisode.assign(task.episode) }
+        runCatching { assignEpisode.assign(pendingEpisodeOf(task)) }
             .fold(
                 onSuccess = { outbox.markCompleted(task.outboxId, task.attempt, clock.millis()) },
                 onFailure = { failure ->
@@ -146,6 +159,17 @@ class XMemoryUpdateService(
                 },
             )
     }
+
+    /** [task]'s Episode with the messages it was written from, read from [sourceRecords], the earliest first. */
+    private fun pendingEpisodeOf(task: ComponentAssignmentTask): PendingEpisode =
+        PendingEpisode(
+            id = task.episode.id,
+            title = task.episode.title,
+            content = task.episode.content,
+            access = task.episode.access,
+            household = task.household,
+            messages = sourceRecords.findByIds(task.episode.evidenceRefs).map { it.content },
+        )
 
     /**
      * Places [component]; a failure is logged and leaves it unplaced for the next round, and a [GroupRebuildRequired]

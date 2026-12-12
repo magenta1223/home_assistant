@@ -4,6 +4,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
@@ -53,7 +54,7 @@ class GroupRepositoryTest {
         val record = assertIs<SourceRecordSaveResult.Saved>(sources.save(source, listOf(SourceRecordDraft("test", "original")), SUBMITTER, TEST_HOUSEHOLD, AccessControl.restricted(listOf(user))))
             .newRecords.single()
         val committed = episodes.save(EpisodeBatch(user, (1..5).map { EpisodeProposal("title", "fact $it", listOf(record.id)) },
-            listOf(record.id)))
+            sources.memoryRecordsOf(listOf(record.id))))
         val components = ComponentRepositoryImpl(db)
         val ids = committed.map { components.save(EpisodeComponents(it.id, listOf("knowledge of ${it.content}"))).single().id }.toSet()
         val beforeComponents = components.findVisibleTo(db.memoryViewerOf(user))
@@ -254,7 +255,7 @@ class GroupRepositoryTest {
         val record = assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(SourceDescriptor("test", key), listOf(SourceRecordDraft(key, key)), SUBMITTER,
             household, access)).newRecords.single()
         val episodes = EpisodeRepositoryImpl(db).save(EpisodeBatch(user, (1..count).map { EpisodeProposal("title", "fact $it", listOf(record.id)) },
-            listOf(record.id)))
+            db.memoryRecordsOf(listOf(record.id))))
         val components = ComponentRepositoryImpl(db)
         val store = ComponentEmbeddingRepositoryImpl(db)
         return episodes.associate { episode ->

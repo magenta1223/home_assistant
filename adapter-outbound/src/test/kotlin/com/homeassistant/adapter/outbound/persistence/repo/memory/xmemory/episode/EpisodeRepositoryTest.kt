@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
@@ -10,6 +11,7 @@ import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
+import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.AccessControl
@@ -39,7 +41,7 @@ class EpisodeRepositoryTest {
                 listOf(SourceRecordDraft("episode", "episode")), SUBMITTER, TEST_HOUSEHOLD,
             )).newRecords.single()
 
-            val saved = episodes.save(episodeProposal(record.id, "episode"), userId)
+            val saved = episodes.save(episodeProposal(record.id, "episode"), userId, sourceRecords)
             val laterReader = EpisodeRepositoryImpl(
                 database,
                 Clock.fixed(Instant.parse("2027-01-01T00:00:00Z"), ZoneOffset.UTC),
@@ -72,6 +74,7 @@ class EpisodeRepositoryTest {
             episodes.save(
                 episodeProposal(record.id, "private"),
                 uploader,
+                sourceRecords,
             )
 
             assertEquals(1, episodes.findVisibleTo(database.memoryViewerOf(uploader)).size)
@@ -104,7 +107,7 @@ class EpisodeRepositoryTest {
             )).newRecords.single()
             val proposal = episodeProposal(first.id, "combined").copy(evidenceIds = listOf(first.id, second.id))
 
-            episodes.save(proposal, member1)
+            episodes.save(proposal, member1, sourceRecords)
 
             assertEquals(0, episodes.findVisibleTo(database.memoryViewerOf(member1)).size)
             assertEquals(1, episodes.findVisibleTo(database.memoryViewerOf(member2)).size)
@@ -120,8 +123,8 @@ class EpisodeRepositoryTest {
         evidenceIds = listOf(evidenceId),
     )
 
-    private fun EpisodeRepositoryImpl.save(proposal: EpisodeProposal, createdBy: UserId) =
-        save(EpisodeBatch(createdBy, listOf(proposal), proposal.evidenceIds)).single()
+    private fun EpisodeRepositoryImpl.save(proposal: EpisodeProposal, createdBy: UserId, sourceRecords: SourceRecordRepository) =
+        save(EpisodeBatch(createdBy, listOf(proposal), sourceRecords.memoryRecordsOf(proposal.evidenceIds))).single()
 }
 
 private val SUBMITTER = UserId("submitter")

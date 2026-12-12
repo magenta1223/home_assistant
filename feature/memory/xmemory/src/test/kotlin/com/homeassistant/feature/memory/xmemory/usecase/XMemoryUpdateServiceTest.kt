@@ -16,13 +16,11 @@ import com.homeassistant.feature.memory.xmemory.domain.group.GroupPlacementPolic
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupSplitPolicy
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
-import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
@@ -45,6 +43,9 @@ import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisode
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
+import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceRecords
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
@@ -173,12 +174,18 @@ class XMemoryUpdateServiceTest {
         private val failedAt = mutableMapOf<Int, Long>()
         private val sources = (1..waitingSources).toMutableList()
 
+        /** Holds every stored record; each reads as "message <id>". */
+        private val sourceRecords = object : SourceRecords {
+            override fun findByIds(ids: Collection<Int>) = ids.sorted().map(::storedRecord)
+        }
+
         private val extractionQueue = object : EpisodeExtractionQueue {
+            override fun addNew(records: List<StoredSourceRecord>, now: Long) = error("an update never queues records")
+
             override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim? {
                 extractionCalls += "claim:$retryBefore:$staleProcessingBefore:$maxAttempts"
                 val id = sources.removeFirstOrNull() ?: return null
-                val record = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD)
-                return EpisodeExtractionClaim("claim-$id", UserId("member"), MemorySource(source(id), listOf(record)))
+                return EpisodeExtractionClaim("claim-$id", UserId("member"), source(id), listOf(id))
             }
 
             override fun markFailed(claimId: String, error: String, now: Long): Boolean = extractionCalls.add("failed:$claimId")
@@ -218,7 +225,7 @@ class XMemoryUpdateServiceTest {
                 val ready = (pending + retryable).sorted().take(limit)
                 pending.removeAll(ready)
                 ready.forEach(failedAt::remove)
-                return ready.map { ComponentAssignmentTask(it, 1, episode(it)) }
+                return ready.map { ComponentAssignmentTask(it, 1, episode(it), HouseholdId("household-1")) }
             }
 
             override fun markCompleted(outboxId: Int, expectedAttempt: Int, now: Long): Boolean =
@@ -285,6 +292,7 @@ class XMemoryUpdateServiceTest {
         private val settings = GroupPolicySettings()
 
         val service = XMemoryUpdateService(
+            sourceRecords = sourceRecords,
             extractionQueue = extractionQueue,
             extractEpisodes = extractEpisodes,
             outbox = outbox,
@@ -304,7 +312,10 @@ class XMemoryUpdateServiceTest {
 
         private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.HOUSEHOLD, HouseholdId("household-1"))
         private fun placementStatement(id: Int) = "placement $id"
-        private fun episode(id: Int) = PendingEpisode(id, "title $id", "$id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), listOf("message $id"))
+        private fun episode(id: Int) = Episode(id, "member", "title $id", "$id", AccessControl.HOUSEHOLD, listOf(id), NOW)
+        private fun storedRecord(id: Int) = StoredSourceRecord(
+            id, SourceDescriptor("test", "source $id"), UserId("member"), HouseholdId("household-1"), NOW, "message $id", AccessControl.HOUSEHOLD,
+        )
     }
 
     /** A clock that moves [stepMillis] forward on every read, like a long round of model calls. */

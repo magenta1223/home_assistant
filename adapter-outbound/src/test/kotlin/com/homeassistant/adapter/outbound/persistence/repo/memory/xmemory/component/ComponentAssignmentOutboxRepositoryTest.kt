@@ -3,10 +3,10 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.compo
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
@@ -27,15 +27,10 @@ class ComponentAssignmentOutboxRepositoryTest {
     @Test fun `saving an episode queues it for assignment`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "화분 물주기")
         val task = ComponentAssignmentOutboxRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
-        assertEquals(
-            PendingEpisode(
-                episode,
-                "title",
-                "화분 물주기",
-                AccessControl.restricted(listOf(user)),
-                TEST_HOUSEHOLD,
-                listOf("화분 물주기")
-            ), task.episode)
+        assertEquals(episode, task.episode.id)
+        assertEquals("화분 물주기", task.episode.content)
+        assertEquals(AccessControl.restricted(listOf(user)), task.episode.access)
+        assertEquals(TEST_HOUSEHOLD, task.household)
         assertEquals(1, task.attempt)
         assertEquals(OutboxRow("PROCESSING", 1, null), outboxRow(db, episode))
     }
@@ -90,7 +85,7 @@ class ComponentAssignmentOutboxRepositoryTest {
             TEST_HOUSEHOLD, AccessControl.restricted(listOf(user)))).newRecords.single()
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
            EpisodeProposal("title", content, listOf(record.id))
-        }, listOf(record.id))).map { it.id }
+        }, db.memoryRecordsOf(listOf(record.id)))).map { it.id }
     }
 
     private fun withDatabase(block: (SqliteDatabases) -> Unit) {

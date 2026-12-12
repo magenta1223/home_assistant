@@ -1,7 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordViewerTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeEvidenceTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
@@ -9,6 +7,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.compon
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
+import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -34,22 +33,14 @@ internal class EpisodeRepositoryImpl(
     }
 
     override fun save(batch: EpisodeBatch): List<Episode> = db.write {
-        val (createdBy, proposals, analyzedSourceRecordIds) = batch
-        val recordIds = analyzedSourceRecordIds.distinct()
-        val existingRecordIds = if (recordIds.isEmpty()) emptySet() else {
-            SourceRecordTable.select(SourceRecordTable.id)
-                .where { SourceRecordTable.id inList recordIds }
-                .mapTo(mutableSetOf()) { it[SourceRecordTable.id] }
-        }
-        require(existingRecordIds.size == recordIds.size) { "Analyzed source records do not all exist" }
+        val (createdBy, proposals, analyzedRecords) = batch
+        val recordsById = analyzedRecords.associateBy { it.id }
         proposals.forEach { item ->
             require(item.evidenceIds.isNotEmpty()) { "episode evidence is required" }
-            require(item.evidenceIds.all { it in existingRecordIds }) {
+            require(item.evidenceIds.all { it in recordsById }) {
                 "Episode evidence must belong to the analyzed source batch"
             }
         }
-
-        val accessByRecordId = existingRecordIds.associateWith(::sourceAccess)
 
         val now = clock.millis()
         val episodes = proposals.map { item ->
@@ -60,10 +51,9 @@ internal class EpisodeRepositoryImpl(
                 ensureOutbox(existing[EpisodeTable.id], now)
                 existing.toEpisode()
             } else {
-                val access = AccessControl.intersection(
-                    item.evidenceIds.distinct().map(accessByRecordId::getValue),
-                )
-                val household = householdOf(item.evidenceIds)
+                val evidence = item.evidenceIds.distinct().map(recordsById::getValue)
+                val access = AccessControl.intersection(evidence.map { it.access })
+                val household = householdOf(evidence)
                 val episodeId = EpisodeTable.insert {
                     it[createdByUserId] = createdBy.value
                     it[householdId] = household
@@ -89,18 +79,14 @@ internal class EpisodeRepositoryImpl(
                 item.toEpisode(createdBy, episodeId, now, access)
             }
         }
-        EpisodeExtractionQueueRepository.markExtracted(recordIds, now)
+        EpisodeExtractionQueueRepository.markExtracted(recordsById.keys, now)
         episodes
     }
 
-    /** The household [evidenceIds] belong to; an episode belongs to the household of its evidence. */
-    private fun householdOf(evidenceIds: List<Int>): String {
-        val households = SourceRecordTable.select(SourceRecordTable.householdId)
-            .where { SourceRecordTable.id inList evidenceIds }
-            .withDistinct()
-            .map { it[SourceRecordTable.householdId] }
-        return households.singleOrNull() ?: throw IllegalArgumentException("episode evidence must belong to one household")
-    }
+    /** The household [evidence] belongs to; an episode belongs to the household of its evidence. */
+    private fun householdOf(evidence: List<MemorySourceRecord>): String =
+        evidence.map { it.household.value }.distinct().singleOrNull()
+            ?: throw IllegalArgumentException("episode evidence must belong to one household")
 
     private fun ensureOutbox(episodeId: Int, now: Long) {
         ComponentAssignmentOutboxRepository.enqueue(episodeId, now)
@@ -142,19 +128,6 @@ internal class EpisodeRepositoryImpl(
             evidenceRefs = evidenceIds,
             createdAt = createdAt,
         )
-    }
-
-    private fun sourceAccess(sourceRecordId: Int): AccessControl {
-        val visibility = SourceRecordTable.select(SourceRecordTable.visibility)
-            .where { SourceRecordTable.id eq sourceRecordId }
-            .single()[SourceRecordTable.visibility]
-            .let(Visibility::valueOf)
-        val viewers = if (visibility == Visibility.HOUSEHOLD) emptySet() else {
-            SourceRecordViewerTable.select(SourceRecordViewerTable.userId)
-                .where { SourceRecordViewerTable.sourceRecordId eq sourceRecordId }
-                .mapTo(linkedSetOf()) { it[SourceRecordViewerTable.userId] }
-        }
-        return AccessControl(visibility, viewers)
     }
 
     /**

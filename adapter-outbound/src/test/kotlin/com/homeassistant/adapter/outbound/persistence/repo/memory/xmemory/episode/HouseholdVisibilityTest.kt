@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -85,7 +86,7 @@ class HouseholdVisibilityTest {
             sourceRecords.save(SourceDescriptor("test", content), listOf(SourceRecordDraft(content, content)), creator, household),
         ).newRecords.single()
         val episode = episodes.save(
-            EpisodeBatch(creator, listOf(EpisodeProposal("title", content, listOf(record.id))), listOf(record.id)),
+            EpisodeBatch(creator, listOf(EpisodeProposal("title", content, listOf(record.id))), sourceRecords.memoryRecordsOf(listOf(record.id))),
         ).single()
         components.save(EpisodeComponents(episode.id, listOf("fact")))
         return episode

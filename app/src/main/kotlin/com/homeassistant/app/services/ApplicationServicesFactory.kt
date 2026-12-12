@@ -3,6 +3,7 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.inbound.scheduler.UpdateMemoryWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
+import com.homeassistant.feature.sourceimport.usecase.SourceRecordsService
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
 import com.homeassistant.platform.llm.AgentClientFactory
@@ -17,11 +18,25 @@ object ApplicationServicesFactory {
         val repositories = RepositoryFactory.create(dbPath)
         val identity = IdentityModule(repositories)
         val embeddings = EmbeddingModule()
-        val sourceImport = SourceImportModule(repositories, completionClient, identity.households, identity.households)
+        val sourceRecords = SourceRecordsService(repositories.sourceRecords)
         val memory = when (memoryMethod()) {
             MemoryMethod.XMEMORY ->
-                XMemoryModule(repositories, embeddings.generator, completionClient, groupSettings, identity.households)
+                XMemoryModule(
+                    repositories,
+                    embeddings.generator,
+                    completionClient,
+                    groupSettings,
+                    identity.households,
+                    sourceRecords,
+                )
         }
+        val sourceImport = SourceImportModule(
+            repositories,
+            completionClient,
+            identity.households,
+            identity.households,
+            listOf(memory.sourceRecordsStored),
+        )
         val chat = ChatModule(repositories)
         val finance = FinanceModule(repositories, identity.households)
         val todo = TodoModule(repositories, identity.households, identity.households)

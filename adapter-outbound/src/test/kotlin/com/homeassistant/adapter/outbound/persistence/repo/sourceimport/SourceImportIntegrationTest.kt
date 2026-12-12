@@ -1,9 +1,9 @@
 package com.homeassistant.adapter.outbound.persistence.repo.sourceimport
 
+import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.identity.UserRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeExtractionQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
@@ -12,7 +12,6 @@ import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.feature.identity.usecase.HouseholdService
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityPermissionPolicy
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
@@ -20,6 +19,8 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored
+import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.api.port.inbound.InvalidAllowedUsersException
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAccessConflictException
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
@@ -41,12 +42,12 @@ import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.sql.selectAll
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -104,15 +105,16 @@ class SourceImportIntegrationTest {
     }
 
     @Test
-    fun `a completed job stores the submitter's records for extraction without extracting Episodes`() = withDatabase { db ->
+    fun `a completed job announces the submitter's stored records without extracting Episodes`() = withDatabase { db ->
         val submitted = submission(db).submit(request("a"))
+        val published = mutableListOf<SourceRecordsStored>()
 
-        val analyzed = worker(db).analyzeReadyJobs()
+        val analyzed = worker(db, listener = { published += it }).analyzeReadyJobs()
 
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), analyzed)
-        val claim = waitingRecords(db)
-        assertEquals(USER_ID, claim.submittedBy)
-        assertEquals(listOf("content-a"), claim.document.records.map { it.content })
+        val records = published.single().records
+        assertEquals(listOf(USER_ID), records.map { it.submittedBy })
+        assertEquals(listOf("content-a"), records.map { it.content })
         assertTrue(EpisodeRepositoryImpl(db).findVisibleTo(db.memoryViewerOf(USER_ID)).isEmpty())
     }
 
@@ -156,12 +158,13 @@ class SourceImportIntegrationTest {
             )
         }
         val submitted = submission(db).submit(referenceRequest(reference))
+        val published = mutableListOf<SourceRecordsStored>()
 
-        val analyzed = worker(db, interpreter).analyzeReadyJobs()
+        val analyzed = worker(db, interpreter, listener = { published += it }).analyzeReadyJobs()
 
         assertEquals(1, submitted.importedRecordCount)
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 3)), analyzed)
-        val records = waitingRecords(db).document.records
+        val records = published.single().records
         assertEquals(
             listOf("직접 입력한 내용", "[reference: manual.pdf, page-1]", "[reference: manual.pdf, page-2]"),
             records.map { it.content.lines().first() },
@@ -171,15 +174,30 @@ class SourceImportIntegrationTest {
     }
 
     @Test
-    fun `a rejected reference fails the job and stores no reference record`() = withDatabase { db ->
+    fun `a rejected reference fails the job, stores no reference record and announces nothing`() = withDatabase { db ->
         val reference = SourceReferenceDraft("broken.pdf", "application/pdf", "broken".toByteArray())
         val interpreter = SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }
         val submitted = submission(db).submit(referenceRequest(reference))
+        val published = mutableListOf<SourceRecordsStored>()
 
-        val analyzed = worker(db, interpreter).analyzeReadyJobs()
+        val analyzed = worker(db, interpreter, listener = { published += it }).analyzeReadyJobs()
 
         assertEquals(listOf(SourceAnalysisResult.Failed(submitted.jobId, "PDF reference could not be opened")), analyzed)
-        assertEquals(listOf("직접 입력한 내용"), waitingRecords(db).document.records.map { it.content })
+        assertEquals(listOf("직접 입력한 내용"), storedContents(db))
+        assertTrue(published.isEmpty())
+    }
+
+    @Test
+    fun `a failing listener fails the job so its records are announced again on retry`() = withDatabase { db ->
+        val submitted = submission(db).submit(request("a"))
+        val published = mutableListOf<SourceRecordsStored>()
+
+        val failed = worker(db, listener = { error("memory unavailable") }).analyzeReadyJobs()
+        val retried = worker(db, listener = { published += it }, retryDelayMillis = 0).analyzeReadyJobs()
+
+        assertEquals(listOf(SourceAnalysisResult.Failed(submitted.jobId, "memory unavailable")), failed)
+        assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), retried)
+        assertEquals(listOf("content-a"), published.single().records.map { it.content })
     }
 
     @Test
@@ -214,15 +232,20 @@ class SourceImportIntegrationTest {
     private fun worker(
         db: SqliteDatabases,
         interpreter: SourceReferenceInterpreter = SourceReferenceInterpreter { error("no reference expected") },
+        listener: SourceRecordsStoredListener = SourceRecordsStoredListener {},
+        retryDelayMillis: Long = 60_000L,
     ) = AnalyzeSubmittedSourcesService(
         jobs = SourceImportJobQueueRepository(db),
         sourceRecords = SourceRecordRepositoryImpl(db),
         referenceInterpreter = interpreter,
+        listeners = listOf(listener),
+        retryDelayMillis = retryDelayMillis,
     )
 
     /** The stored records waiting for xMemory extraction, claimed the way the memory update claims them. */
-    private fun waitingRecords(db: SqliteDatabases): EpisodeExtractionClaim =
-        assertNotNull(EpisodeExtractionQueueRepository(db).claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
+    /** The content of every record stored in [db], in the order they were stored. */
+    private fun storedContents(db: SqliteDatabases): List<String> =
+        db.read { SourceRecordTable.selectAll().orderBy(SourceRecordTable.id).map { it[SourceRecordTable.content] } }
 
     private fun request(key: String, access: AccessControl = AccessControl.HOUSEHOLD) = SourceImportRequest(
         userId = USER_ID.value,

@@ -5,6 +5,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.C
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
@@ -100,7 +101,7 @@ class ComponentRepositoryTest {
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(
             CREATOR,
             listOf(EpisodeProposal("title", "fact-$name", listOf(record.id))),
-            listOf(record.id),
+            db.memoryRecordsOf(listOf(record.id)),
         )).single().id
     }
 

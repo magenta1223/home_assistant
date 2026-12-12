@@ -3,6 +3,7 @@ package com.homeassistant.feature.sourceimport.port.outbound
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
+import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
 import com.homeassistant.feature.sourceimport.domain.SourceRecord
 import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.sharedkernel.AccessControl
@@ -31,6 +32,9 @@ interface SourceRecordRepository {
 
     /** The stored file of reference [referenceId], or null when there is none. */
     fun findReferenceContent(referenceId: Int): SourceReferenceDraft?
+
+    /** The stored records among [ids], the earliest recorded first. */
+    fun findByIds(ids: Collection<Int>): List<StoredSourceRecord>
 }
 
 /** How a [SourceRecordRepository.save] ended. */

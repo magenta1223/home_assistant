@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
+import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -116,7 +117,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
         return episodes.save(EpisodeBatch(
             userId,
             listOf(proposal),
-            listOf(evidence.id),
+            sourceRecords.memoryRecordsOf(listOf(evidence.id)),
         )).single()
     }
 }

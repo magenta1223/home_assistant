@@ -7,8 +7,9 @@ import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
 
 /**
- * The api module of a feature or platform module holds only its inbound ports and the domain types they expose; the
- * module itself implements them.
+ * The api module of a feature or platform module holds only its inbound ports, the domain types they expose, and the
+ * domain events it publishes with their listener interfaces; the module itself implements its inbound ports, and its
+ * subscribers implement the listeners.
  */
 class ApiModuleContractTest {
     /**
@@ -29,14 +30,14 @@ class ApiModuleContractTest {
     }
 
     /**
-     * An api module declares no outbound port: every interface it declares outside `..port.inbound..` is a closed
-     * result type. Outbound ports live in the module that uses them.
+     * An api module declares no outbound port: every interface it declares outside `..port.inbound..` and `..event..`
+     * is a closed result type. Outbound ports live in the module that uses them.
      */
     @Test
     fun `api modules declare no outbound ports`() {
         apiModules()
             .interfaces()
-            .filterNot { it.resideInPackage("..port.inbound..") }
+            .filterNot { it.resideInPackage("..port.inbound..") || it.resideInPackage("..event..") }
             .assertTrue { it.hasSealedModifier }
     }
 

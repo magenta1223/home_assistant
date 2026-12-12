@@ -21,13 +21,17 @@ import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareCompone
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
+import com.homeassistant.feature.memory.xmemory.usecase.episode.QueueStoredSourceRecords
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
+import com.homeassistant.feature.sourceimport.api.port.inbound.SourceRecords
 import com.homeassistant.platform.llm.CompletionClient
 
 /**
  * Assembles the xMemory method: Episodes extracted from stored source records, Components and Groups built from them,
- * and the memory search agents call over both. Only [updateMemory] and [searchMemory] leave this module.
+ * and the memory search agents call over both. Only [updateMemory], [sourceRecordsStored] and [searchMemory] leave this
+ * module.
  */
 internal class XMemoryModule(
     repositories: RepositoryStores,
@@ -35,12 +39,14 @@ internal class XMemoryModule(
     completionClient: CompletionClient,
     groupSettings: GroupPolicySettings,
     memberships: HouseholdMemberships,
+    sourceRecords: SourceRecords,
 ) {
     private val episodeEmbeddings = PrepareEpisodeEmbedding(embeddings, repositories.episodeEmbeddings)
     private val componentEmbeddings = PrepareComponentEmbedding(embeddings, repositories.componentEmbeddings)
 
     /** Memorizes stored source records as Episodes, Components and Groups. */
     val updateMemory: UpdateMemory = XMemoryUpdateService(
+        sourceRecords,
         repositories.episodeExtractionQueue,
         ExtractEpisodes(EpisodeExtractorImpl(completionClient), repositories.episodes),
         repositories.componentAssignmentOutbox,
@@ -58,6 +64,9 @@ internal class XMemoryModule(
         ),
         MergeSmallGroups(repositories.groups, GroupMergePolicy(groupSettings)),
     )
+
+    /** Queues the source records sourceimport announces for Episode extraction. */
+    val sourceRecordsStored: SourceRecordsStoredListener = QueueStoredSourceRecords(repositories.episodeExtractionQueue)
 
     /** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */
     val searchMemory: SearchMemory = XMemorySearchService(

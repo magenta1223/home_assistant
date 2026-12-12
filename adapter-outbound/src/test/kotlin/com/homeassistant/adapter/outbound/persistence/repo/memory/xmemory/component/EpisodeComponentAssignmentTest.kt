@@ -7,7 +7,6 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedd
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group.GroupRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
-import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -21,6 +20,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeT
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult

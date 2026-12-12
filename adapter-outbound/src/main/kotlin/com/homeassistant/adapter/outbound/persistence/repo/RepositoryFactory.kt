@@ -11,18 +11,14 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedd
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeExtractionQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group.GroupRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.sourceimport.SourceImportJobQueueRepository
 import com.homeassistant.platform.persistence.SqliteDatabases
 
 object RepositoryFactory {
     /** Builds the repositories that read and write [db]. */
     fun create(db: SqliteDatabases): RepositoryStores {
         return RepositoryStores(
-            sourceRecords = SourceRecordRepositoryImpl(db),
             episodes = EpisodeRepositoryImpl(db),
             episodeExtractionQueue = EpisodeExtractionQueueRepository(db),
-            sourceImportJobQueue = SourceImportJobQueueRepository(db),
             components = ComponentRepositoryImpl(db),
             componentEmbeddings = ComponentEmbeddingRepositoryImpl(db),
             groups = GroupRepositoryImpl(db),

@@ -3,6 +3,7 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.inbound.scheduler.UpdateMemoryWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.usecase.SourceRecordsService
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
@@ -20,7 +21,7 @@ object ApplicationServicesFactory {
         val repositories = RepositoryFactory.create(db)
         val identity = IdentityModule(db)
         val embeddings = EmbeddingModule()
-        val sourceRecords = SourceRecordsService(repositories.sourceRecords)
+        val sourceRecords = SourceRecordsService(SourceRecordRepositoryImpl(db))
         val memory = when (memoryMethod()) {
             MemoryMethod.XMEMORY ->
                 XMemoryModule(
@@ -33,7 +34,7 @@ object ApplicationServicesFactory {
                 )
         }
         val sourceImport = SourceImportModule(
-            repositories,
+            db,
             completionClient,
             identity.households,
             identity.households,

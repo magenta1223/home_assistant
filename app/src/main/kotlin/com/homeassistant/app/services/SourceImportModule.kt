@@ -1,46 +1,50 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.inbound.scheduler.SourceImportWorker
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.adapter.outbound.reference.ModelSourceReferenceInterpreter
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.sourceimport.adapter.inbound.scheduler.SourceImportWorker
 import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityPermissionPolicy
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceImportJobQueueRepository
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
+import com.homeassistant.feature.sourceimport.adapter.outbound.reference.ModelSourceReferenceInterpreter
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
 import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.platform.runtime.Runtime
 
-/** Assembles source import and the worker that completes submitted import jobs. */
+/** Assembles source import over [db] and the worker that completes submitted import jobs. */
 internal class SourceImportModule(
-    repositories: RepositoryStores,
+    db: SqliteDatabases,
     completionClient: CompletionClient,
     households: Households,
     memberships: HouseholdMemberships,
     sourceRecordsStoredListeners: List<SourceRecordsStoredListener>,
 ) {
     private val householdMembers = IdentityHouseholdMembers(households, memberships)
+    private val sourceRecords = SourceRecordRepositoryImpl(db)
+    private val jobs = SourceImportJobQueueRepository(db)
 
     /** Accepts submitted source records. */
     val sourceImport = SourceImportService(
-        sourceRecords = repositories.sourceRecords,
-        jobs = repositories.sourceImportJobQueue,
+        sourceRecords = sourceRecords,
+        jobs = jobs,
         household = householdMembers,
     )
 
     /** Shows a household's admins how its members' imports are going. */
     val importBacklog = HouseholdImportBacklogService(
-        jobs = repositories.sourceImportJobQueue,
+        jobs = jobs,
         household = householdMembers,
         permissions = IdentityPermissionPolicy(memberships),
     )
 
     private val analyzeSubmittedSources = AnalyzeSubmittedSourcesService(
-        jobs = repositories.sourceImportJobQueue,
-        sourceRecords = repositories.sourceRecords,
+        jobs = jobs,
+        sourceRecords = sourceRecords,
         referenceInterpreter = ModelSourceReferenceInterpreter(completionClient),
         listeners = sourceRecordsStoredListeners,
     )

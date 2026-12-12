@@ -1,6 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.SourceRecordTable
 import org.jetbrains.exposed.sql.Table
 
 internal object EpisodeTable : Table("episodes") {
@@ -23,7 +22,7 @@ internal object EpisodeTable : Table("episodes") {
 
 internal object EpisodeEvidenceTable : Table("episode_evidence") {
     val episodeId = integer("episode_id").references(EpisodeTable.id)
-    val sourceRecordId = integer("source_record_id").references(SourceRecordTable.id)
+    val sourceRecordId = integer("source_record_id")
     override val primaryKey = PrimaryKey(episodeId, sourceRecordId)
 
     init {

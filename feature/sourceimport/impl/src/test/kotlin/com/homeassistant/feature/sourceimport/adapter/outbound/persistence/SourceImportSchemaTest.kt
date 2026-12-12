@@ -1,0 +1,28 @@
+package com.homeassistant.feature.sourceimport.adapter.outbound.persistence
+
+import com.homeassistant.platform.persistence.DatabaseFactory
+import org.jetbrains.exposed.sql.SchemaUtils
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SourceImportSchemaTest {
+    @Test
+    fun `the migrated schema holds the source import tables as they are declared`() {
+        val dir = Files.createTempDirectory("sourceimport-schema").toFile()
+        try {
+            val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
+
+            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*SOURCE_IMPORT_TABLES) })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    private companion object {
+        val SOURCE_IMPORT_TABLES = arrayOf(
+            SourceReferenceTable, SourceRecordTable, SourceRecordViewerTable,
+            SourceImportJobTable, SourceImportJobRecordTable, SourceImportJobViewerTable,
+        )
+    }
+}

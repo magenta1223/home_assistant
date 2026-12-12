@@ -17,10 +17,12 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearc
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.platform.persistence.DatabaseFactory
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
@@ -42,15 +44,16 @@ class EpisodeRepositoryUseCaseIntegrationTest {
 
     @Test
     fun `memory search reads only the components and episodes the user can see`() {
-        withRepositories("component-search-integration") { stores ->
+        withRepositories("component-search-integration") { db, stores ->
             val east = EmbeddingVector.normalized(listOf(1.0, 0.0))
-            val publicEpisode = stores.saveEpisode(member, "public", AccessControl.HOUSEHOLD)
+            val publicEpisode = stores.saveEpisode(db, member, "public", AccessControl.HOUSEHOLD)
             val otherRestrictedEpisode = stores.saveEpisode(
+                db,
                 UserId("member-2"),
                 "other-restricted",
                 AccessControl.restricted(listOf(UserId("member-2"))),
             )
-            val hiddenEpisode = stores.saveEpisode(UserId("member-2"), "hidden", AccessControl.restricted(listOf(UserId("member-2"))))
+            val hiddenEpisode = stores.saveEpisode(db, UserId("member-2"), "hidden", AccessControl.restricted(listOf(UserId("member-2"))))
             listOf(publicEpisode, otherRestrictedEpisode, hiddenEpisode).forEach {
                 stores.components.save(EpisodeComponents(it.id, listOf("fact of ${it.content}")))
             }
@@ -83,9 +86,9 @@ class EpisodeRepositoryUseCaseIntegrationTest {
 
     @Test
     fun `component storage preserves episode content and audience`() {
-        withRepositories("component-placement-integration") { stores ->
+        withRepositories("component-placement-integration") { db, stores ->
             val access = AccessControl.restricted(listOf(UserId("other")))
-            val episode = stores.saveEpisode(member, "incoming", access)
+            val episode = stores.saveEpisode(db, member, "incoming", access)
             val before = stores.episodes.findVisibleTo(viewerOf(UserId("other")))
             val (component) = stores.components.save(EpisodeComponents(episode.id, listOf("fact")))
             assertEquals(access, component.access)
@@ -93,20 +96,23 @@ class EpisodeRepositoryUseCaseIntegrationTest {
             assertEquals(before, stores.episodes.findVisibleTo(viewerOf(UserId("other"))))
         }
     }
-    private inline fun <T> withRepositories(prefix: String, block: (RepositoryStores) -> T): T {
+    private inline fun <T> withRepositories(prefix: String, block: (SqliteDatabases, RepositoryStores) -> T): T {
         val databasePath = Files.createTempFile(prefix, ".db")
         return try {
-            block(RepositoryFactory.create(DatabaseFactory.init(databasePath.toString())))
+            val db = DatabaseFactory.init(databasePath.toString())
+            block(db, RepositoryFactory.create(db))
         } finally {
             Files.deleteIfExists(databasePath)
         }
     }
 
     private fun RepositoryStores.saveEpisode(
+        db: SqliteDatabases,
         userId: UserId,
         content: String,
         access: AccessControl,
     ): Episode {
+        val sourceRecords = SourceRecordRepositoryImpl(db)
         val evidence = assertIs<SourceRecordSaveResult.Saved>(sourceRecords.save(
             SourceDescriptor(type = "test", name = content),
             listOf(SourceRecordDraft(content, content)), SUBMITTER, TEST_HOUSEHOLD,

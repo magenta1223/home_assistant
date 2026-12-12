@@ -119,11 +119,9 @@ class SchemaMigrationTest {
     private companion object {
         val ALL_TABLES = arrayOf(
             EpisodeTable, EpisodeEvidenceTable, EpisodeViewerTable, ComponentTable, ComponentExtractionTable,
-            EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, SourceReferenceTable,
-            SourceRecordTable, SourceRecordViewerTable, ComponentAssignmentOutboxTable, SourceRecordExtractionTable,
-            SourceImportJobTable, SourceImportJobRecordTable, SourceImportJobViewerTable, ChatSessionTable,
-            ActiveChatSessionTable, FinanceTransactionTable, PaymentMethodSettingTable,
-            RoutingAccountTable, TodoTable, TodoAllowedUserTable,
+            EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, ComponentAssignmentOutboxTable,
+            SourceRecordExtractionTable, ChatSessionTable, ActiveChatSessionTable, FinanceTransactionTable,
+            PaymentMethodSettingTable, RoutingAccountTable, TodoTable, TodoAllowedUserTable,
         )
     }
 }

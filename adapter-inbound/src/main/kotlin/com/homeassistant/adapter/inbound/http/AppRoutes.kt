@@ -17,6 +17,8 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCh
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
+import com.homeassistant.feature.sourceimport.adapter.inbound.http.importBacklogRoutes
+import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.api.port.inbound.Todos

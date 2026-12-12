@@ -11,14 +11,10 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EpisodeE
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
-import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
-import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 
 data class RepositoryStores(
-    val sourceRecords: SourceRecordRepository,
     val episodes: EpisodeRepository,
     val episodeExtractionQueue: EpisodeExtractionQueue,
-    val sourceImportJobQueue: SourceImportJobQueue,
     val components: ComponentRepository,
     val componentEmbeddings: ComponentEmbeddingRepository,
     val groups: GroupRepository,

@@ -18,6 +18,8 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCh
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -90,12 +92,70 @@ class StaticPagesTest {
         }
 
         for (path in listOf(
-            "/kakao/korean-timestamp-export.txt",
             "/com/homeassistant/adapter/inbound/http/AppRoutesKt.class",
-            "/assets/%2E%2E/%2E%2E/kakao/korean-timestamp-export.txt",
+            "/assets/%2E%2E/%2E%2E/com/homeassistant/adapter/inbound/http/AppRoutesKt.class",
         )) {
             assertFalse(client.get(path).status.isSuccess(), path)
         }
+    }
+
+    @Test
+    fun `episode answers are not exposed over HTTP`() = testApplication {
+        application {
+            configureRoutes(
+                unusedAnalysis,
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
+                importBacklog = UnusedImportBacklog,
+                chat = UnusedChat,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
+                pushSubscriptions = UnusedPushSubscriptions,
+            )
+        }
+
+        assertEquals(HttpStatusCode.NotFound, client.post("/api/episodes/answer").status)
+    }
+
+    @Test
+    fun `knowledge page is hosted without exposing data`() = testApplication {
+        application {
+            configureRoutes(
+                unusedAnalysis,
+                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
+                importBacklog = UnusedImportBacklog,
+                chat = UnusedChat,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
+                pushSubscriptions = UnusedPushSubscriptions,
+            )
+        }
+
+        val response = client.get("/knowledge")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("지식 주입"))
+        assertTrue(response.bodyAsText().contains("/assets/app-menu.js"))
+        assertTrue(response.bodyAsText().contains("/assets/http-auth-session.js"))
+        assertTrue(!response.bodyAsText().contains("localStorage"))
+        assertTrue(!response.bodyAsText().contains("sessionStorage"))
     }
 
     private val unusedAnalysis = object : SourceImport {

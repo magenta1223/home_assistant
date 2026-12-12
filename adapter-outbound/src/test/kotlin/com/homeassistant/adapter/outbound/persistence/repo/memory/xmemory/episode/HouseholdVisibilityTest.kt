@@ -8,10 +8,12 @@ import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.platform.persistence.DatabaseFactory
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
@@ -23,28 +25,28 @@ import kotlin.test.assertTrue
 
 class HouseholdVisibilityTest {
     @Test
-    fun `a member reads the household episodes and Components of their household`() = withStores { stores ->
+    fun `a member reads the household episodes and Components of their household`() = withStores { db, stores ->
         join(HOME, listOf(CREATOR, MEMBER))
-        val episode = stores.saveEpisode(CREATOR, HOME, "보일러 점검은 매년 가을")
+        val episode = stores.saveEpisode(db, CREATOR, HOME, "보일러 점검은 매년 가을")
 
         assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(viewerOf(MEMBER)).map { it.id })
         assertEquals(listOf("fact"), stores.components.findVisibleTo(viewerOf(MEMBER)).map { it.statement })
     }
 
     @Test
-    fun `someone in another household reads no household episode or Component`() = withStores { stores ->
+    fun `someone in another household reads no household episode or Component`() = withStores { db, stores ->
         join(HOME, listOf(CREATOR, MEMBER))
         join(OTHER_HOME, listOf(NEIGHBOR))
-        stores.saveEpisode(CREATOR, HOME, "현관 비밀번호는 매달 바뀐다")
+        stores.saveEpisode(db, CREATOR, HOME, "현관 비밀번호는 매달 바뀐다")
 
         assertTrue(stores.episodes.findVisibleTo(viewerOf(NEIGHBOR)).isEmpty())
         assertTrue(stores.components.findVisibleTo(viewerOf(NEIGHBOR)).isEmpty())
     }
 
     @Test
-    fun `a member who leaves for another household stops reading at once`() = withStores { stores ->
+    fun `a member who leaves for another household stops reading at once`() = withStores { db, stores ->
         join(HOME, listOf(CREATOR, MEMBER))
-        stores.saveEpisode(CREATOR, HOME, "월세 이체일은 25일")
+        stores.saveEpisode(db, CREATOR, HOME, "월세 이체일은 25일")
 
         join(OTHER_HOME, listOf(MEMBER))
 
@@ -53,9 +55,9 @@ class HouseholdVisibilityTest {
     }
 
     @Test
-    fun `what a member wrote stays with the household after they leave`() = withStores { stores ->
+    fun `what a member wrote stays with the household after they leave`() = withStores { db, stores ->
         join(HOME, listOf(CREATOR, MEMBER))
-        val episode = stores.saveEpisode(CREATOR, HOME, "보일러 수리비 12만 원")
+        val episode = stores.saveEpisode(db, CREATOR, HOME, "보일러 수리비 12만 원")
 
         join(OTHER_HOME, listOf(CREATOR))
 
@@ -64,11 +66,11 @@ class HouseholdVisibilityTest {
     }
 
     @Test
-    fun `an episode is covered only by household Components of its own household`() = withStores { stores ->
+    fun `an episode is covered only by household Components of its own household`() = withStores { db, stores ->
         join(HOME, listOf(CREATOR, MEMBER))
         join(OTHER_HOME, listOf(NEIGHBOR))
-        stores.saveEpisode(MEMBER, HOME, "우리 집 이야기")
-        stores.saveEpisode(NEIGHBOR, OTHER_HOME, "이웃 집 이야기")
+        stores.saveEpisode(db, MEMBER, HOME, "우리 집 이야기")
+        stores.saveEpisode(db, NEIGHBOR, OTHER_HOME, "이웃 집 이야기")
 
         assertEquals(
             listOf("우리 집 이야기"),
@@ -85,7 +87,8 @@ class HouseholdVisibilityTest {
     private fun viewerOf(userId: UserId) = Viewer(userId, households[userId])
 
     /** A HOUSEHOLD episode [creator] wrote in [household] holding [content], with one Component stating "fact". */
-    private fun RepositoryStores.saveEpisode(creator: UserId, household: HouseholdId, content: String): Episode {
+    private fun RepositoryStores.saveEpisode(db: SqliteDatabases, creator: UserId, household: HouseholdId, content: String): Episode {
+        val sourceRecords = SourceRecordRepositoryImpl(db)
         val record = assertIs<SourceRecordSaveResult.Saved>(
             sourceRecords.save(SourceDescriptor("test", content), listOf(SourceRecordDraft(content, content)), creator, household),
         ).newRecords.single()
@@ -99,10 +102,11 @@ class HouseholdVisibilityTest {
     private fun RepositoryStores.contentOf(episodeId: Int): String =
         episodes.findVisibleTo(viewerOf(CREATOR)).single { it.id == episodeId }.content
 
-    private fun withStores(test: (RepositoryStores) -> Unit) {
+    private fun withStores(test: (SqliteDatabases, RepositoryStores) -> Unit) {
         val path = Files.createTempFile("household-visibility", ".db")
         try {
-            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
+            val db = DatabaseFactory.init(path.toString())
+            test(db, RepositoryFactory.create(db))
         } finally {
             Files.deleteIfExists(path)
         }

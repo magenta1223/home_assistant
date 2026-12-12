@@ -122,8 +122,7 @@ class SchemaMigrationTest {
             EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, SourceReferenceTable,
             SourceRecordTable, SourceRecordViewerTable, ComponentAssignmentOutboxTable, SourceRecordExtractionTable,
             SourceImportJobTable, SourceImportJobRecordTable, SourceImportJobViewerTable, ChatSessionTable,
-            ActiveChatSessionTable, UserTable, UserCredentialTable, UserSessionTable, HouseholdTable,
-            HouseholdMemberTable, HouseholdInvitationTable, FinanceTransactionTable, PaymentMethodSettingTable,
+            ActiveChatSessionTable, FinanceTransactionTable, PaymentMethodSettingTable,
             RoutingAccountTable, TodoTable, TodoAllowedUserTable,
             PushSubscriptionTable, NotificationOutboxTable, WebPushKeyTable,
         )

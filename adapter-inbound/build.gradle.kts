@@ -13,7 +13,7 @@ dependencies {
     implementation(project(":feature:finance:api"))
     implementation(project(":platform:notification:api"))
     implementation(project(":feature:sourceimport:api"))
-    implementation(project(":feature:identity:api"))
+    implementation(project(":feature:identity:impl"))
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
@@ -25,7 +25,6 @@ dependencies {
     implementation(libs.poi.ooxml)
     implementation(libs.mcp.kotlin.sdk.server)
 
-    testImplementation(project(":feature:identity:impl"))
     testImplementation(project(":feature:sourceimport:impl"))
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test)

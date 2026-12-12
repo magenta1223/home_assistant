@@ -1,9 +1,5 @@
-package com.homeassistant.adapter.outbound.persistence.repo.identity
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdInvitationTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdMemberTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.HouseholdTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.UserTable
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -29,7 +25,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
 /** Households for creating and joining them and for sharing finances and knowledge among their members. */
-internal class HouseholdRepositoryImpl(private val db: SqliteDatabases) : HouseholdRepository {
+class HouseholdRepositoryImpl(private val db: SqliteDatabases) : HouseholdRepository {
 
     override fun findMembershipOf(userId: UserId): HouseholdMembership? = db.read {
         HouseholdMemberTable.selectAll()

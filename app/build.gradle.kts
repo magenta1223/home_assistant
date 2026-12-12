@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":adapter-outbound"))
     implementation(project(":platform:config"))
     implementation(project(":platform:llm"))
+    implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))
     implementation(project(":platform:web"))
     implementation(project(":feature:identity:impl"))

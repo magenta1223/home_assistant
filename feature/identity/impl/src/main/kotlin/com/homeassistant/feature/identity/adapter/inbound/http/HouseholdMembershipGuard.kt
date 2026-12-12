@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.feature.identity.adapter.inbound.http
 
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.platform.web.HttpUserPrincipal
@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Serves the routes [build] declares only to authenticated callers in a household, as [membership] tells. */
-internal fun Route.householdMembersOnly(membership: HouseholdMembershipCheck, build: Route.() -> Unit) {
+fun Route.householdMembersOnly(membership: HouseholdMembershipCheck, build: Route.() -> Unit) {
     val guarded = createChild(HouseholdMembersSelector)
     guarded.install(HouseholdMembershipGuard) { this.membership = membership }
     guarded.build()

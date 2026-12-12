@@ -7,6 +7,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
@@ -63,7 +64,7 @@ class ChatSessionRepositoryTest {
     private fun withSessions(block: (ChatSessionRepository) -> Unit) {
         val path = Files.createTempFile("chat-sessions", ".db")
         try {
-            block(RepositoryFactory.create(path.toString()).chatSessions)
+            block(RepositoryFactory.create(DatabaseFactory.init(path.toString())).chatSessions)
         } finally {
             Files.deleteIfExists(path)
         }

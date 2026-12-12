@@ -2,17 +2,16 @@ package com.homeassistant.adapter.outbound.persistence.repo.todo
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
-import com.homeassistant.adapter.outbound.persistence.repo.todoViewerOf
-import com.homeassistant.feature.identity.api.domain.HouseholdRole
-import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
@@ -31,8 +30,8 @@ class TodoRepositoryTest {
         val saved = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
 
         assertEquals(1, saved.version)
-        assertEquals(saved, stores.todos.findVisible(saved.id, stores.todoViewerOf(SEUNGMIN)))
-        assertNull(stores.todos.findVisible(saved.id, stores.todoViewerOf(GUEST)))
+        assertEquals(saved, stores.todos.findVisible(saved.id, viewerOf(SEUNGMIN)))
+        assertNull(stores.todos.findVisible(saved.id, viewerOf(GUEST)))
     }
 
     @Test
@@ -40,9 +39,9 @@ class TodoRepositoryTest {
         val top = stores.todos.save(topLevel("todo-1", AccessControl.restricted(listOf(DONGHOON))), emptyList())
         val subtask = stores.todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
 
-        assertEquals(listOf(top, subtask), stores.todos.findVisibleSubtree(top.id, stores.todoViewerOf(DONGHOON)))
-        assertTrue(stores.todos.findVisibleSubtree(top.id, stores.todoViewerOf(SEUNGMIN)).isEmpty())
-        assertNull(stores.todos.findVisible(subtask.id, stores.todoViewerOf(SEUNGMIN)))
+        assertEquals(listOf(top, subtask), stores.todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
+        assertTrue(stores.todos.findVisibleSubtree(top.id, viewerOf(SEUNGMIN)).isEmpty())
+        assertNull(stores.todos.findVisible(subtask.id, viewerOf(SEUNGMIN)))
     }
 
     @Test
@@ -52,7 +51,7 @@ class TodoRepositoryTest {
         val bottom = stores.todos.save(subtask("todo-3", parent = middle.id, root = top.id), emptyList())
         stores.todos.save(subtask("todo-4", parent = top.id, root = top.id), emptyList())
 
-        assertEquals(listOf(middle, bottom), stores.todos.findVisibleSubtree(middle.id, stores.todoViewerOf(SEUNGMIN)))
+        assertEquals(listOf(middle, bottom), stores.todos.findVisibleSubtree(middle.id, viewerOf(SEUNGMIN)))
     }
 
     @Test
@@ -71,7 +70,7 @@ class TodoRepositoryTest {
             listOf(sooner, later),
             stores.todos.findVisibleMatching(
                 TodoCriteria(
-                    viewer = stores.todoViewerOf(DONGHOON),
+                    viewer = viewerOf(DONGHOON),
                     statuses = setOf(TodoStatus.TODO),
                     assignee = SEUNGMIN,
                     dueOnOrBefore = LocalDate.of(2026, 12, 9),
@@ -80,7 +79,7 @@ class TodoRepositoryTest {
             ),
         )
         assertTrue(
-            stores.todos.findVisibleMatching(TodoCriteria(stores.todoViewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty(),
+            stores.todos.findVisibleMatching(TodoCriteria(viewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty(),
         )
     }
 
@@ -90,7 +89,7 @@ class TodoRepositoryTest {
         stores.todos.save(read.copy(title = "먼저 고침"), emptyList())
 
         assertFailsWith<TodoChangeConflict> { stores.todos.save(read.copy(title = "나중에 고침"), emptyList()) }
-        assertEquals("먼저 고침", stores.todos.findVisible(read.id, stores.todoViewerOf(DONGHOON))?.title)
+        assertEquals("먼저 고침", stores.todos.findVisible(read.id, viewerOf(DONGHOON))?.title)
     }
 
     @Test
@@ -102,7 +101,7 @@ class TodoRepositoryTest {
             emptyList(),
         )
 
-        assertNull(stores.todos.findVisible(saved.id, stores.todoViewerOf(SEUNGMIN)))
+        assertNull(stores.todos.findVisible(saved.id, viewerOf(SEUNGMIN)))
     }
 
     @Test
@@ -113,7 +112,7 @@ class TodoRepositoryTest {
 
         stores.todos.deleteSubtree(middle.id)
 
-        assertEquals(listOf(top), stores.todos.findVisibleSubtree(top.id, stores.todoViewerOf(DONGHOON)))
+        assertEquals(listOf(top), stores.todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
     }
 
     @Test
@@ -153,14 +152,13 @@ class TodoRepositoryTest {
     private fun subtask(id: String, parent: TodoId, root: TodoId) =
         topLevel(id, AccessControl.HOUSEHOLD).copy(placement = TodoPlacement.Subtask(parent, root))
 
+    /** [userId] viewing todos as a member of the household these tests place them in. */
+    private fun viewerOf(userId: UserId) = Viewer(userId, HOUSEHOLDS.getValue(userId))
+
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("todos", ".db")
         try {
-            val stores = RepositoryFactory.create(path.toString())
-            stores.households.save(HouseholdMembership(HOME, DONGHOON, 1, HouseholdRole.ADMIN))
-            stores.households.save(HouseholdMembership(HOME, SEUNGMIN, 2, HouseholdRole.MEMBER))
-            stores.households.save(HouseholdMembership(OTHER_HOME, GUEST, 3, HouseholdRole.ADMIN))
-            test(stores)
+            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
         } finally {
             Files.deleteIfExists(path)
         }
@@ -172,6 +170,7 @@ class TodoRepositoryTest {
         val DONGHOON = UserId("donghoon")
         val SEUNGMIN = UserId("seungmin")
         val GUEST = UserId("guest")
+        val HOUSEHOLDS = mapOf(DONGHOON to HOME, SEUNGMIN to HOME, GUEST to OTHER_HOME)
         val CREATED: Instant = Instant.parse("2026-12-07T00:00:00Z")
     }
 }

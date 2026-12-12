@@ -1,7 +1,7 @@
-package com.homeassistant.adapter.outbound.persistence.repo.identity
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.feature.identity.port.outbound.StoredSession
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
@@ -13,7 +13,7 @@ class UserSessionRepositoryTest {
     fun `sessions are found until they expire, and can be deleted`() {
         val path = Files.createTempFile("user-sessions", ".db")
         try {
-            val sessions = RepositoryFactory.create(path.toString()).userSessions
+            val sessions = UserSessionRepositoryImpl(DatabaseFactory.init(path.toString()))
             val live = StoredSession("live", USER, expiresAt = 200)
             assertEquals(live, sessions.save(live))
             sessions.save(StoredSession("expired", USER, expiresAt = 100))

@@ -1,12 +1,11 @@
-package com.homeassistant.adapter.outbound.persistence.repo.identity
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.feature.identity.port.outbound.UserRepository
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
@@ -31,12 +30,10 @@ class UserRepositoryTest {
         assertNull(users.findCredentialByName("없는사람"))
     }
 
-    private fun withUsers(block: (UserRepository, Path) -> Unit) = withStores { stores, path -> block(stores.users, path) }
-
-    private fun withStores(block: (RepositoryStores, Path) -> Unit) {
+    private fun withUsers(block: (UserRepository, Path) -> Unit) {
         val path = Files.createTempFile("registered-user", ".db")
         try {
-            block(RepositoryFactory.create(path.toString()), path)
+            block(UserRepositoryImpl(DatabaseFactory.init(path.toString())), path)
         } finally {
             Files.deleteIfExists(path)
         }

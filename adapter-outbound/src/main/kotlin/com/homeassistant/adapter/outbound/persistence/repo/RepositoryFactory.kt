@@ -4,9 +4,6 @@ import com.homeassistant.adapter.outbound.persistence.repo.chat.ChatSessionRepos
 import com.homeassistant.adapter.outbound.persistence.repo.finance.FinanceTransactionRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.PaymentMethodSettingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.finance.RoutingAccountRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.identity.UserRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.identity.UserSessionRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentAssignmentOutboxRepository
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
@@ -22,13 +19,11 @@ import com.homeassistant.adapter.outbound.persistence.repo.sourceimport.SourceIm
 import com.homeassistant.adapter.outbound.persistence.repo.todo.TodoRepositoryImpl
 import com.homeassistant.adapter.outbound.push.WebPushSender
 import com.homeassistant.platform.config.AppConfig
-import com.homeassistant.platform.persistence.DatabaseFactory
+import com.homeassistant.platform.persistence.SqliteDatabases
 
 object RepositoryFactory {
-    fun create(dbPath: String): RepositoryStores {
-        val db = DatabaseFactory.init(dbPath)
-        val users = UserRepositoryImpl(db)
-        val households = HouseholdRepositoryImpl(db)
+    /** Builds the repositories that read and write [db]. */
+    fun create(db: SqliteDatabases): RepositoryStores {
         return RepositoryStores(
             sourceRecords = SourceRecordRepositoryImpl(db),
             episodes = EpisodeRepositoryImpl(db),
@@ -40,9 +35,6 @@ object RepositoryFactory {
             componentAssignmentOutbox = ComponentAssignmentOutboxRepository(db),
             episodeEmbeddings = EpisodeEmbeddingRepositoryImpl(db),
             chatSessions = ChatSessionRepositoryImpl(db),
-            users = users,
-            userSessions = UserSessionRepositoryImpl(db),
-            households = households,
             financeTransactions = FinanceTransactionRepositoryImpl(db),
             paymentMethodSettings = PaymentMethodSettingRepositoryImpl(db),
             routingAccounts = RoutingAccountRepositoryImpl(db),

@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.db.tables
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import org.jetbrains.exposed.sql.Table

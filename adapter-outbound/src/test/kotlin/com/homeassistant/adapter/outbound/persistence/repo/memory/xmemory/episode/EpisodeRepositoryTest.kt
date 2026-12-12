@@ -1,10 +1,10 @@
 package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode
 
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
-import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
 import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.persistence.HouseholdRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal

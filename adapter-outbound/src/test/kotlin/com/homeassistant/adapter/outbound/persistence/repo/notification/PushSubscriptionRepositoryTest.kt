@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.notification
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.platform.notification.api.domain.PushSubscription
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
@@ -34,9 +35,9 @@ class PushSubscriptionRepositoryTest {
     fun `the application server key stays the same across starts`() {
         val path = Files.createTempFile("push-keys", ".db")
         try {
-            val first = RepositoryFactory.create(path.toString()).pushSender.applicationServerKey()
+            val first = RepositoryFactory.create(DatabaseFactory.init(path.toString())).pushSender.applicationServerKey()
 
-            assertEquals(first, RepositoryFactory.create(path.toString()).pushSender.applicationServerKey())
+            assertEquals(first, RepositoryFactory.create(DatabaseFactory.init(path.toString())).pushSender.applicationServerKey())
         } finally {
             Files.deleteIfExists(path)
         }
@@ -45,7 +46,7 @@ class PushSubscriptionRepositoryTest {
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("push-subscriptions", ".db")
         try {
-            test(RepositoryFactory.create(path.toString()))
+            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
         } finally {
             Files.deleteIfExists(path)
         }

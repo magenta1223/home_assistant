@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.feature.identity.adapter.inbound.http
 
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
  * Lets the authenticated user create a household or join one with a code and see its members, and lets its admins
  * invite people with codes they can list and revoke, remove members, and change their roles.
  */
-internal fun Route.householdRoutes(households: Households) {
+fun Route.householdRoutes(households: Households) {
     get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) {
         val userId = call.authenticatedUserId()
         val members = withContext(Dispatchers.IO) { households.membersOf(userId) }

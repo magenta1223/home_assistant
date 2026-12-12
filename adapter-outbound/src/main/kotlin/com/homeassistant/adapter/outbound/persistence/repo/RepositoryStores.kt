@@ -4,9 +4,6 @@ import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
-import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
-import com.homeassistant.feature.identity.port.outbound.UserRepository
-import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingRepository
@@ -32,9 +29,6 @@ data class RepositoryStores(
     val componentAssignmentOutbox: ComponentAssignmentOutbox,
     val episodeEmbeddings: EpisodeEmbeddingRepository,
     val chatSessions: ChatSessionRepository,
-    val users: UserRepository,
-    val userSessions: UserSessionRepository,
-    val households: HouseholdRepository,
     val financeTransactions: FinanceTransactionRepository,
     val paymentMethodSettings: PaymentMethodSettingRepository,
     val routingAccounts: RoutingAccountRepository,

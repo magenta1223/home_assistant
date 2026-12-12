@@ -7,6 +7,7 @@ import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteri
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionRepository
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -171,7 +172,7 @@ class FinanceTransactionRepositoryTest {
     private fun withRepository(test: (FinanceTransactionRepository) -> Unit) {
         val path = Files.createTempFile("finance-transactions", ".db")
         try {
-            test(RepositoryFactory.create(path.toString()).financeTransactions)
+            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())).financeTransactions)
         } finally {
             Files.deleteIfExists(path)
         }

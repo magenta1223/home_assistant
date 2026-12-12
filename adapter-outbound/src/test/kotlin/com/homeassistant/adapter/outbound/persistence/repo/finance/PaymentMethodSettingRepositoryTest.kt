@@ -8,6 +8,7 @@ import com.homeassistant.feature.finance.api.domain.SpendingGrouping
 import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteria
 import com.homeassistant.feature.finance.port.outbound.SpendingTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -81,7 +82,7 @@ class PaymentMethodSettingRepositoryTest {
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("payment-method-settings", ".db")
         try {
-            test(RepositoryFactory.create(path.toString()))
+            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
         } finally {
             Files.deleteIfExists(path)
         }

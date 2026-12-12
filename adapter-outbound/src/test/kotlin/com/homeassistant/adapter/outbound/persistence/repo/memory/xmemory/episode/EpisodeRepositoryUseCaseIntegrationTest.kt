@@ -4,9 +4,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.memoryRecordsOf
-import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
-import com.homeassistant.feature.identity.api.domain.HouseholdRole
-import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -22,6 +20,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
@@ -34,6 +33,12 @@ import kotlin.test.assertTrue
 
 class EpisodeRepositoryUseCaseIntegrationTest {
     private val member = UserId("member-1")
+
+    /** The household of [userId]: these tests place only [member] in one. */
+    private fun householdOf(userId: UserId): HouseholdId? = TEST_HOUSEHOLD.takeIf { userId == member }
+
+    /** [userId] viewing memory as a member of the household these tests place them in. */
+    private fun viewerOf(userId: UserId) = Viewer(userId, householdOf(userId))
 
     @Test
     fun `memory search reads only the components and episodes the user can see`() {
@@ -66,7 +71,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
                 PrepareEpisodeEmbedding(texts, stores.episodeEmbeddings),
             )
 
-            val memory = XMemorySearchService(search, episodeSearch) { stores.households.findMembershipOf(it)?.householdId }
+            val memory = XMemorySearchService(search, episodeSearch) { householdOf(it) }
             val reference = memory.search(member, "question")
 
             assertTrue(reference.contains(publicEpisode.content))
@@ -81,19 +86,17 @@ class EpisodeRepositoryUseCaseIntegrationTest {
         withRepositories("component-placement-integration") { stores ->
             val access = AccessControl.restricted(listOf(UserId("other")))
             val episode = stores.saveEpisode(member, "incoming", access)
-            val before = stores.episodes.findVisibleTo(stores.memoryViewerOf(UserId("other")))
+            val before = stores.episodes.findVisibleTo(viewerOf(UserId("other")))
             val (component) = stores.components.save(EpisodeComponents(episode.id, listOf("fact")))
             assertEquals(access, component.access)
-            assertEquals(access, stores.components.findVisibleTo(stores.memoryViewerOf(UserId("other"))).single().access)
-            assertEquals(before, stores.episodes.findVisibleTo(stores.memoryViewerOf(UserId("other"))))
+            assertEquals(access, stores.components.findVisibleTo(viewerOf(UserId("other"))).single().access)
+            assertEquals(before, stores.episodes.findVisibleTo(viewerOf(UserId("other"))))
         }
     }
     private inline fun <T> withRepositories(prefix: String, block: (RepositoryStores) -> T): T {
         val databasePath = Files.createTempFile(prefix, ".db")
         return try {
-            block(RepositoryFactory.create(databasePath.toString()).also {
-                it.households.save(HouseholdMembership(HouseholdId("household-1"), member, 0, HouseholdRole.MEMBER))
-            })
+            block(RepositoryFactory.create(DatabaseFactory.init(databasePath.toString())))
         } finally {
             Files.deleteIfExists(databasePath)
         }

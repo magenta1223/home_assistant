@@ -9,6 +9,10 @@ import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
 import com.homeassistant.feature.finance.api.port.inbound.PaymentMethodSettings
 import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
+import com.homeassistant.feature.identity.adapter.inbound.http.householdMembersOnly
+import com.homeassistant.feature.identity.adapter.inbound.http.householdRoutes
+import com.homeassistant.feature.identity.adapter.inbound.http.publicLoginRoutes
+import com.homeassistant.feature.identity.adapter.inbound.http.sessionStatusRoute
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication

@@ -7,6 +7,7 @@ import com.homeassistant.feature.sourceimport.usecase.SourceRecordsService
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
 import com.homeassistant.platform.llm.AgentClientFactory
+import com.homeassistant.platform.persistence.DatabaseFactory
 
 /** Composition root: builds each feature module once and hands their use cases and runtimes to [ApplicationServices]. */
 object ApplicationServicesFactory {
@@ -15,8 +16,9 @@ object ApplicationServicesFactory {
         groupSettings: GroupPolicySettings = GroupPolicySettings(),
     ): ApplicationServices {
         val completionClient = AgentClientFactory.completion()
-        val repositories = RepositoryFactory.create(dbPath)
-        val identity = IdentityModule(repositories)
+        val db = DatabaseFactory.init(dbPath)
+        val repositories = RepositoryFactory.create(db)
+        val identity = IdentityModule(db)
         val embeddings = EmbeddingModule()
         val sourceRecords = SourceRecordsService(repositories.sourceRecords)
         val memory = when (memoryMethod()) {

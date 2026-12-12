@@ -8,6 +8,7 @@ import com.homeassistant.feature.finance.port.outbound.FinanceTransactionCriteri
 import com.homeassistant.feature.finance.port.outbound.FlowDirection
 import com.homeassistant.feature.finance.port.outbound.FlowTotal
 import com.homeassistant.feature.finance.port.outbound.TransactionOwners
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -59,7 +60,7 @@ class RoutingFlowRepositoryTest {
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("routing-flow", ".db")
         try {
-            test(RepositoryFactory.create(path.toString()))
+            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
         } finally {
             Files.deleteIfExists(path)
         }

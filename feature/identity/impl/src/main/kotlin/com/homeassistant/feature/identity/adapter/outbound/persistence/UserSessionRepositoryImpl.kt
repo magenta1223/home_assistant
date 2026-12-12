@@ -1,6 +1,5 @@
-package com.homeassistant.adapter.outbound.persistence.repo.identity
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.UserSessionTable
 import com.homeassistant.feature.identity.port.outbound.StoredSession
 import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -12,7 +11,7 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 
-internal class UserSessionRepositoryImpl(
+class UserSessionRepositoryImpl(
     private val db: SqliteDatabases,
 ) : UserSessionRepository {
     override fun findUnexpired(idHash: String, now: Long): StoredSession? = db.read {

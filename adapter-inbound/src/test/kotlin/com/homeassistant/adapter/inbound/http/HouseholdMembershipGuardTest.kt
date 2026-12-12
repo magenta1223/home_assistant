@@ -14,6 +14,7 @@ import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
 import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
 import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
 import com.homeassistant.adapter.inbound.common.UnusedTodos
+import com.homeassistant.feature.identity.adapter.inbound.http.HTTP_SESSION_ROUTE
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport

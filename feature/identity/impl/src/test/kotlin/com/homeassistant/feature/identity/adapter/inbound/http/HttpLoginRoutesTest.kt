@@ -1,20 +1,6 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.feature.identity.adapter.inbound.http
 
-import com.homeassistant.adapter.inbound.common.FixedHouseholds
-import com.homeassistant.adapter.inbound.common.UnusedChat
-import com.homeassistant.adapter.inbound.common.UnusedContextAccess
-import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
-import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
-import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
-import com.homeassistant.adapter.inbound.common.UnusedMonthlyRoutingFlow
-import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
-import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
-import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
-import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
-import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
-import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.feature.identity.api.domain.Password
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
@@ -24,12 +10,11 @@ import com.homeassistant.feature.identity.port.outbound.UserRegistration
 import com.homeassistant.feature.identity.port.outbound.UserRepository
 import com.homeassistant.feature.identity.port.outbound.UserSessionRepository
 import com.homeassistant.feature.identity.usecase.UserAuthenticationService
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
+import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HTTP_SESSION_COOKIE
 import com.homeassistant.platform.web.HttpApiKeyConfig
+import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
@@ -45,7 +30,11 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.server.auth.authenticate
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.response.respond
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
@@ -107,7 +96,7 @@ class HttpLoginRoutesTest {
         application { configure() }
 
         assertEquals(HttpStatusCode.Unauthorized, client.get(HTTP_SESSION_ROUTE).status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get(PROTECTED_ROUTE).status)
     }
 
     @Test
@@ -117,7 +106,7 @@ class HttpLoginRoutesTest {
         val cookie = sessionCookie(postCredentials(HTTP_LOGIN_ROUTE, "김동훈"))
 
         assertEquals(HttpStatusCode.NoContent, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)
-        assertEquals(HttpStatusCode.OK, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { header(HttpHeaders.Cookie, cookie) }.status)
+        assertEquals(HttpStatusCode.OK, client.get(PROTECTED_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)
 
         val logout = client.post(HTTP_LOGOUT_ROUTE) { header(HttpHeaders.Cookie, cookie) }
 
@@ -130,31 +119,21 @@ class HttpLoginRoutesTest {
     fun `machine clients keep using a bearer key and an unknown key is rejected`() = testApplication {
         application { configure() }
 
-        assertEquals(HttpStatusCode.OK, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { bearerAuth(API_KEY) }.status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { bearerAuth("unknown") }.status)
+        assertEquals(HttpStatusCode.OK, client.get(PROTECTED_ROUTE) { bearerAuth(API_KEY) }.status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get(PROTECTED_ROUTE) { bearerAuth("unknown") }.status)
     }
 
     private fun Application.configure() {
         install(ContentNegotiation) { json(JsonSerializer.json) }
-        configureRoutes(
-            sourceImport = unusedSourceImport(),
-            httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_KEY) to MACHINE.userId),
-            authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher),
-            householdMembership = EVERYONE_IN_A_HOUSEHOLD,
-            households = FixedHouseholds(),
-            importFinanceTransactions = UnusedFinanceImport,
-            findMonthlySpending = UnusedMonthlySpending,
-            findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-            paymentMethodSettings = UnusedPaymentMethodSettings,
-            routingAccounts = UnusedRoutingAccounts,
-            importBacklog = UnusedImportBacklog,
-            chat = UnusedChat,
-            contextAccess = UnusedContextAccess,
-            searchMemory = UnusedSearchMemory,
-            findTransactions = UnusedFindTransactions,
-            todos = UnusedTodos,
-            pushSubscriptions = UnusedPushSubscriptions,
-        )
+        val authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher)
+        configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_KEY) to MACHINE.userId), authentication::resolveSession)
+        routing {
+            publicLoginRoutes(authentication)
+            authenticate(*HTTP_AUTHENTICATION_NAMES) {
+                sessionStatusRoute()
+                get(PROTECTED_ROUTE) { call.respond(HttpStatusCode.OK) }
+            }
+        }
     }
 
     private suspend fun ApplicationTestBuilder.postCredentials(
@@ -169,10 +148,6 @@ class HttpLoginRoutesTest {
     private fun sessionCookie(login: HttpResponse): String =
         login.headers[HttpHeaders.SetCookie].orEmpty().substringBefore(';')
 
-    private fun unusedSourceImport() = object : SourceImport {
-        override fun submit(request: SourceImportRequest) = error("unused")
-        override fun findJob(userId: String, jobId: Int) = error("unused")
-    }
 
     private object PlainHasher : PasswordHasher {
         override fun hash(password: Password) = PasswordHash("hashed:${password.value}")
@@ -217,8 +192,8 @@ class HttpLoginRoutesTest {
         const val PASSWORD = "correct-password"
         const val API_KEY = "machine-key"
         val MACHINE = RegisteredUser(UserId("kakao-exporter"), "카카오 내보내기")
+
+        /** A route only an authenticated caller reaches, standing in for the protected API. */
+        const val PROTECTED_ROUTE = "/api/protected"
     }
 }
-
-/** Every caller of these tests is in a household. */
-private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }

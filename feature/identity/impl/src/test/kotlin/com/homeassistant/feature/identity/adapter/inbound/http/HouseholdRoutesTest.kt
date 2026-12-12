@@ -1,35 +1,19 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.feature.identity.adapter.inbound.http
 
-import com.homeassistant.adapter.inbound.common.UnusedAuthentication
-import com.homeassistant.adapter.inbound.common.UnusedChat
-import com.homeassistant.adapter.inbound.common.UnusedContextAccess
-import com.homeassistant.adapter.inbound.common.UnusedFinanceImport
-import com.homeassistant.adapter.inbound.common.UnusedFindTransactions
-import com.homeassistant.adapter.inbound.common.UnusedImportBacklog
-import com.homeassistant.adapter.inbound.common.UnusedMonthlyRoutingFlow
-import com.homeassistant.adapter.inbound.common.UnusedMonthlySpending
-import com.homeassistant.adapter.inbound.common.UnusedPaymentMethodSettings
-import com.homeassistant.adapter.inbound.common.UnusedPushSubscriptions
-import com.homeassistant.adapter.inbound.common.UnusedRoutingAccounts
-import com.homeassistant.adapter.inbound.common.UnusedSearchMemory
-import com.homeassistant.adapter.inbound.common.UnusedTodos
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
+import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
+import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
@@ -46,7 +30,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
+import io.ktor.server.auth.authenticate
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.time.Instant
@@ -197,31 +183,9 @@ class HouseholdRoutesTest {
     private fun ApplicationTestBuilder.configure(households: Households) {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
-            configureRoutes(
-                sourceImport = UnusedSourceImport,
-                httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
-                households = households,
-                householdMembership = NO_ONE_IN_A_HOUSEHOLD,
-                authentication = UnusedAuthentication,
-                importFinanceTransactions = UnusedFinanceImport,
-                findMonthlySpending = UnusedMonthlySpending,
-                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-                paymentMethodSettings = UnusedPaymentMethodSettings,
-                routingAccounts = UnusedRoutingAccounts,
-                importBacklog = UnusedImportBacklog,
-                chat = UnusedChat,
-                contextAccess = UnusedContextAccess,
-                searchMemory = UnusedSearchMemory,
-                findTransactions = UnusedFindTransactions,
-                todos = UnusedTodos,
-                pushSubscriptions = UnusedPushSubscriptions,
-            )
+            configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR)) { null }
+            routing { authenticate(*HTTP_AUTHENTICATION_NAMES) { householdRoutes(households) } }
         }
-    }
-
-    private object UnusedSourceImport : SourceImport {
-        override fun submit(request: SourceImportRequest): SourceImportSubmissionResult = error("unused")
-        override fun findJob(userId: String, jobId: Int): SourceImportJobReport? = error("unused")
     }
 
     /** Answers fixed members and invitation, refuses [INVALID] and [TAKEN], and keeps what it was asked. */
@@ -291,6 +255,3 @@ class HouseholdRoutesTest {
         )
     }
 }
-
-/** The household routes serve callers in no household, so these tests run as one. */
-private val NO_ONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { false }

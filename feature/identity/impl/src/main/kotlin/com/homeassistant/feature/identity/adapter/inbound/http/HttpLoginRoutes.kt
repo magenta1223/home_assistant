@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.feature.identity.adapter.inbound.http
 
 import com.homeassistant.feature.identity.api.domain.Password
 import com.homeassistant.feature.identity.api.port.inbound.InvalidCredentialsException
@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /** The routes a person needs before having a session. */
-internal fun Route.publicLoginRoutes(authentication: UserAuthentication) {
+fun Route.publicLoginRoutes(authentication: UserAuthentication) {
     post(HTTP_SIGNUP_ROUTE) {
         val request = call.receive<HttpCredentialsRequest>()
         try {
@@ -51,7 +51,7 @@ internal fun Route.publicLoginRoutes(authentication: UserAuthentication) {
 }
 
 /** Answers whether the caller is authenticated. */
-internal fun Route.sessionStatusRoute() {
+fun Route.sessionStatusRoute() {
     get(HTTP_SESSION_ROUTE) {
         call.respond(HttpStatusCode.NoContent)
     }
@@ -95,7 +95,7 @@ private data class HttpUserResponse(
     val name: String,
 )
 
-internal const val HTTP_SESSION_ROUTE = "/api/auth/session"
-internal const val HTTP_SIGNUP_ROUTE = "/api/auth/signup"
-internal const val HTTP_LOGIN_ROUTE = "/api/auth/login"
-internal const val HTTP_LOGOUT_ROUTE = "/api/auth/logout"
+const val HTTP_SESSION_ROUTE = "/api/auth/session"
+const val HTTP_SIGNUP_ROUTE = "/api/auth/signup"
+const val HTTP_LOGIN_ROUTE = "/api/auth/login"
+const val HTTP_LOGOUT_ROUTE = "/api/auth/logout"

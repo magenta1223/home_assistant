@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.finance
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
+import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
@@ -32,7 +33,7 @@ class RoutingAccountRepositoryTest {
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("routing-accounts", ".db")
         try {
-            test(RepositoryFactory.create(path.toString()))
+            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
         } finally {
             Files.deleteIfExists(path)
         }

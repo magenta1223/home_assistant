@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.repo.identity
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation
 import com.homeassistant.sharedkernel.HouseholdId

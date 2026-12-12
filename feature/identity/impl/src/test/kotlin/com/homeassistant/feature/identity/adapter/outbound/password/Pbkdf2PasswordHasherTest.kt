@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.identity
+package com.homeassistant.feature.identity.adapter.outbound.password
 
 import com.homeassistant.feature.identity.api.domain.Password
 import kotlin.test.Test

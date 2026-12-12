@@ -1,7 +1,5 @@
-package com.homeassistant.adapter.outbound.persistence.repo.identity
+package com.homeassistant.feature.identity.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.UserCredentialTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.UserTable
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict
@@ -14,7 +12,7 @@ import org.jetbrains.exposed.sql.JoinType
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 
-internal class UserRepositoryImpl(
+class UserRepositoryImpl(
     private val db: SqliteDatabases,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : UserRepository {

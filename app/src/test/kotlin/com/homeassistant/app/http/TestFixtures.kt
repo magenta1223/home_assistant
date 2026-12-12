@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.common
+package com.homeassistant.app.http
 
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest

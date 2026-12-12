@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.app.http
 
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer

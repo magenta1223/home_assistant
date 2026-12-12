@@ -22,8 +22,6 @@ tasks.register<JavaExec>("setupEmbedding") {
 }
 
 dependencies {
-    implementation(project(":adapter-inbound"))
-    implementation(project(":adapter-outbound"))
     implementation(project(":platform:config"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:persistence"))
@@ -39,6 +37,7 @@ dependencies {
 
     // Ktor server
     implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
@@ -50,6 +49,7 @@ dependencies {
     implementation(libs.logback.classic)
 
     // Testing
+    testImplementation(project(":platform:runtime"))
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test)
 }

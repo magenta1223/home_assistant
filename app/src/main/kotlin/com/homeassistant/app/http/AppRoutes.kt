@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.app.http
 
 import com.homeassistant.feature.chat.adapter.inbound.http.chatRoutes
 import com.homeassistant.feature.chat.adapter.inbound.mcp.HouseholdContextToolAccess

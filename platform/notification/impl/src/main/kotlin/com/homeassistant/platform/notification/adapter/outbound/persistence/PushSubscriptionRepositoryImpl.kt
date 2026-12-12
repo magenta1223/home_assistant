@@ -1,6 +1,5 @@
-package com.homeassistant.adapter.outbound.persistence.repo.notification
+package com.homeassistant.platform.notification.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.PushSubscriptionTable
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.port.outbound.PushSubscriptionRepository
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -13,7 +12,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 import java.time.Clock
 
-internal class PushSubscriptionRepositoryImpl(
+class PushSubscriptionRepositoryImpl(
     private val db: SqliteDatabases,
     private val clock: Clock = Clock.systemUTC(),
 ) : PushSubscriptionRepository {

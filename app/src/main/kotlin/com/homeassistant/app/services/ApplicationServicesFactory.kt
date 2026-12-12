@@ -41,8 +41,8 @@ object ApplicationServicesFactory {
         )
         val chat = ChatModule(repositories)
         val finance = FinanceModule(repositories, identity.households)
-        val todo = TodoModule(repositories, identity.households, identity.households)
-        val notification = NotificationModule(repositories)
+        val notification = NotificationModule(db)
+        val todo = TodoModule(db, notification.enqueueNotifications, identity.households, identity.households)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
             householdMembership = identity.households,

@@ -13,10 +13,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRep
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
-import com.homeassistant.feature.todo.port.outbound.TodoRepository
-import com.homeassistant.platform.notification.port.outbound.NotificationOutbox
-import com.homeassistant.platform.notification.port.outbound.PushSender
-import com.homeassistant.platform.notification.port.outbound.PushSubscriptionRepository
 
 data class RepositoryStores(
     val sourceRecords: SourceRecordRepository,
@@ -32,9 +28,4 @@ data class RepositoryStores(
     val financeTransactions: FinanceTransactionRepository,
     val paymentMethodSettings: PaymentMethodSettingRepository,
     val routingAccounts: RoutingAccountRepository,
-    val todos: TodoRepository,
-    val pushSubscriptions: PushSubscriptionRepository,
-    val notificationOutbox: NotificationOutbox,
-    /** Pushes notifications, signed with the key pair kept in the same database. */
-    val pushSender: PushSender,
 )

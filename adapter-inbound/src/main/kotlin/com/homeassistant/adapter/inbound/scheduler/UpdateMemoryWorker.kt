@@ -4,6 +4,7 @@ import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutcome
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
+import com.homeassistant.platform.runtime.ScheduledWorker
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 

@@ -8,6 +8,9 @@ import java.time.Instant
  * about, so none is lost when pushing fails or the application stops.
  */
 interface NotificationOutbox {
+    /** Adds [notifications], due at [now], inside the caller's transaction when there is one. */
+    fun add(notifications: List<Notification>, now: Instant)
+
     /** Up to [limit] notifications neither delivered nor given up whose next try is due at [now], oldest first. */
     fun findWaiting(now: Instant, limit: Int): List<WaitingNotification>
 

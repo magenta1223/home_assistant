@@ -25,7 +25,6 @@ dependencies {
     implementation(libs.sqlite.jdbc)
     implementation(libs.logback.classic)
     implementation(libs.pdfbox)
-    implementation(libs.webpush)
 
     testImplementation(libs.kotlin.test)
 }

@@ -1,15 +1,14 @@
-package com.homeassistant.adapter.outbound.persistence.repo.notification
+package com.homeassistant.platform.notification.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.WebPushKeyTable
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.interaso.webpush.VapidKeys
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 
 /** Keeps the application's one VAPID key pair in the database. */
-internal class WebPushKeyStore(private val db: SqliteDatabases) {
+class WebPushKeyStore(private val db: SqliteDatabases) {
     /** The stored key pair; the first call makes and stores one. */
-    fun findOrCreate(): VapidKeys = db.write {
+    internal fun findOrCreate(): VapidKeys = db.write {
         WebPushKeyTable.selectAll().singleOrNull()
             ?.let { VapidKeys.create(it[WebPushKeyTable.x509PublicKey], it[WebPushKeyTable.pkcs8PrivateKey]) }
             ?: VapidKeys.generate().also { keys ->

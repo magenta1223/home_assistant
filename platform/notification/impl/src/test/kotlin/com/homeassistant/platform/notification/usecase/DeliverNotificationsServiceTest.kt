@@ -71,8 +71,10 @@ class DeliverNotificationsServiceTest {
         val delivered = mutableSetOf<Long>()
         val abandoned = mutableSetOf<Long>()
 
-        fun add(notification: Notification) {
-            notifications[notifications.size + 1L] = notification
+        fun add(notification: Notification) = add(listOf(notification), Instant.EPOCH)
+
+        override fun add(notifications: List<Notification>, now: Instant) {
+            notifications.forEach { this.notifications[this.notifications.size + 1L] = it }
         }
 
         override fun findWaiting(now: Instant, limit: Int): List<WaitingNotification> =

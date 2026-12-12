@@ -11,14 +11,8 @@ import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedd
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeExtractionQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.group.GroupRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
-import com.homeassistant.adapter.outbound.persistence.repo.notification.PushSubscriptionRepositoryImpl
-import com.homeassistant.adapter.outbound.persistence.repo.notification.WebPushKeyStore
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.sourceimport.SourceImportJobQueueRepository
-import com.homeassistant.adapter.outbound.persistence.repo.todo.TodoRepositoryImpl
-import com.homeassistant.adapter.outbound.push.WebPushSender
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.persistence.SqliteDatabases
 
 object RepositoryFactory {
@@ -38,10 +32,6 @@ object RepositoryFactory {
             financeTransactions = FinanceTransactionRepositoryImpl(db),
             paymentMethodSettings = PaymentMethodSettingRepositoryImpl(db),
             routingAccounts = RoutingAccountRepositoryImpl(db),
-            todos = TodoRepositoryImpl(db),
-            pushSubscriptions = PushSubscriptionRepositoryImpl(db),
-            notificationOutbox = NotificationOutboxRepository(db),
-            pushSender = WebPushSender(AppConfig.WEB_PUSH_SUBJECT, WebPushKeyStore(db).findOrCreate()),
         )
     }
 }

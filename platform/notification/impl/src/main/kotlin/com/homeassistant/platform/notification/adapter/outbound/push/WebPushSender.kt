@@ -1,5 +1,6 @@
-package com.homeassistant.adapter.outbound.push
+package com.homeassistant.platform.notification.adapter.outbound.push
 
+import com.homeassistant.platform.notification.adapter.outbound.persistence.WebPushKeyStore
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.port.outbound.PushResult
@@ -18,7 +19,10 @@ import java.util.Base64
  * Pushes notifications with the Web Push protocol (RFC 8030), encrypted for each browser (RFC 8291) and signed with
  * [vapidKeys] (RFC 8292) on behalf of [subject], the contact URL or mailto address push services may reach.
  */
-internal class WebPushSender(subject: String, vapidKeys: VapidKeys) : PushSender {
+class WebPushSender internal constructor(subject: String, vapidKeys: VapidKeys) : PushSender {
+    /** Signs with the key pair [keys] keeps, making and storing one on first use. */
+    constructor(subject: String, keys: WebPushKeyStore) : this(subject, keys.findOrCreate())
+
     private val service = WebPushService(subject = subject, vapidKeys = vapidKeys)
     private val applicationServerKey = Base64.getUrlEncoder().withoutPadding().encodeToString(vapidKeys.applicationServerKey)
 

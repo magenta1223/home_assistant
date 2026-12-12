@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.platform.notification.adapter.inbound.http
 
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.notification.api.domain.PushSubscription
@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
  * Gives browsers the key to subscribe to pushed notifications with, and keeps or forgets the subscription a browser of
  * the authenticated user sends as the Push API's `PushSubscription.toJSON()` gives it.
  */
-internal fun Route.pushSubscriptionRoutes(pushSubscriptions: PushSubscriptions) {
+fun Route.pushSubscriptionRoutes(pushSubscriptions: PushSubscriptions) {
     get(AppConfig.ROUTE_PUSH_KEY) {
         val key = withContext(Dispatchers.IO) { pushSubscriptions.applicationServerKey() }
         call.respond(HttpStatusCode.OK, PushKeyResponse(key))

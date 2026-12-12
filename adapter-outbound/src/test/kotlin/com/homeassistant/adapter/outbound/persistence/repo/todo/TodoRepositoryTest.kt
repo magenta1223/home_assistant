@@ -1,7 +1,5 @@
 package com.homeassistant.adapter.outbound.persistence.repo.todo
 
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
@@ -10,8 +8,11 @@ import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
+import com.homeassistant.platform.notification.adapter.outbound.persistence.NotificationOutboxRepository
 import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.notification.usecase.EnqueueNotificationsService
 import com.homeassistant.platform.persistence.DatabaseFactory
+import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
@@ -26,49 +27,49 @@ import kotlin.test.assertTrue
 
 class TodoRepositoryTest {
     @Test
-    fun `a todo shared with the household is found by its members only`() = withStores { stores ->
-        val saved = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+    fun `a todo shared with the household is found by its members only`() = withTodos { todos ->
+        val saved = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
 
         assertEquals(1, saved.version)
-        assertEquals(saved, stores.todos.findVisible(saved.id, viewerOf(SEUNGMIN)))
-        assertNull(stores.todos.findVisible(saved.id, viewerOf(GUEST)))
+        assertEquals(saved, todos.findVisible(saved.id, viewerOf(SEUNGMIN)))
+        assertNull(todos.findVisible(saved.id, viewerOf(GUEST)))
     }
 
     @Test
-    fun `a restricted todo and its subtasks are found only by the members it names`() = withStores { stores ->
-        val top = stores.todos.save(topLevel("todo-1", AccessControl.restricted(listOf(DONGHOON))), emptyList())
-        val subtask = stores.todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
+    fun `a restricted todo and its subtasks are found only by the members it names`() = withTodos { todos ->
+        val top = todos.save(topLevel("todo-1", AccessControl.restricted(listOf(DONGHOON))), emptyList())
+        val subtask = todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
 
-        assertEquals(listOf(top, subtask), stores.todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
-        assertTrue(stores.todos.findVisibleSubtree(top.id, viewerOf(SEUNGMIN)).isEmpty())
-        assertNull(stores.todos.findVisible(subtask.id, viewerOf(SEUNGMIN)))
+        assertEquals(listOf(top, subtask), todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
+        assertTrue(todos.findVisibleSubtree(top.id, viewerOf(SEUNGMIN)).isEmpty())
+        assertNull(todos.findVisible(subtask.id, viewerOf(SEUNGMIN)))
     }
 
     @Test
-    fun `a subtree holds every level under the todo and nothing beside it`() = withStores { stores ->
-        val top = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
-        val middle = stores.todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
-        val bottom = stores.todos.save(subtask("todo-3", parent = middle.id, root = top.id), emptyList())
-        stores.todos.save(subtask("todo-4", parent = top.id, root = top.id), emptyList())
+    fun `a subtree holds every level under the todo and nothing beside it`() = withTodos { todos ->
+        val top = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+        val middle = todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
+        val bottom = todos.save(subtask("todo-3", parent = middle.id, root = top.id), emptyList())
+        todos.save(subtask("todo-4", parent = top.id, root = top.id), emptyList())
 
-        assertEquals(listOf(middle, bottom), stores.todos.findVisibleSubtree(middle.id, viewerOf(SEUNGMIN)))
+        assertEquals(listOf(middle, bottom), todos.findVisibleSubtree(middle.id, viewerOf(SEUNGMIN)))
     }
 
     @Test
-    fun `todos are matched by status, assignee, due day and title, the soonest due first`() = withStores { stores ->
-        val later = stores.todos.save(
+    fun `todos are matched by status, assignee, due day and title, the soonest due first`() = withTodos { todos ->
+        val later = todos.save(
             topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "장보기", due = LocalDate.of(2026, 12, 9), assignee = SEUNGMIN),
             emptyList(),
         )
-        val sooner = stores.todos.save(
+        val sooner = todos.save(
             topLevel("todo-2", AccessControl.HOUSEHOLD).copy(title = "장보기 목록", due = LocalDate.of(2026, 12, 8), assignee = SEUNGMIN),
             emptyList(),
         )
-        stores.todos.save(topLevel("todo-3", AccessControl.HOUSEHOLD).copy(title = "장보기 100%", assignee = DONGHOON), emptyList())
+        todos.save(topLevel("todo-3", AccessControl.HOUSEHOLD).copy(title = "장보기 100%", assignee = DONGHOON), emptyList())
 
         assertEquals(
             listOf(sooner, later),
-            stores.todos.findVisibleMatching(
+            todos.findVisibleMatching(
                 TodoCriteria(
                     viewer = viewerOf(DONGHOON),
                     statuses = setOf(TodoStatus.TODO),
@@ -79,57 +80,58 @@ class TodoRepositoryTest {
             ),
         )
         assertTrue(
-            stores.todos.findVisibleMatching(TodoCriteria(viewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty(),
+            todos.findVisibleMatching(TodoCriteria(viewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty(),
         )
     }
 
     @Test
-    fun `saving a todo read before someone else saved it is refused`() = withStores { stores ->
-        val read = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
-        stores.todos.save(read.copy(title = "먼저 고침"), emptyList())
+    fun `saving a todo read before someone else saved it is refused`() = withTodos { todos ->
+        val read = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+        todos.save(read.copy(title = "먼저 고침"), emptyList())
 
-        assertFailsWith<TodoChangeConflict> { stores.todos.save(read.copy(title = "나중에 고침"), emptyList()) }
-        assertEquals("먼저 고침", stores.todos.findVisible(read.id, viewerOf(DONGHOON))?.title)
+        assertFailsWith<TodoChangeConflict> { todos.save(read.copy(title = "나중에 고침"), emptyList()) }
+        assertEquals("먼저 고침", todos.findVisible(read.id, viewerOf(DONGHOON))?.title)
     }
 
     @Test
-    fun `narrowing who can see a todo is stored`() = withStores { stores ->
-        val saved = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+    fun `narrowing who can see a todo is stored`() = withTodos { todos ->
+        val saved = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
 
-        stores.todos.save(
+        todos.save(
             saved.copy(placement = TodoPlacement.TopLevel(AccessControl.restricted(listOf(DONGHOON)))),
             emptyList(),
         )
 
-        assertNull(stores.todos.findVisible(saved.id, viewerOf(SEUNGMIN)))
+        assertNull(todos.findVisible(saved.id, viewerOf(SEUNGMIN)))
     }
 
     @Test
-    fun `deleting a todo deletes its subtree only`() = withStores { stores ->
-        val top = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
-        val middle = stores.todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
-        stores.todos.save(subtask("todo-3", parent = middle.id, root = top.id), emptyList())
+    fun `deleting a todo deletes its subtree only`() = withTodos { todos ->
+        val top = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+        val middle = todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
+        todos.save(subtask("todo-3", parent = middle.id, root = top.id), emptyList())
 
-        stores.todos.deleteSubtree(middle.id)
+        todos.deleteSubtree(middle.id)
 
-        assertEquals(listOf(top), stores.todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
+        assertEquals(listOf(top), todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
     }
 
     @Test
-    fun `notifications are left in the outbox with the todo, and a due day is reminded of once`() = withStores { stores ->
+    fun `notifications are left in the outbox with the todo, and a due day is reminded of once`() = withDatabase { db ->
+        val todos = todosIn(db)
         val due = LocalDate.of(2026, 12, 9)
-        val todo = stores.todos.save(
+        val todo = todos.save(
             topLevel("todo-1", AccessControl.HOUSEHOLD).copy(due = due),
             listOf(Notification(SEUNGMIN, "할 일이 맡겨졌어요", "분리수거", "/todo?id=todo-1")),
         )
 
-        assertEquals(listOf(todo), stores.todos.findDueUnreminded(due))
-        stores.todos.saveDueReminder(todo.id, due, Notification(DONGHOON, "오늘 마감인 할 일", "분리수거", "/todo?id=todo-1"))
+        assertEquals(listOf(todo), todos.findDueUnreminded(due))
+        todos.saveDueReminder(todo.id, due, Notification(DONGHOON, "오늘 마감인 할 일", "분리수거", "/todo?id=todo-1"))
 
-        assertTrue(stores.todos.findDueUnreminded(due).isEmpty())
+        assertTrue(todos.findDueUnreminded(due).isEmpty())
         assertEquals(
             listOf(SEUNGMIN, DONGHOON),
-            stores.notificationOutbox.findWaiting(Instant.now(), 10).map { it.notification.recipient },
+            NotificationOutboxRepository(db).findWaiting(Instant.now(), 10).map { it.notification.recipient },
         )
     }
 
@@ -155,10 +157,15 @@ class TodoRepositoryTest {
     /** [userId] viewing todos as a member of the household these tests place them in. */
     private fun viewerOf(userId: UserId) = Viewer(userId, HOUSEHOLDS.getValue(userId))
 
-    private fun withStores(test: (RepositoryStores) -> Unit) {
+    /** The todos kept in [db], leaving their notifications in the outbox of the same database. */
+    private fun todosIn(db: SqliteDatabases) = TodoRepositoryImpl(db, EnqueueNotificationsService(NotificationOutboxRepository(db)))
+
+    private fun withTodos(test: (TodoRepositoryImpl) -> Unit) = withDatabase { test(todosIn(it)) }
+
+    private fun withDatabase(test: (SqliteDatabases) -> Unit) {
         val path = Files.createTempFile("todos", ".db")
         try {
-            test(RepositoryFactory.create(DatabaseFactory.init(path.toString())))
+            test(DatabaseFactory.init(path.toString()))
         } finally {
             Files.deleteIfExists(path)
         }

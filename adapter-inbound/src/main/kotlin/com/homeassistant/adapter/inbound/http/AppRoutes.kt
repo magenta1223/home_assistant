@@ -20,6 +20,7 @@ import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.platform.notification.adapter.inbound.http.pushSubscriptionRoutes
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.configureHttpAuthentication

@@ -1,6 +1,5 @@
-package com.homeassistant.adapter.outbound.persistence.repo.notification
+package com.homeassistant.platform.notification.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.NotificationOutboxTable
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.notification.port.outbound.NotificationOutbox
 import com.homeassistant.platform.notification.port.outbound.WaitingNotification
@@ -18,10 +17,24 @@ import org.jetbrains.exposed.sql.update
 import java.time.Clock
 import java.time.Instant
 
-internal class NotificationOutboxRepository(
+/** Keeps the [NotificationOutbox] in the database [db]. */
+class NotificationOutboxRepository(
     private val db: SqliteDatabases,
     private val clock: Clock = Clock.systemUTC(),
 ) : NotificationOutbox {
+
+    override fun add(notifications: List<Notification>, now: Instant) {
+        db.write {
+            NotificationOutboxTable.batchInsert(notifications) { notification ->
+                this[NotificationOutboxTable.recipientId] = notification.recipient.value
+                this[NotificationOutboxTable.title] = notification.title
+                this[NotificationOutboxTable.body] = notification.body
+                this[NotificationOutboxTable.path] = notification.path
+                this[NotificationOutboxTable.createdAt] = now.toEpochMilli()
+                this[NotificationOutboxTable.nextAttemptAt] = now.toEpochMilli()
+            }
+        }
+    }
 
     override fun findWaiting(now: Instant, limit: Int): List<WaitingNotification> = db.read {
         NotificationOutboxTable.selectAll()
@@ -74,22 +87,7 @@ internal class NotificationOutboxRepository(
         failedAttempts = this[NotificationOutboxTable.failedAttempts],
     )
 
-    companion object {
-        private const val MAX_ERROR_LENGTH = 1_000
-
-        /**
-         * Adds [notifications] to the outbox, due at once, inside the caller's transaction, so they are kept exactly
-         * when the change they tell about is.
-         */
-        fun add(notifications: List<Notification>, now: Instant) {
-            NotificationOutboxTable.batchInsert(notifications) { notification ->
-                this[NotificationOutboxTable.recipientId] = notification.recipient.value
-                this[NotificationOutboxTable.title] = notification.title
-                this[NotificationOutboxTable.body] = notification.body
-                this[NotificationOutboxTable.path] = notification.path
-                this[NotificationOutboxTable.createdAt] = now.toEpochMilli()
-                this[NotificationOutboxTable.nextAttemptAt] = now.toEpochMilli()
-            }
-        }
+    private companion object {
+        const val MAX_ERROR_LENGTH = 1_000
     }
 }

@@ -2,7 +2,6 @@ package com.homeassistant.adapter.outbound.persistence.repo.todo
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
-import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
@@ -13,6 +12,7 @@ import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
@@ -38,13 +38,13 @@ import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.statements.UpdateBuilder
 import org.jetbrains.exposed.sql.update
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 
-internal class TodoRepositoryImpl(
+/** Keeps the todos in [db], leaving the notifications of each change to [enqueueNotifications] in its transaction. */
+class TodoRepositoryImpl(
     private val db: SqliteDatabases,
-    private val clock: Clock = Clock.systemUTC(),
+    private val enqueueNotifications: EnqueueNotifications,
 ) : TodoRepository {
 
     override fun findVisible(id: TodoId, viewer: Viewer): Todo? = db.read {
@@ -87,14 +87,14 @@ internal class TodoRepositoryImpl(
     override fun save(todo: Todo, notifications: List<Notification>): Todo = db.write {
         if (todo.version == 0L) add(todo) else replace(todo)
         replaceAllowedUsers(todo)
-        NotificationOutboxRepository.add(notifications, clock.instant())
+        enqueueNotifications.enqueue(notifications)
         todo.copy(version = todo.version + 1)
     }
 
     override fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification) {
         db.write {
             TodoTable.update({ TodoTable.id eq id.value }) { it[dueRemindedOn] = day.toString() }
-            NotificationOutboxRepository.add(listOf(notification), clock.instant())
+            enqueueNotifications.enqueue(listOf(notification))
         }
     }
 

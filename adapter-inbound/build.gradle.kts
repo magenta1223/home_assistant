@@ -11,7 +11,7 @@ dependencies {
     implementation(project(":feature:chat:api"))
     implementation(project(":feature:todo:api"))
     implementation(project(":feature:finance:api"))
-    implementation(project(":platform:notification:api"))
+    implementation(project(":platform:notification:impl"))
     implementation(project(":feature:sourceimport:api"))
     implementation(project(":feature:identity:impl"))
 

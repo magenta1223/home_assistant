@@ -1,6 +1,5 @@
-package com.homeassistant.adapter.inbound.scheduler
+package com.homeassistant.platform.runtime
 
-import com.homeassistant.platform.runtime.AbstractRuntime
 import org.slf4j.LoggerFactory
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit

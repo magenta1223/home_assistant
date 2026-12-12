@@ -5,5 +5,6 @@ plugins {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.logback.classic)
     testImplementation(libs.kotlin.test)
 }

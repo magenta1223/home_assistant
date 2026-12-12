@@ -1,31 +1,36 @@
 package com.homeassistant.app.services
 
 import com.homeassistant.adapter.inbound.scheduler.DueReminderWorker
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.adapter.outbound.persistence.repo.todo.TodoRepositoryImpl
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.todo.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.todo.adapter.outbound.IdentityPermissionPolicy
 import com.homeassistant.feature.todo.usecase.RemindDueTodosService
 import com.homeassistant.feature.todo.usecase.TodosService
+import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
+import com.homeassistant.platform.persistence.SqliteDatabases
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** Assembles the household todos. */
+/** Assembles the household todos kept in [db], which tell of their changes through [enqueueNotifications]. */
 internal class TodoModule(
-    repositories: RepositoryStores,
+    db: SqliteDatabases,
+    enqueueNotifications: EnqueueNotifications,
     households: Households,
     memberships: HouseholdMemberships,
 ) {
+    private val repository = TodoRepositoryImpl(db, enqueueNotifications)
+
     /** Keeps the todos of each household, which members hand to each other and break into subtasks. */
     val todos = TodosService(
-        repositories.todos,
+        repository,
         IdentityHouseholdMembers(households, memberships),
         IdentityPermissionPolicy(memberships),
     )
 
     /** Reminds of the todos due each day, from 9 AM in the household's time zone. */
-    val runtimes = listOf(DueReminderWorker(RemindDueTodosService(repositories.todos, HOUSEHOLD_ZONE, REMIND_AT)))
+    val runtimes = listOf(DueReminderWorker(RemindDueTodosService(repository, HOUSEHOLD_ZONE, REMIND_AT)))
 
     private companion object {
         val HOUSEHOLD_ZONE: ZoneId = ZoneId.of("Asia/Seoul")

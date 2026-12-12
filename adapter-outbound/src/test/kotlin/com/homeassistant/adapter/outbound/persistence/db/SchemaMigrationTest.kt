@@ -124,7 +124,6 @@ class SchemaMigrationTest {
             SourceImportJobTable, SourceImportJobRecordTable, SourceImportJobViewerTable, ChatSessionTable,
             ActiveChatSessionTable, FinanceTransactionTable, PaymentMethodSettingTable,
             RoutingAccountTable, TodoTable, TodoAllowedUserTable,
-            PushSubscriptionTable, NotificationOutboxTable, WebPushKeyTable,
         )
     }
 }

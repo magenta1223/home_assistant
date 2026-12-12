@@ -2,24 +2,27 @@ package com.homeassistant.adapter.inbound.scheduler
 
 import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SourceImportWorkerTest {
     @Test
-    fun `a run analyzes the ready jobs once`() {
-        var runs = 0
-        SourceImportWorker(
+    fun `a started worker analyzes the ready jobs`() {
+        val analyzed = CountDownLatch(1)
+        val worker = SourceImportWorker(
             AnalyzeSubmittedSources {
-                runs++
+                analyzed.countDown()
                 listOf(SourceAnalysisResult.Completed(jobId = 1, recordCount = 2), SourceAnalysisResult.Failed(jobId = 2, reason = "extractor unavailable"))
             },
-        ).runRound()
-        assertEquals(1, runs)
-    }
+        )
 
-    @Test
-    fun `a failing round is contained`() {
-        SourceImportWorker(AnalyzeSubmittedSources { error("store unavailable") }).runRound()
+        worker.start()
+        try {
+            assertTrue(analyzed.await(5, TimeUnit.SECONDS))
+        } finally {
+            worker.stop()
+        }
     }
 }

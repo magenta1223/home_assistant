@@ -6,7 +6,7 @@ import kotlin.test.Test
 
 /**
  * Inbound adapters drive the feature and platform modules only through the inbound ports of their api modules, and use
- * platform libraries directly; the route assembly also mounts the inbound adapters the features own.
+ * platform libraries directly; the route assembly also mounts the inbound adapters the feature and platform modules own.
  */
 class InboundAdapterDependencyTest {
     @Test
@@ -16,7 +16,7 @@ class InboundAdapterDependencyTest {
             .assertTrue { file ->
                 file.imports
                     .filter { import -> MODULE_PACKAGES.any(import.name::startsWith) }
-                    .all { API.matches(it.name) || FEATURE_INBOUND_ADAPTER.matches(it.name) || PlatformLibraries.contains(it.name) }
+                    .all { API.matches(it.name) || MODULE_INBOUND_ADAPTER.matches(it.name) || PlatformLibraries.contains(it.name) }
             }
     }
 
@@ -39,7 +39,7 @@ class InboundAdapterDependencyTest {
     private companion object {
         val MODULE_PACKAGES = listOf("com.homeassistant.feature.", "com.homeassistant.platform.")
         val API = Regex("""com\.homeassistant\.(feature|platform)\.\w+\.api\..+""")
-        val FEATURE_INBOUND_ADAPTER = Regex("""com\.homeassistant\.feature\.\w+\.adapter\.inbound\..+""")
+        val MODULE_INBOUND_ADAPTER = Regex("""com\.homeassistant\.(feature|platform)\.\w+\.adapter\.inbound\..+""")
         val API_INBOUND_PORT = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.api\.port\.inbound\..+""")
         val SCHEDULER_ALLOWED_PACKAGES = listOf(
             "com.homeassistant.platform.runtime.",

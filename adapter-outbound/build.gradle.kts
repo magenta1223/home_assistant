@@ -12,8 +12,6 @@ dependencies {
     implementation(project(":feature:finance:impl"))
     implementation(project(":feature:sourceimport:impl"))
     implementation(project(":feature:chat:impl"))
-    implementation(project(":feature:todo:impl"))
-    implementation(project(":platform:notification:impl"))
 
 
     implementation(libs.kotlinx.serialization.json)

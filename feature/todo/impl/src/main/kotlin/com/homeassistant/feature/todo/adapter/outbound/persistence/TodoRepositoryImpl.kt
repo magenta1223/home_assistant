@@ -1,7 +1,5 @@
-package com.homeassistant.adapter.outbound.persistence.repo.todo
+package com.homeassistant.feature.todo.adapter.outbound.persistence
 
-import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserTable
-import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement

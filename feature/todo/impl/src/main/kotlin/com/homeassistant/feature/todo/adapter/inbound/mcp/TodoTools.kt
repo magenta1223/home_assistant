@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.mcp
+package com.homeassistant.feature.todo.adapter.inbound.mcp
 
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.port.inbound.Households
@@ -16,6 +16,10 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.platform.llm.mcp.string
+import com.homeassistant.platform.llm.mcp.stringArgument
+import com.homeassistant.platform.llm.mcp.textResult
+import com.homeassistant.platform.llm.mcp.toolError
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
@@ -33,7 +37,7 @@ import java.time.LocalDate
  * agent names members by their display names, which [households] resolves within [owner]'s household. Deleting a todo
  * and changing who can see one are left to the todo page.
  */
-internal fun Server.addTodoTools(owner: UserId, todos: Todos, households: Households) {
+fun Server.addTodoTools(owner: UserId, todos: Todos, households: Households) {
     addTool(
         name = FIND_TODOS,
         description = "Lists the household todos the user can see, at any depth, the soonest due first. Each line is " +

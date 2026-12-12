@@ -21,6 +21,7 @@ import com.homeassistant.feature.sourceimport.adapter.inbound.http.importBacklog
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
+import com.homeassistant.feature.todo.adapter.inbound.http.todoRoutes
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.notification.adapter.inbound.http.pushSubscriptionRoutes
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions

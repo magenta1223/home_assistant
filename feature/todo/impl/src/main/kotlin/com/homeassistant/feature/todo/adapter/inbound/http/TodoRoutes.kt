@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.inbound.http
+package com.homeassistant.feature.todo.adapter.inbound.http
 
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
@@ -44,7 +44,7 @@ import java.time.LocalDate
  * Lets the authenticated user list, create, change and delete the todos of their household they can see, change who
  * can see a top-level todo, and open a todo with its subtasks.
  */
-internal fun Route.todoRoutes(todos: Todos) {
+fun Route.todoRoutes(todos: Todos) {
     get(AppConfig.ROUTE_TODOS) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {

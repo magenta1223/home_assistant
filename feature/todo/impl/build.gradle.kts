@@ -1,12 +1,22 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
     api(project(":feature:todo:api"))
     implementation(project(":feature:identity:api"))
-
     implementation(project(":platform:notification:api"))
+    implementation(project(":platform:config"))
+    implementation(project(":platform:llm"))
+    implementation(project(":platform:persistence"))
+    implementation(project(":platform:web"))
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(project(":platform:runtime"))
+    testImplementation(libs.ktor.server.content.negotiation)
+    testImplementation(libs.ktor.serialization.kotlinx.json)
+    testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test)
 }

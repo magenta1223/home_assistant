@@ -6,8 +6,13 @@ import com.homeassistant.feature.finance.api.port.inbound.TransactionSearch
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
+import com.homeassistant.feature.todo.adapter.inbound.mcp.addTodoTools
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.platform.llm.mcp.string
+import com.homeassistant.platform.llm.mcp.stringArgument
+import com.homeassistant.platform.llm.mcp.textResult
+import com.homeassistant.platform.llm.mcp.toolError
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -20,19 +25,12 @@ import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStatelessStreamableHttp
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
-import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -150,22 +148,6 @@ private fun CallToolRequest.dateArgument(name: String): LocalDate {
         throw IllegalArgumentException("$name must be a date as YYYY-MM-DD", error)
     }
 }
-
-/** Runs a blocking [lookup] off the request thread and returns its text. */
-internal suspend fun textResult(lookup: () -> String): CallToolResult =
-    CallToolResult(content = listOf(TextContent(withContext(Dispatchers.IO) { lookup() })))
-
-internal fun CallToolRequest.stringArgument(name: String): String? =
-    arguments?.get(name)?.jsonPrimitive?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
-
-internal fun JsonObjectBuilder.string(name: String, description: String) {
-    putJsonObject(name) {
-        put("type", "string")
-        put("description", description)
-    }
-}
-
-internal fun toolError(message: String) = CallToolResult(content = listOf(TextContent(message)), isError = true)
 
 private val CONTEXT_OWNER = AttributeKey<UserId>("ContextOwner")
 private const val BEARER = "Bearer "

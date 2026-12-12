@@ -6,10 +6,11 @@ plugins {
 dependencies {
     implementation(project(":platform:config"))
     implementation(project(":platform:runtime"))
+    implementation(project(":platform:llm"))
     implementation(project(":platform:web"))
     implementation(project(":feature:memory:api"))
     implementation(project(":feature:chat:api"))
-    implementation(project(":feature:todo:api"))
+    implementation(project(":feature:todo:impl"))
     implementation(project(":feature:finance:api"))
     implementation(project(":platform:notification:impl"))
     implementation(project(":feature:sourceimport:impl"))

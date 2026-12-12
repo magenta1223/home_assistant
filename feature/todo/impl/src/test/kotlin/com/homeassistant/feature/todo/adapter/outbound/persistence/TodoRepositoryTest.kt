@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.repo.todo
+package com.homeassistant.feature.todo.adapter.outbound.persistence
 
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -8,9 +8,8 @@ import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
-import com.homeassistant.platform.notification.adapter.outbound.persistence.NotificationOutboxRepository
 import com.homeassistant.platform.notification.api.domain.Notification
-import com.homeassistant.platform.notification.usecase.EnqueueNotificationsService
+import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -117,8 +116,9 @@ class TodoRepositoryTest {
     }
 
     @Test
-    fun `notifications are left in the outbox with the todo, and a due day is reminded of once`() = withDatabase { db ->
-        val todos = todosIn(db)
+    fun `notifications are enqueued with the todo, and a due day is reminded of once`() = withDatabase { db ->
+        val notifications = RecordingNotifications()
+        val todos = TodoRepositoryImpl(db, notifications)
         val due = LocalDate.of(2026, 12, 9)
         val todo = todos.save(
             topLevel("todo-1", AccessControl.HOUSEHOLD).copy(due = due),
@@ -129,10 +129,7 @@ class TodoRepositoryTest {
         todos.saveDueReminder(todo.id, due, Notification(DONGHOON, "오늘 마감인 할 일", "분리수거", "/todo?id=todo-1"))
 
         assertTrue(todos.findDueUnreminded(due).isEmpty())
-        assertEquals(
-            listOf(SEUNGMIN, DONGHOON),
-            NotificationOutboxRepository(db).findWaiting(Instant.now(), 10).map { it.notification.recipient },
-        )
+        assertEquals(listOf(SEUNGMIN, DONGHOON), notifications.enqueued.map { it.recipient })
     }
 
     private fun topLevel(id: String, access: AccessControl) = Todo(
@@ -157,10 +154,16 @@ class TodoRepositoryTest {
     /** [userId] viewing todos as a member of the household these tests place them in. */
     private fun viewerOf(userId: UserId) = Viewer(userId, HOUSEHOLDS.getValue(userId))
 
-    /** The todos kept in [db], leaving their notifications in the outbox of the same database. */
-    private fun todosIn(db: SqliteDatabases) = TodoRepositoryImpl(db, EnqueueNotificationsService(NotificationOutboxRepository(db)))
+    private fun withTodos(test: (TodoRepositoryImpl) -> Unit) = withDatabase { test(TodoRepositoryImpl(it, RecordingNotifications())) }
 
-    private fun withTodos(test: (TodoRepositoryImpl) -> Unit) = withDatabase { test(todosIn(it)) }
+    /** Keeps every notification the todos enqueue, in order. */
+    private class RecordingNotifications : EnqueueNotifications {
+        val enqueued = mutableListOf<Notification>()
+
+        override fun enqueue(notifications: List<Notification>) {
+            enqueued += notifications
+        }
+    }
 
     private fun withDatabase(test: (SqliteDatabases) -> Unit) {
         val path = Files.createTempFile("todos", ".db")

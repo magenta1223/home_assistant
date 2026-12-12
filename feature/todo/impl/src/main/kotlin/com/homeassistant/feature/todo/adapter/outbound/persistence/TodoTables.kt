@@ -1,4 +1,4 @@
-package com.homeassistant.adapter.outbound.persistence.db.tables
+package com.homeassistant.feature.todo.adapter.outbound.persistence
 
 import org.jetbrains.exposed.sql.Table
 

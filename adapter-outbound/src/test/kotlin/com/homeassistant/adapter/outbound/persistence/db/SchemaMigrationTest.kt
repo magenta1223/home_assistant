@@ -118,7 +118,7 @@ class SchemaMigrationTest {
     private companion object {
         val ALL_TABLES = arrayOf(
             ChatSessionTable, ActiveChatSessionTable, FinanceTransactionTable,
-            PaymentMethodSettingTable, RoutingAccountTable, TodoTable, TodoAllowedUserTable,
+            PaymentMethodSettingTable, RoutingAccountTable,
         )
     }
 }

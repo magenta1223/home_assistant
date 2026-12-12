@@ -26,15 +26,15 @@ class HouseholdRepositoryTest {
         households.save(HouseholdMembership(HOME, DONGHOON.userId, 2, HouseholdRole.MEMBER))
         households.save(HouseholdMembership(OTHER_HOME, GUEST.userId, 3, HouseholdRole.MEMBER))
 
-        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.financeHouseholdMembers.findMembersOf(DONGHOON.userId))
-        assertEquals(listOf(GUEST), stores.financeHouseholdMembers.findMembersOf(GUEST.userId))
+        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.households.findHouseholdMembersOf(DONGHOON.userId).map { it.user })
+        assertEquals(listOf(GUEST), stores.households.findHouseholdMembersOf(GUEST.userId).map { it.user })
         assertEquals(HOME, households.findMembershipOf(SEUNGMIN.userId)?.householdId)
     }
 
     @Test
     fun `someone in no household has no household and no members`() = withStores { stores ->
         assertNull(stores.households.findMembershipOf(GUEST.userId))
-        assertTrue(stores.financeHouseholdMembers.findMembersOf(GUEST.userId).isEmpty())
+        assertTrue(stores.households.findHouseholdMembersOf(GUEST.userId).map { it.user }.isEmpty())
     }
 
     @Test
@@ -52,7 +52,7 @@ class HouseholdRepositoryTest {
 
         households.save(HouseholdMembership(HOME, DONGHOON.userId, 3, HouseholdRole.MEMBER))
 
-        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.financeHouseholdMembers.findMembersOf(DONGHOON.userId))
+        assertEquals(listOf(DONGHOON, SEUNGMIN), stores.households.findHouseholdMembersOf(DONGHOON.userId).map { it.user })
     }
 
     @Test
@@ -110,17 +110,7 @@ class HouseholdRepositoryTest {
         assertEquals(HOME, households.findMembershipOf(SEUNGMIN.userId)?.householdId)
         households.deleteMembership(HOME, SEUNGMIN.userId)
         assertNull(households.findMembershipOf(SEUNGMIN.userId))
-        assertEquals(listOf(DONGHOON), stores.financeHouseholdMembers.findMembersOf(DONGHOON.userId))
-    }
-
-    @Test
-    fun `a permission is granted only to members whose role grants it`() = withStores { stores ->
-        stores.households.save(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN))
-        stores.households.save(HouseholdMembership(HOME, SEUNGMIN.userId, 2, HouseholdRole.MEMBER))
-
-        assertTrue(stores.todoPermissions.canManageTodos(DONGHOON.userId))
-        assertFalse(stores.todoPermissions.canManageTodos(SEUNGMIN.userId))
-        assertFalse(stores.sourceImportPermissions.canViewImportStatus(GUEST.userId))
+        assertEquals(listOf(DONGHOON), stores.households.findHouseholdMembersOf(DONGHOON.userId).map { it.user })
     }
 
     private fun withStores(test: (RepositoryStores) -> Unit) {

@@ -5,6 +5,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.C
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -39,7 +40,7 @@ class ComponentRepositoryTest {
 
         val expected = listOf(Component(saved[0].id, "first fact", episode, ab, HouseholdId("household-1")), Component(saved[1].id, "second fact", episode, ab, HouseholdId("household-1")))
         assertEquals(expected, saved)
-        assertEquals(expected, ComponentRepositoryImpl(DatabaseFactory.init(path)).findVisibleTo(UserId("a")))
+        assertEquals(expected, ComponentRepositoryImpl(DatabaseFactory.init(path)).findVisibleTo(db.memoryViewerOf(UserId("a"))))
     }
 
     @Test
@@ -54,7 +55,7 @@ class ComponentRepositoryTest {
         }
 
         listOf(CREATOR, UserId("a"), UserId("b"), UserId("c")).forEach { user ->
-            assertEquals(stored.filter { it.isVisibleTo(user, creatorHousehold) }, repository.findVisibleTo(user))
+            assertEquals(stored.filter { it.isVisibleTo(user, creatorHousehold) }, repository.findVisibleTo(db.memoryViewerOf(user)))
         }
         accesses.forEach { access ->
             assertEquals(stored.filter { it.access.covers(access) }, repository.findCovering(access, TEST_HOUSEHOLD))

@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.ComponentAssignmentOutboxTable
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -51,7 +52,7 @@ class CanonicalEpisodeBatchRepositoryTest {
             ))
         }
 
-        assertTrue(repository.findVisibleTo(USER).isEmpty())
+        assertTrue(repository.findVisibleTo(db.memoryViewerOf(USER)).isEmpty())
         assertEquals(0L, db.write { ComponentAssignmentOutboxTable.selectAll().count() })
         assertEquals(records.map { it.id }, waitingRecordIds(db))
     }
@@ -79,7 +80,7 @@ class CanonicalEpisodeBatchRepositoryTest {
             ))
 
             assertEquals(first.single().id, retried.single().id)
-            assertEquals(3, repository.findVisibleTo(USER).size)
+            assertEquals(3, repository.findVisibleTo(db.memoryViewerOf(USER)).size)
             assertEquals(2, variants.size)
             assertEquals(3L, db.write { ComponentAssignmentOutboxTable.selectAll().count() })
             assertEquals(emptyList(), waitingRecordIds(db))

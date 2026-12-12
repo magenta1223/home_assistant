@@ -11,6 +11,7 @@ import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
+import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
@@ -154,20 +155,20 @@ class TodosServiceTest {
     private fun under(parent: TodoId, title: String) = TodoDraft(title, NewTodoPlacement.Under(parent))
 
     /**
-     * Keeps todos, showing a reader those of their household whose top-level todo's access lets them see it, and the
+     * Keeps todos, showing a viewer those of their household whose top-level todo's access lets them see it, and the
      * notifications left with them.
      */
     private class InMemoryTodos(private val households: Households) : TodoRepository {
         private val stored = linkedMapOf<TodoId, Todo>()
         val notifications = mutableListOf<Notification>()
 
-        override fun findVisible(id: TodoId, reader: UserId): Todo? = stored[id]?.takeIf { isVisible(it, reader) }
+        override fun findVisible(id: TodoId, viewer: Viewer): Todo? = stored[id]?.takeIf { isVisible(it, viewer) }
 
         override fun findVisibleMatching(criteria: TodoCriteria): List<Todo> =
-            stored.values.filter { isVisible(it, criteria.reader) && it.status in criteria.statuses }
+            stored.values.filter { isVisible(it, criteria.viewer) && it.status in criteria.statuses }
 
-        override fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo> {
-            val top = findVisible(id, reader) ?: return emptyList()
+        override fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo> {
+            val top = findVisible(id, viewer) ?: return emptyList()
             return listOf(top) + stored.values.filter { it.placement is TodoPlacement.Subtask && isUnder(it, id) }
         }
 
@@ -190,10 +191,10 @@ class TodosServiceTest {
             return placement.parent == ancestor || stored[placement.parent]?.let { isUnder(it, ancestor) } == true
         }
 
-        private fun isVisible(todo: Todo, reader: UserId): Boolean {
+        private fun isVisible(todo: Todo, viewer: Viewer): Boolean {
             val top = stored.getValue(todo.root).placement as TodoPlacement.TopLevel
-            val members = households.findMembersOf(reader).mapTo(hashSetOf(), RegisteredUser::userId)
-            return households.findHouseholdOf(reader) == todo.household && top.access.isVisibleTo(reader, members)
+            val members = households.findMembersOf(viewer.userId).mapTo(hashSetOf(), RegisteredUser::userId)
+            return viewer.household == todo.household && top.access.isVisibleTo(viewer.userId, members)
         }
     }
 

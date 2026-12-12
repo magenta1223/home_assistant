@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":feature:todo:api"))
+    implementation(project(":feature:identity:api"))
 
     implementation(project(":platform:notification:api"))
 

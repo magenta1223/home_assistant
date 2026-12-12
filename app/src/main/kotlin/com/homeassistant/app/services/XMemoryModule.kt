@@ -3,8 +3,10 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.outbound.memory.xmemory.componentextraction.ComponentExtractorImpl
 import com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction.EpisodeExtractorImpl
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupMergePolicy
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupOrganizationPlanner
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPlacementPolicy
@@ -32,6 +34,7 @@ internal class XMemoryModule(
     embeddings: EmbeddingGenerator,
     completionClient: CompletionClient,
     groupSettings: GroupPolicySettings,
+    memberships: HouseholdMemberships,
 ) {
     private val episodeEmbeddings = PrepareEpisodeEmbedding(embeddings, repositories.episodeEmbeddings)
     private val componentEmbeddings = PrepareComponentEmbedding(embeddings, repositories.componentEmbeddings)
@@ -65,5 +68,6 @@ internal class XMemoryModule(
             componentEmbeddings = componentEmbeddings,
         ),
         EpisodeSearcher(repositories.episodes, embeddings, episodeEmbeddings),
+        IdentityHouseholdMembers(memberships),
     )
 }

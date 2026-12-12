@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.group.*
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.ComponentEmbeddingKey
@@ -47,7 +48,7 @@ class MergeSmallGroupsTest {
         var reads = 0
         val writes = mutableListOf<GroupChange>()
 
-        override fun findVisibleTo(userId: UserId) = error("merging never searches Groups")
+        override fun findVisibleTo(viewer: Viewer) = error("merging never searches Groups")
 
         override fun findGroupedHouseholds() = listOf(HouseholdId("household-1"))
 

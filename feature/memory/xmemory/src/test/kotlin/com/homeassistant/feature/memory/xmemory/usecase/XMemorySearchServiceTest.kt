@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
@@ -103,21 +104,21 @@ class XMemorySearchServiceTest {
             override fun embedQuery(text: String) = east
         }
 
-        fun service() = XMemorySearchService(componentSearcher(), episodeSearcher())
+        fun service() = XMemorySearchService(componentSearcher(), episodeSearcher()) { if (it == MEMBER) HOME else null }
 
         private fun componentSearcher(): ComponentSearcher {
             val stored = mutableMapOf<ComponentEmbeddingKey, Embedding<ComponentEmbeddingKey>>()
             return ComponentSearcher(
                 object : ComponentRepository {
                     override fun findCovering(access: AccessControl, household: HouseholdId) = error("search never reads coverage")
-                    override fun findVisibleTo(userId: UserId) = if (userId == MEMBER) storedComponents else emptyList()
+                    override fun findVisibleTo(viewer: Viewer) = if (viewer == MEMBER_VIEWER) storedComponents else emptyList()
                     override fun findUngroupedAfter(afterId: Int, limit: Int) = error("search never places Components")
                     override fun save(extraction: EpisodeComponents) = error("search never saves Components")
                 },
                 object : GroupRepository {
                     override fun findSnapshot(household: HouseholdId) = error("search never reads the snapshot")
                     override fun findGroupedHouseholds() = error("search never merges")
-                    override fun findVisibleTo(userId: UserId) = emptyList<StoredGroup>()
+                    override fun findVisibleTo(viewer: Viewer) = emptyList<StoredGroup>()
                     override fun save(change: GroupChange) = error("search never saves Groups")
                 },
                 embeddings,
@@ -132,7 +133,7 @@ class XMemorySearchServiceTest {
             val stored = mutableMapOf<EpisodeEmbeddingKey, Embedding<EpisodeEmbeddingKey>>()
             return EpisodeSearcher(
                 object : EpisodeRepository {
-                    override fun findVisibleTo(userId: UserId) = if (userId == MEMBER) storedEpisodes else emptyList()
+                    override fun findVisibleTo(viewer: Viewer) = if (viewer == MEMBER_VIEWER) storedEpisodes else emptyList()
                     override fun save(batch: EpisodeBatch) = error("search never saves episodes")
                 },
                 embeddings,
@@ -147,5 +148,7 @@ class XMemorySearchServiceTest {
     private companion object {
         val MEMBER = UserId("member-1")
         val OUTSIDER = UserId("outsider")
+        val HOME = HouseholdId("household-1")
+        val MEMBER_VIEWER = Viewer(MEMBER, HOME)
     }
 }

@@ -1,9 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
-import com.homeassistant.sharedkernel.UserId
 
 /** The long-term [statements] extracted from episode [episodeId]; empty when it held none. */
 data class EpisodeComponents(val episodeId: Int, val statements: List<String>)
@@ -13,11 +13,11 @@ data class EpisodeComponents(val episodeId: Int, val statements: List<String>)
  * Writes are trusted ingestion, never an external mutation API.
  */
 interface ComponentRepository {
-    /** The Components of [household] every reader of [access] there may read, oldest first. */
+    /** The Components of [household] every viewer of [access] there may read, oldest first. */
     fun findCovering(access: AccessControl, household: HouseholdId): List<Component>
 
-    /** The Components [userId] can read, oldest first. */
-    fun findVisibleTo(userId: UserId): List<Component>
+    /** The Components [viewer] can read, oldest first. */
+    fun findVisibleTo(viewer: Viewer): List<Component>
 
     /**
      * Up to [limit] Components with an id above [afterId] not yet placed in any Group, in id order.

@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.group
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.group.Group
 import com.homeassistant.sharedkernel.HouseholdId
-import com.homeassistant.sharedkernel.UserId
 
 /** A [GroupChange] lost to a concurrent change: an expected Group revision no longer matches or another write held the store. */
 class GroupChangeConflict(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
@@ -20,10 +20,11 @@ interface GroupRepository {
     fun findGroupedHouseholds(): List<HouseholdId>
 
     /**
-     * Every Group holding a Component [userId] can read, with only those Components and its stored centroid, for search.
+     * Every Group holding a Component [viewer] can read, with only those Components and its stored centroid, for
+     * search.
      * A Group with no such Component is left out, since nothing in it could be returned.
      */
-    fun findVisibleTo(userId: UserId): List<StoredGroup>
+    fun findVisibleTo(viewer: Viewer): List<StoredGroup>
 
     /**
      * Atomically checks revisions, validates the exact partition within [GroupChange.household] and replaces membership

@@ -6,6 +6,7 @@ import com.homeassistant.feature.identity.api.domain.Permission
 import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
@@ -25,16 +26,21 @@ import java.util.UUID
 
 /**
  * Lets a person create a household as its admin, its admins invite people with one-time codes kept in [households],
- * and people join with them; tells whether someone is in a household.
+ * and people join with them; tells whether someone is in a household, which one, and what their role there grants.
  */
 class HouseholdService(
     private val households: HouseholdRepository,
     private val clock: () -> Long = System::currentTimeMillis,
-) : Households, HouseholdMembershipCheck {
+) : Households, HouseholdMembershipCheck, HouseholdMemberships {
 
     override fun membersOf(userId: UserId): List<HouseholdMember> = households.findHouseholdMembersOf(userId)
 
     override fun isInHousehold(userId: UserId): Boolean = households.findMembershipOf(userId) != null
+
+    override fun householdOf(userId: UserId): HouseholdId? = households.findMembershipOf(userId)?.householdId
+
+    override fun isGranted(userId: UserId, permission: Permission): Boolean =
+        households.findMembershipOf(userId)?.role?.grants(permission) == true
 
     override fun create(userId: UserId): List<HouseholdMember> {
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()

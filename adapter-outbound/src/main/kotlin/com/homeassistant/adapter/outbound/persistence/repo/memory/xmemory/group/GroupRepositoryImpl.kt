@@ -6,6 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.embedding.EmbeddingVe
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeAccessCondition
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.domain.group.*
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
@@ -18,7 +19,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.HouseholdId
-import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -43,10 +43,10 @@ internal class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepos
             .map { HouseholdId(it[GroupTable.householdId]) }
     }
 
-    override fun findVisibleTo(userId: UserId): List<StoredGroup> = db.read {
+    override fun findVisibleTo(viewer: Viewer): List<StoredGroup> = db.read {
         storedGroups(GroupMembershipTable.selectAll().where {
             GroupMembershipTable.componentId inSubQuery ComponentTable.select(ComponentTable.id)
-                .where(ComponentRepositoryImpl.sourcedFrom(EpisodeAccessCondition.visibleTo(userId)))
+                .where(ComponentRepositoryImpl.sourcedFrom(EpisodeAccessCondition.visibleTo(viewer)))
         }.toList())
     }
 

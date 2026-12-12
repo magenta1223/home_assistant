@@ -13,6 +13,7 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
@@ -64,7 +65,7 @@ class TodosService(
     override fun find(requester: UserId, search: TodoSearch): List<Todo> =
         todos.findVisibleMatching(
             TodoCriteria(
-                reader = requester,
+                viewer = viewerOf(requester),
                 statuses = search.statuses,
                 assignee = search.assignee,
                 dueOnOrBefore = search.dueOnOrBefore,
@@ -73,7 +74,7 @@ class TodosService(
         )
 
     override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> =
-        todos.findVisibleSubtree(id, requester).ifEmpty { throw TodoNotFoundException(id) }
+        todos.findVisibleSubtree(id, viewerOf(requester)).ifEmpty { throw TodoNotFoundException(id) }
 
     override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo {
         val current = requireVisible(id, requester)
@@ -93,7 +94,7 @@ class TodosService(
         }
         val members = memberIdsOf(requester)
         requireValidAccess(requester, access, members)
-        todos.findVisibleSubtree(id, requester)
+        todos.findVisibleSubtree(id, viewerOf(requester))
             .mapNotNullTo(linkedSetOf(), Todo::assignee)
             .forEach { requireCanSee(it, access, members) }
         return saveUnlessChangedMeanwhile(current.copy(placement = TodoPlacement.TopLevel(access)), emptyList())
@@ -117,13 +118,13 @@ class TodosService(
     }
 
     /** The access that decides who can see [todo]: its own when it is top-level, else its top-level todo's. */
-    private fun accessOf(todo: Todo, reader: UserId): AccessControl = when (val placement = todo.placement) {
+    private fun accessOf(todo: Todo, viewer: UserId): AccessControl = when (val placement = todo.placement) {
         is TodoPlacement.TopLevel -> placement.access
-        is TodoPlacement.Subtask -> accessOf(requireVisible(placement.root, reader), reader)
+        is TodoPlacement.Subtask -> accessOf(requireVisible(placement.root, viewer), viewer)
     }
 
-    private fun requireVisible(id: TodoId, reader: UserId): Todo =
-        todos.findVisible(id, reader) ?: throw TodoNotFoundException(id)
+    private fun requireVisible(id: TodoId, viewer: UserId): Todo =
+        todos.findVisible(id, viewerOf(viewer)) ?: throw TodoNotFoundException(id)
 
     /** A todo's access may be changed, and the todo deleted, by whoever created it and by those who manage todos. */
     private fun requireMayManage(requester: UserId, todo: Todo) {
@@ -160,6 +161,9 @@ class TodosService(
                 ?.takeIf { it != previousAssignee && it != requester }
                 ?.let { TodoNotifications.assigned(todo, it) },
         )
+
+    /** [userId] reading todos as a member of the household they are in now. */
+    private fun viewerOf(userId: UserId): Viewer = Viewer(userId, householdMembers.findHouseholdOf(userId))
 
     private fun householdOf(userId: UserId): HouseholdId =
         householdMembers.findHouseholdOf(userId) ?: throw UserAccessDeniedException()

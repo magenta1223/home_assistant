@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.todo
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.adapter.outbound.persistence.repo.todoViewerOf
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.todo.api.domain.Todo
@@ -30,8 +31,8 @@ class TodoRepositoryTest {
         val saved = stores.todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
 
         assertEquals(1, saved.version)
-        assertEquals(saved, stores.todos.findVisible(saved.id, SEUNGMIN))
-        assertNull(stores.todos.findVisible(saved.id, GUEST))
+        assertEquals(saved, stores.todos.findVisible(saved.id, stores.todoViewerOf(SEUNGMIN)))
+        assertNull(stores.todos.findVisible(saved.id, stores.todoViewerOf(GUEST)))
     }
 
     @Test
@@ -39,9 +40,9 @@ class TodoRepositoryTest {
         val top = stores.todos.save(topLevel("todo-1", AccessControl.restricted(listOf(DONGHOON))), emptyList())
         val subtask = stores.todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
 
-        assertEquals(listOf(top, subtask), stores.todos.findVisibleSubtree(top.id, DONGHOON))
-        assertTrue(stores.todos.findVisibleSubtree(top.id, SEUNGMIN).isEmpty())
-        assertNull(stores.todos.findVisible(subtask.id, SEUNGMIN))
+        assertEquals(listOf(top, subtask), stores.todos.findVisibleSubtree(top.id, stores.todoViewerOf(DONGHOON)))
+        assertTrue(stores.todos.findVisibleSubtree(top.id, stores.todoViewerOf(SEUNGMIN)).isEmpty())
+        assertNull(stores.todos.findVisible(subtask.id, stores.todoViewerOf(SEUNGMIN)))
     }
 
     @Test
@@ -51,7 +52,7 @@ class TodoRepositoryTest {
         val bottom = stores.todos.save(subtask("todo-3", parent = middle.id, root = top.id), emptyList())
         stores.todos.save(subtask("todo-4", parent = top.id, root = top.id), emptyList())
 
-        assertEquals(listOf(middle, bottom), stores.todos.findVisibleSubtree(middle.id, SEUNGMIN))
+        assertEquals(listOf(middle, bottom), stores.todos.findVisibleSubtree(middle.id, stores.todoViewerOf(SEUNGMIN)))
     }
 
     @Test
@@ -70,7 +71,7 @@ class TodoRepositoryTest {
             listOf(sooner, later),
             stores.todos.findVisibleMatching(
                 TodoCriteria(
-                    reader = DONGHOON,
+                    viewer = stores.todoViewerOf(DONGHOON),
                     statuses = setOf(TodoStatus.TODO),
                     assignee = SEUNGMIN,
                     dueOnOrBefore = LocalDate.of(2026, 12, 9),
@@ -79,7 +80,7 @@ class TodoRepositoryTest {
             ),
         )
         assertTrue(
-            stores.todos.findVisibleMatching(TodoCriteria(DONGHOON, setOf(TodoStatus.TODO), titleContains = "_")).isEmpty(),
+            stores.todos.findVisibleMatching(TodoCriteria(stores.todoViewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty(),
         )
     }
 
@@ -89,7 +90,7 @@ class TodoRepositoryTest {
         stores.todos.save(read.copy(title = "먼저 고침"), emptyList())
 
         assertFailsWith<TodoChangeConflict> { stores.todos.save(read.copy(title = "나중에 고침"), emptyList()) }
-        assertEquals("먼저 고침", stores.todos.findVisible(read.id, DONGHOON)?.title)
+        assertEquals("먼저 고침", stores.todos.findVisible(read.id, stores.todoViewerOf(DONGHOON))?.title)
     }
 
     @Test
@@ -101,7 +102,7 @@ class TodoRepositoryTest {
             emptyList(),
         )
 
-        assertNull(stores.todos.findVisible(saved.id, SEUNGMIN))
+        assertNull(stores.todos.findVisible(saved.id, stores.todoViewerOf(SEUNGMIN)))
     }
 
     @Test
@@ -112,7 +113,7 @@ class TodoRepositoryTest {
 
         stores.todos.deleteSubtree(middle.id)
 
-        assertEquals(listOf(top), stores.todos.findVisibleSubtree(top.id, DONGHOON))
+        assertEquals(listOf(top), stores.todos.findVisibleSubtree(top.id, stores.todoViewerOf(DONGHOON)))
     }
 
     @Test

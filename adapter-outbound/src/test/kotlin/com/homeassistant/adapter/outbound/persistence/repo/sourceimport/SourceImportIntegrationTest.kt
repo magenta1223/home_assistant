@@ -5,12 +5,16 @@ import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRep
 import com.homeassistant.adapter.outbound.persistence.repo.identity.UserRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeExtractionQueueRepository
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.UserRegistration
+import com.homeassistant.feature.identity.usecase.HouseholdService
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
+import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityHouseholdMembers
+import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityPermissionPolicy
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
@@ -109,7 +113,7 @@ class SourceImportIntegrationTest {
         val claim = waitingRecords(db)
         assertEquals(USER_ID, claim.submittedBy)
         assertEquals(listOf("content-a"), claim.document.records.map { it.content })
-        assertTrue(EpisodeRepositoryImpl(db).findVisibleTo(USER_ID).isEmpty())
+        assertTrue(EpisodeRepositoryImpl(db).findVisibleTo(db.memoryViewerOf(USER_ID)).isEmpty())
     }
 
     @Test
@@ -193,14 +197,19 @@ class SourceImportIntegrationTest {
     private fun submission(db: SqliteDatabases) = SourceImportService(
         sourceRecords = SourceRecordRepositoryImpl(db),
         jobs = SourceImportJobQueueRepository(db),
-        household = HouseholdRepositoryImpl(db),
+        household = householdMembers(db),
     )
 
     private fun backlog(db: SqliteDatabases) = HouseholdImportBacklogService(
         jobs = SourceImportJobQueueRepository(db),
-        household = HouseholdRepositoryImpl(db),
-        permissions = HouseholdRepositoryImpl(db),
+        household = householdMembers(db),
+        permissions = IdentityPermissionPolicy(HouseholdService(HouseholdRepositoryImpl(db))),
     )
+
+    private fun householdMembers(db: SqliteDatabases): IdentityHouseholdMembers {
+        val households = HouseholdService(HouseholdRepositoryImpl(db))
+        return IdentityHouseholdMembers(households, households)
+    }
 
     private fun worker(
         db: SqliteDatabases,

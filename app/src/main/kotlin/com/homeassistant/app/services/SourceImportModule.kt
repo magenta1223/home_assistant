@@ -3,6 +3,10 @@ package com.homeassistant.app.services
 import com.homeassistant.adapter.inbound.scheduler.SourceImportWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.adapter.outbound.reference.ModelSourceReferenceInterpreter
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
+import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityHouseholdMembers
+import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityPermissionPolicy
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
@@ -13,19 +17,23 @@ import com.homeassistant.platform.runtime.Runtime
 internal class SourceImportModule(
     repositories: RepositoryStores,
     completionClient: CompletionClient,
+    households: Households,
+    memberships: HouseholdMemberships,
 ) {
+    private val householdMembers = IdentityHouseholdMembers(households, memberships)
+
     /** Accepts submitted source records. */
     val sourceImport = SourceImportService(
         sourceRecords = repositories.sourceRecords,
         jobs = repositories.sourceImportJobQueue,
-        household = repositories.sourceImportHouseholdMembers,
+        household = householdMembers,
     )
 
     /** Shows a household's admins how its members' imports are going. */
     val importBacklog = HouseholdImportBacklogService(
         jobs = repositories.sourceImportJobQueue,
-        household = repositories.sourceImportHouseholdMembers,
-        permissions = repositories.sourceImportPermissions,
+        household = householdMembers,
+        permissions = IdentityPermissionPolicy(memberships),
     )
 
     private val analyzeSubmittedSources = AnalyzeSubmittedSourcesService(

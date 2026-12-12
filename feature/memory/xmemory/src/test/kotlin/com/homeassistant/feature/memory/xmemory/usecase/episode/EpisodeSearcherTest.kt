@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.episode
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embedding
@@ -11,11 +12,12 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBat
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import kotlin.test.*
 
 class EpisodeSearcherTest {
-    private val user = UserId("a")
+    private val user = Viewer(UserId("a"), HouseholdId("household-1"))
     private val east = EmbeddingVector.normalized(listOf(1.0, 0.0))
     private val north = EmbeddingVector.normalized(listOf(0.0, 1.0))
     private val nearEast = EmbeddingVector.normalized(listOf(1.0, 0.2))
@@ -64,7 +66,7 @@ class EpisodeSearcherTest {
 
         fun searcher(limit: Int = 10) = EpisodeSearcher(
             object : EpisodeRepository {
-                override fun findVisibleTo(userId: UserId) = episodes
+                override fun findVisibleTo(viewer: Viewer) = episodes
                 override fun save(batch: EpisodeBatch) = error("search never saves episodes")
             },
             embeddings,

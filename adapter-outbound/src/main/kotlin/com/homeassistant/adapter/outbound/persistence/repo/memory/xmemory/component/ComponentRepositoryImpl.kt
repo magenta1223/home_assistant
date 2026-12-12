@@ -6,13 +6,13 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.E
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.GroupMembershipTable
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeAccessCondition
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
-import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
@@ -22,8 +22,8 @@ internal class ComponentRepositoryImpl(private val db: SqliteDatabases) : Compon
         fromEpisodes(EpisodeAccessCondition.covering(access, household))
     }
 
-    override fun findVisibleTo(userId: UserId): List<Component> = db.read {
-        fromEpisodes(EpisodeAccessCondition.visibleTo(userId))
+    override fun findVisibleTo(viewer: Viewer): List<Component> = db.read {
+        fromEpisodes(EpisodeAccessCondition.visibleTo(viewer))
     }
 
     override fun findUngroupedAfter(afterId: Int, limit: Int): List<Component> = db.read {

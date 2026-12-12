@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":feature:memory:api"))
+    implementation(project(":feature:identity:api"))
 
     implementation(libs.logback.classic)
 

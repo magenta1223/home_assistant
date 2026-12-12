@@ -1,6 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.usecase.episode
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
@@ -52,7 +53,7 @@ class ExtractEpisodesTest {
     private class RecordingEpisodeRepository : EpisodeRepository {
         val batches = mutableListOf<EpisodeBatch>()
 
-        override fun findVisibleTo(userId: UserId) = error("extraction never searches Episodes")
+        override fun findVisibleTo(viewer: Viewer) = error("extraction never searches Episodes")
 
         override fun save(batch: EpisodeBatch): List<Episode> {
             batches += batch

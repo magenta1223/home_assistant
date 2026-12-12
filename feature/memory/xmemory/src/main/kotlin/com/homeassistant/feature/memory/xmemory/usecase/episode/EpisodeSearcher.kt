@@ -1,11 +1,11 @@
 package com.homeassistant.feature.memory.xmemory.usecase.episode
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
-import com.homeassistant.sharedkernel.UserId
 
 /**
  * Ranks the episodes the requester can read by cosine to the question. Components hold only long-term knowledge, so
@@ -19,8 +19,9 @@ class EpisodeSearcher(
 ) {
     init { require(limit > 0) { "limit must be positive" } }
 
-    fun search(userId: UserId, query: String): List<Episode> {
-        val readable = episodes.findVisibleTo(userId).associateBy { it.id }
+    /** The episodes [viewer] can read nearest to [query], nearest first. */
+    fun search(viewer: Viewer, query: String): List<Episode> {
+        val readable = episodes.findVisibleTo(viewer).associateBy { it.id }
         if (readable.isEmpty()) return emptyList()
         val question = queries.embedQuery(query.trim())
         val vectors = readable.mapValues { (id, episode) -> embeddings.prepare(id, episode.content).vector }

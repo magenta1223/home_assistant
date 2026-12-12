@@ -2,6 +2,7 @@ package com.homeassistant.feature.identity.usecase
 
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.Permission
 import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
 import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
@@ -20,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HouseholdServiceTest {
@@ -172,6 +174,26 @@ class HouseholdServiceTest {
         assertFailsWith<NotAHouseholdMemberException> { service.changeRole(DONGHOON.userId, GUEST.userId, HouseholdRole.MEMBER) }
         service.removeMember(DONGHOON.userId, GUEST.userId)
         assertTrue(service.isInHousehold(GUEST.userId))
+    }
+
+    @Test
+    fun `another feature reads which household someone is in, none when they are in none`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        val household = households.findMembershipOf(DONGHOON.userId)?.householdId
+        assertEquals(household, service.householdOf(SEUNGMIN.userId))
+        assertNull(service.householdOf(GUEST.userId))
+    }
+
+    @Test
+    fun `a permission is granted only to members whose role grants it`() {
+        service.create(DONGHOON.userId)
+        service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
+
+        assertTrue(service.isGranted(DONGHOON.userId, Permission.MANAGE_TODOS))
+        assertFalse(service.isGranted(SEUNGMIN.userId, Permission.MANAGE_TODOS))
+        assertFalse(service.isGranted(GUEST.userId, Permission.VIEW_IMPORT_STATUS))
     }
 
     @Test

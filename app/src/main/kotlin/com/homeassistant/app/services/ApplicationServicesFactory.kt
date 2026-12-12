@@ -17,14 +17,14 @@ object ApplicationServicesFactory {
         val repositories = RepositoryFactory.create(dbPath)
         val identity = IdentityModule(repositories)
         val embeddings = EmbeddingModule()
-        val sourceImport = SourceImportModule(repositories, completionClient)
+        val sourceImport = SourceImportModule(repositories, completionClient, identity.households, identity.households)
         val memory = when (memoryMethod()) {
             MemoryMethod.XMEMORY ->
-                XMemoryModule(repositories, embeddings.generator, completionClient, groupSettings)
+                XMemoryModule(repositories, embeddings.generator, completionClient, groupSettings, identity.households)
         }
         val chat = ChatModule(repositories)
-        val finance = FinanceModule(repositories)
-        val todo = TodoModule(repositories)
+        val finance = FinanceModule(repositories, identity.households)
+        val todo = TodoModule(repositories, identity.households, identity.households)
         val notification = NotificationModule(repositories)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,

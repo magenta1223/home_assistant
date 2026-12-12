@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.group.Group
@@ -21,7 +22,7 @@ import com.homeassistant.sharedkernel.UserId
 import kotlin.test.*
 
 class ComponentSearcherTest {
-    private val a = UserId("a")
+    private val a = Viewer(UserId("a"), HouseholdId("household-1"))
     private val space = EmbeddingSpace("test", "passage:v1")
     private val east = EmbeddingVector.normalized(listOf(1.0, 0.0))
     private val north = EmbeddingVector.normalized(listOf(0.0, 1.0))
@@ -108,9 +109,9 @@ class ComponentSearcherTest {
         val queries = mutableListOf<String>()
         val groups = mutableListOf<StoredGroup>()
 
-        private val reader = object : ComponentRepository {
+        private val viewer = object : ComponentRepository {
             override fun findCovering(access: AccessControl, household: HouseholdId) = byId.values.filter { it.access.covers(access) }
-            override fun findVisibleTo(userId: UserId) = byId.values.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
+            override fun findVisibleTo(viewer: Viewer) = byId.values.filter { it.isVisibleTo(viewer.userId, ownerHousehold = setOf(viewer.userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("search never places Components")
             override fun save(extraction: EpisodeComponents) = error("search never saves Components")
         }
@@ -131,12 +132,12 @@ class ComponentSearcherTest {
 
         fun searcher(settings: ComponentSearchSettings = ComponentSearchSettings()) =
             ComponentSearcher(
-                reader,
+                viewer,
                 object : GroupRepository {
                     override fun findSnapshot(household: HouseholdId) = error("search never reads the snapshot")
                     override fun findGroupedHouseholds() = error("search never merges")
-                    override fun findVisibleTo(userId: UserId) = groups.mapNotNull { stored ->
-                        val visible = stored.group.componentIds.filter { byId.getValue(it).isVisibleTo(userId, ownerHousehold = setOf(userId)) }.toSet()
+                    override fun findVisibleTo(viewer: Viewer) = groups.mapNotNull { stored ->
+                        val visible = stored.group.componentIds.filter { byId.getValue(it).isVisibleTo(viewer.userId, ownerHousehold = setOf(viewer.userId)) }.toSet()
                         if (visible.isEmpty()) null else stored.copy(group = Group(stored.group.id, visible))
                     }
                     override fun save(change: GroupChange) = error("search never saves Groups")

@@ -5,6 +5,7 @@ import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import com.homeassistant.platform.notification.api.domain.Notification
@@ -63,9 +64,9 @@ class RemindDueTodosServiceTest {
             reminders += Reminder(id, day, notification)
         }
 
-        override fun findVisible(id: TodoId, reader: UserId): Todo? = error("unused")
+        override fun findVisible(id: TodoId, viewer: Viewer): Todo? = error("unused")
         override fun findVisibleMatching(criteria: TodoCriteria): List<Todo> = error("unused")
-        override fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo> = error("unused")
+        override fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo> = error("unused")
         override fun save(todo: Todo, notifications: List<Notification>): Todo = error("unused")
         override fun deleteSubtree(id: TodoId) = error("unused")
     }

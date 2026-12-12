@@ -3,23 +3,24 @@ package com.homeassistant.feature.todo.port.outbound
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 
 /**
- * Stores todos. Every read takes the reader and returns only the todos they can see now: those of their household
+ * Stores todos. Every read takes the viewer and returns only the todos they can see now: those of their household
  * whose top-level todo is shared with the household or with them.
  */
 interface TodoRepository {
-    /** The todo [id] when [reader] can see it. */
-    fun findVisible(id: TodoId, reader: UserId): Todo?
+    /** The todo [id] when [viewer] can see it. */
+    fun findVisible(id: TodoId, viewer: Viewer): Todo?
 
     /** The todos matching [criteria], at any depth, the soonest due first and undated last. */
     fun findVisibleMatching(criteria: TodoCriteria): List<Todo>
 
-    /** The todo [id] followed by every subtask under it, parents before their subtasks; empty when [reader] cannot see it. */
-    fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo>
+    /** The todo [id] followed by every subtask under it, parents before their subtasks; empty when [viewer] cannot see it. */
+    fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo>
 
     /**
      * The todos of every household due on [day] that are neither done nor canceled and whose due day has not been
@@ -44,12 +45,12 @@ interface TodoRepository {
 }
 
 /**
- * The todos [reader] can see that are in one of [statuses], only those assigned to [assignee] when it is given, only
+ * The todos [viewer] can see that are in one of [statuses], only those assigned to [assignee] when it is given, only
  * those due on or before [dueOnOrBefore] when it is given, and only those whose title contains [titleContains] when it
  * is given.
  */
 data class TodoCriteria(
-    val reader: UserId,
+    val viewer: Viewer,
     val statuses: Set<TodoStatus>,
     val assignee: UserId? = null,
     val dueOnOrBefore: LocalDate? = null,

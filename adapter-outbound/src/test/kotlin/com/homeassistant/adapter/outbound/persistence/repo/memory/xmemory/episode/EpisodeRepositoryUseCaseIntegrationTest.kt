@@ -3,6 +3,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -64,7 +65,8 @@ class EpisodeRepositoryUseCaseIntegrationTest {
                 PrepareEpisodeEmbedding(texts, stores.episodeEmbeddings),
             )
 
-            val reference = XMemorySearchService(search, episodeSearch).search(member, "question")
+            val memory = XMemorySearchService(search, episodeSearch) { stores.households.findMembershipOf(it)?.householdId }
+            val reference = memory.search(member, "question")
 
             assertTrue(reference.contains(publicEpisode.content))
             assertFalse(reference.contains(otherRestrictedEpisode.content))
@@ -78,11 +80,11 @@ class EpisodeRepositoryUseCaseIntegrationTest {
         withRepositories("component-placement-integration") { stores ->
             val access = AccessControl.restricted(listOf(UserId("other")))
             val episode = stores.saveEpisode(member, "incoming", access)
-            val before = stores.episodes.findVisibleTo(UserId("other"))
+            val before = stores.episodes.findVisibleTo(stores.memoryViewerOf(UserId("other")))
             val (component) = stores.components.save(EpisodeComponents(episode.id, listOf("fact")))
             assertEquals(access, component.access)
-            assertEquals(access, stores.components.findVisibleTo(UserId("other")).single().access)
-            assertEquals(before, stores.episodes.findVisibleTo(UserId("other")))
+            assertEquals(access, stores.components.findVisibleTo(stores.memoryViewerOf(UserId("other"))).single().access)
+            assertEquals(before, stores.episodes.findVisibleTo(stores.memoryViewerOf(UserId("other"))))
         }
     }
     private inline fun <T> withRepositories(prefix: String, block: (RepositoryStores) -> T): T {

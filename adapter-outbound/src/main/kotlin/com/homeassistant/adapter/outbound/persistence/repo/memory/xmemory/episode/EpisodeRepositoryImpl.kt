@@ -6,6 +6,7 @@ import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.E
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentAssignmentOutboxRepository
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
@@ -25,9 +26,9 @@ internal class EpisodeRepositoryImpl(
     private val clock: Clock = Clock.systemUTC(),
 ) : EpisodeRepository {
 
-    override fun findVisibleTo(userId: UserId): List<Episode> = db.read {
+    override fun findVisibleTo(viewer: Viewer): List<Episode> = db.read {
         EpisodeTable.selectAll()
-            .where(EpisodeAccessCondition.visibleTo(userId))
+            .where(EpisodeAccessCondition.visibleTo(viewer))
             .orderBy(EpisodeTable.id)
             .map { it.toEpisode() }
     }

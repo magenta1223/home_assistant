@@ -2,13 +2,13 @@ package com.homeassistant.adapter.outbound.persistence.repo.todo
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoAllowedUserTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.TodoTable
-import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
 import com.homeassistant.adapter.outbound.persistence.repo.notification.NotificationOutboxRepository
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
@@ -47,8 +47,8 @@ internal class TodoRepositoryImpl(
     private val clock: Clock = Clock.systemUTC(),
 ) : TodoRepository {
 
-    override fun findVisible(id: TodoId, reader: UserId): Todo? = db.read {
-        toTodos(TodoTable.selectAll().where { (TodoTable.id eq id.value) and visibleTo(reader) }).singleOrNull()
+    override fun findVisible(id: TodoId, viewer: Viewer): Todo? = db.read {
+        toTodos(TodoTable.selectAll().where { (TodoTable.id eq id.value) and visibleTo(viewer) }).singleOrNull()
     }
 
     override fun findVisibleMatching(criteria: TodoCriteria): List<Todo> = db.read {
@@ -63,9 +63,9 @@ internal class TodoRepositoryImpl(
         )
     }
 
-    override fun findVisibleSubtree(id: TodoId, reader: UserId): List<Todo> = db.read {
+    override fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo> = db.read {
         val path = TodoTable.select(TodoTable.path)
-            .where { (TodoTable.id eq id.value) and visibleTo(reader) }
+            .where { (TodoTable.id eq id.value) and visibleTo(viewer) }
             .singleOrNull()
             ?.get(TodoTable.path)
             ?: return@read emptyList()
@@ -161,7 +161,7 @@ internal class TodoRepositoryImpl(
     /** The SQL condition of [criteria]; a criterion that is not given adds no condition. */
     private fun matching(criteria: TodoCriteria): Op<Boolean> =
         listOfNotNull(
-            visibleTo(criteria.reader),
+            visibleTo(criteria.viewer),
             TodoTable.status inList criteria.statuses.map(TodoStatus::name),
             criteria.assignee?.let { TodoTable.assigneeId eq it.value },
             criteria.dueOnOrBefore?.let { TodoTable.dueDate lessEq it.toString() },
@@ -169,21 +169,26 @@ internal class TodoRepositoryImpl(
         ).reduce(Op<Boolean>::and)
 
     /**
-     * Todos [reader] can see now, as [AccessControl.isVisibleTo] decides for the top-level todo each one sits under:
-     * one of [reader]'s household that is shared with the household or names [reader].
+     * Todos [viewer] can see now, as [AccessControl.isVisibleTo] decides for the top-level todo each one sits under:
+     * one of [viewer]'s household that is shared with the household or names [viewer]; none when [viewer] is in no
+     * household.
      */
-    private fun visibleTo(reader: UserId): Op<Boolean> =
+    private fun visibleTo(viewer: Viewer): Op<Boolean> =
+        viewer.household?.let { household -> visibleIn(household, viewer.userId) } ?: Op.FALSE
+
+    /** Todos of [household] whose top-level todo is shared with the household or names [viewer]. */
+    private fun visibleIn(household: HouseholdId, viewer: UserId): Op<Boolean> =
         TodoTable.rootId inSubQuery TodoTable.select(TodoTable.id).where {
             TodoTable.parentId.isNull() and
-                (TodoTable.householdId inSubQuery HouseholdCondition.householdOf(reader)) and
+                (TodoTable.householdId eq household.value) and
                 (
                     (TodoTable.visibility eq Visibility.HOUSEHOLD.name) or
-                        (TodoTable.id inSubQuery allowedTodoIdsOf(reader))
+                        (TodoTable.id inSubQuery allowedTodoIdsOf(viewer))
                     )
         }
 
-    private fun allowedTodoIdsOf(reader: UserId): Query =
-        TodoAllowedUserTable.select(TodoAllowedUserTable.todoId).where { TodoAllowedUserTable.userId eq reader.value }
+    private fun allowedTodoIdsOf(viewer: UserId): Query =
+        TodoAllowedUserTable.select(TodoAllowedUserTable.todoId).where { TodoAllowedUserTable.userId eq viewer.value }
 
     /** The todos of [rows], with the members each restricted top-level one is shared with. */
     private fun toTodos(rows: Query): List<Todo> {

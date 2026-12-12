@@ -4,6 +4,7 @@ import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.component.ComponentRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.embedding.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episode.EpisodeRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -55,8 +56,8 @@ class GroupRepositoryTest {
             listOf(record.id)))
         val components = ComponentRepositoryImpl(db)
         val ids = committed.map { components.save(EpisodeComponents(it.id, listOf("knowledge of ${it.content}"))).single().id }.toSet()
-        val beforeComponents = components.findVisibleTo(user)
-        val beforeEpisodes = episodes.findVisibleTo(user)
+        val beforeComponents = components.findVisibleTo(db.memoryViewerOf(user))
+        val beforeEpisodes = episodes.findVisibleTo(db.memoryViewerOf(user))
         assertEquals(3, organizePending(db, 2, limit = 3))
         val split = GroupRepositoryImpl(db).findSnapshot(TEST_HOUSEHOLD).groups.map { it.group.componentIds.size }
         assertEquals(listOf(1, 2), split.sorted())
@@ -67,8 +68,8 @@ class GroupRepositoryTest {
         assertEquals(ids, snapshot.groups.flatMap { it.group.componentIds }.toSet())
         assertEquals(ids.size, snapshot.groups.sumOf { it.group.componentIds.size })
         assertTrue(snapshot.groups.all { it.group.componentIds.size <= 2 })
-        assertEquals(beforeComponents, components.findVisibleTo(user))
-        assertEquals(beforeEpisodes, episodes.findVisibleTo(user))
+        assertEquals(beforeComponents, components.findVisibleTo(db.memoryViewerOf(user)))
+        assertEquals(beforeEpisodes, episodes.findVisibleTo(db.memoryViewerOf(user)))
         val resubmitted = assertIs<SourceRecordSaveResult.Saved>(sources.save(source, listOf(SourceRecordDraft("test", "original")), SUBMITTER, TEST_HOUSEHOLD, AccessControl.restricted(listOf(user))))
         assertEquals(1, resubmitted.alreadyStoredRecords.size)
     }
@@ -168,12 +169,12 @@ class GroupRepositoryTest {
         val components = ComponentRepositoryImpl(db)
 
         listOf("a", "b", "c").map(::UserId).forEach { user ->
-            val readable = components.findVisibleTo(user).map { it.id }.toSet()
+            val readable = components.findVisibleTo(db.memoryViewerOf(user)).map { it.id }.toSet()
             val expected = stored.mapNotNull { group ->
                 val visible = group.group.componentIds.filter { it in readable }.toSet()
                 if (visible.isEmpty()) null else group.copy(group = Group(group.group.id, visible))
             }
-            assertEquals(expected, repository.findVisibleTo(user))
+            assertEquals(expected, repository.findVisibleTo(db.memoryViewerOf(user)))
         }
     }
 

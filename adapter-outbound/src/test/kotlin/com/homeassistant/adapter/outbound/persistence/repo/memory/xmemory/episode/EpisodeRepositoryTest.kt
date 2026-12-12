@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.repo.TEST_HOUSEHOLD
 import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdRepositoryImpl
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.adapter.outbound.persistence.repo.source.SourceRecordRepositoryImpl
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
@@ -43,7 +44,7 @@ class EpisodeRepositoryTest {
                 database,
                 Clock.fixed(Instant.parse("2027-01-01T00:00:00Z"), ZoneOffset.UTC),
             )
-            val stored = laterReader.findVisibleTo(userId).single()
+            val stored = laterReader.findVisibleTo(database.memoryViewerOf(userId)).single()
 
             assertEquals(createdAt.toEpochMilli(), saved.createdAt)
             assertEquals(saved.createdAt, stored.createdAt)
@@ -73,9 +74,9 @@ class EpisodeRepositoryTest {
                 uploader,
             )
 
-            assertEquals(1, episodes.findVisibleTo(uploader).size)
-            assertEquals(1, episodes.findVisibleTo(participant).size)
-            assertEquals(0, episodes.findVisibleTo(otherMember).size)
+            assertEquals(1, episodes.findVisibleTo(database.memoryViewerOf(uploader)).size)
+            assertEquals(1, episodes.findVisibleTo(database.memoryViewerOf(participant)).size)
+            assertEquals(0, episodes.findVisibleTo(database.memoryViewerOf(otherMember)).size)
         } finally {
             Files.deleteIfExists(databasePath)
         }
@@ -105,9 +106,9 @@ class EpisodeRepositoryTest {
 
             episodes.save(proposal, member1)
 
-            assertEquals(0, episodes.findVisibleTo(member1).size)
-            assertEquals(1, episodes.findVisibleTo(member2).size)
-            assertEquals(0, episodes.findVisibleTo(member3).size)
+            assertEquals(0, episodes.findVisibleTo(database.memoryViewerOf(member1)).size)
+            assertEquals(1, episodes.findVisibleTo(database.memoryViewerOf(member2)).size)
+            assertEquals(0, episodes.findVisibleTo(database.memoryViewerOf(member3)).size)
         } finally {
             Files.deleteIfExists(databasePath)
         }

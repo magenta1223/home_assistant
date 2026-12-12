@@ -2,6 +2,7 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
+import com.homeassistant.adapter.outbound.persistence.repo.memoryViewerOf
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
@@ -26,8 +27,8 @@ class HouseholdVisibilityTest {
         stores.join(HOME, listOf(CREATOR, MEMBER))
         val episode = stores.saveEpisode(CREATOR, HOME, "보일러 점검은 매년 가을")
 
-        assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(MEMBER).map { it.id })
-        assertEquals(listOf("fact"), stores.components.findVisibleTo(MEMBER).map { it.statement })
+        assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(stores.memoryViewerOf(MEMBER)).map { it.id })
+        assertEquals(listOf("fact"), stores.components.findVisibleTo(stores.memoryViewerOf(MEMBER)).map { it.statement })
     }
 
     @Test
@@ -36,8 +37,8 @@ class HouseholdVisibilityTest {
         stores.join(OTHER_HOME, listOf(NEIGHBOR))
         stores.saveEpisode(CREATOR, HOME, "현관 비밀번호는 매달 바뀐다")
 
-        assertTrue(stores.episodes.findVisibleTo(NEIGHBOR).isEmpty())
-        assertTrue(stores.components.findVisibleTo(NEIGHBOR).isEmpty())
+        assertTrue(stores.episodes.findVisibleTo(stores.memoryViewerOf(NEIGHBOR)).isEmpty())
+        assertTrue(stores.components.findVisibleTo(stores.memoryViewerOf(NEIGHBOR)).isEmpty())
     }
 
     @Test
@@ -47,8 +48,8 @@ class HouseholdVisibilityTest {
 
         stores.join(OTHER_HOME, listOf(MEMBER))
 
-        assertTrue(stores.episodes.findVisibleTo(MEMBER).isEmpty())
-        assertTrue(stores.components.findVisibleTo(MEMBER).isEmpty())
+        assertTrue(stores.episodes.findVisibleTo(stores.memoryViewerOf(MEMBER)).isEmpty())
+        assertTrue(stores.components.findVisibleTo(stores.memoryViewerOf(MEMBER)).isEmpty())
     }
 
     @Test
@@ -58,8 +59,8 @@ class HouseholdVisibilityTest {
 
         stores.join(OTHER_HOME, listOf(CREATOR))
 
-        assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(MEMBER).map { it.id })
-        assertEquals(listOf("fact"), stores.components.findVisibleTo(MEMBER).map { it.statement })
+        assertEquals(listOf(episode.id), stores.episodes.findVisibleTo(stores.memoryViewerOf(MEMBER)).map { it.id })
+        assertEquals(listOf("fact"), stores.components.findVisibleTo(stores.memoryViewerOf(MEMBER)).map { it.statement })
     }
 
     @Test
@@ -91,7 +92,7 @@ class HouseholdVisibilityTest {
     }
 
     private fun RepositoryStores.contentOf(episodeId: Int): String =
-        episodes.findVisibleTo(CREATOR).single { it.id == episodeId }.content
+        episodes.findVisibleTo(memoryViewerOf(CREATOR)).single { it.id == episodeId }.content
 
     private fun withStores(test: (RepositoryStores) -> Unit) {
         val path = Files.createTempFile("household-visibility", ".db")

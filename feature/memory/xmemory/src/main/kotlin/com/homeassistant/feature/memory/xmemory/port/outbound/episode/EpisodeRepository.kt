@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.sharedkernel.UserId
@@ -13,8 +14,8 @@ data class EpisodeBatch(
 
 /** Stored canonical episodes. Every condition is applied by the storage, so no caller filters what it has already read. */
 interface EpisodeRepository {
-    /** The episodes [userId] can read, oldest first. */
-    fun findVisibleTo(userId: UserId): List<Episode>
+    /** The episodes [viewer] can read, oldest first. */
+    fun findVisibleTo(viewer: Viewer): List<Episode>
 
     /**
      * Atomically commits [batch] and returns its canonical episodes.

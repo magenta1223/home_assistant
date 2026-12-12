@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -8,7 +9,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.component.Componen
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.sharedkernel.UserId
 
 /**
  * xMemory-style search. Candidate Groups are the nearest Groups and their kNN neighbor Groups, which reach context
@@ -24,12 +24,13 @@ class ComponentSearcher(
     private val settings: ComponentSearchSettings = ComponentSearchSettings(),
     private val backbone: BackboneSelection = BackboneSelection(),
 ) {
-    fun search(userId: UserId, query: String): List<Component> {
-        val readable = components.findVisibleTo(userId)
+    /** The backbone Components [viewer] can read for [query]. */
+    fun search(viewer: Viewer, query: String): List<Component> {
+        val readable = components.findVisibleTo(viewer)
         val vectors = readable.associate { it.id to componentEmbeddings.prepare(it).vector }
         if (vectors.isEmpty()) return emptyList()
         val question = queries.embedQuery(query.trim())
-        val kept = backbone.select(candidateComponents(userId, question, vectors), vectors, question, settings.componentLimit)
+        val kept = backbone.select(candidateComponents(viewer, question, vectors), vectors, question, settings.componentLimit)
         val byId = readable.associateBy { it.id }
         return kept.map { byId.getValue(it) }
     }
@@ -38,8 +39,8 @@ class ComponentSearcher(
      * The readable Components of the backbone candidate Groups, and the nearest [ComponentSearchSettings.componentPool]
      * readable Components.
      */
-    private fun candidateComponents(userId: UserId, question: EmbeddingVector, vectors: Map<Int, EmbeddingVector>): Set<Int> {
-        val byId = groups.findVisibleTo(userId).associateBy { it.group.id }
+    private fun candidateComponents(viewer: Viewer, question: EmbeddingVector, vectors: Map<Int, EmbeddingVector>): Set<Int> {
+        val byId = groups.findVisibleTo(viewer).associateBy { it.group.id }
         val groupCentroids = byId.mapValues { it.value.centroid }
         val candidates = candidateGroups(question, groupCentroids)
         val backboneGroups = backbone.select(candidates, groupCentroids, question, settings.groupLimit)

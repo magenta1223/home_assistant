@@ -2,10 +2,9 @@ package com.homeassistant.adapter.outbound.persistence.repo.memory.xmemory.episo
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeTable
 import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.EpisodeViewerTable
-import com.homeassistant.adapter.outbound.persistence.repo.identity.HouseholdCondition
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
-import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -17,11 +16,16 @@ import org.jetbrains.exposed.sql.or
 
 /** The [AccessControl] rules as conditions on [EpisodeTable], so access is decided by the query instead of after it. */
 internal object EpisodeAccessCondition {
-    /** Episodes [userId] can read, as [AccessControl.isVisibleTo] with the household of each episode. */
-    fun visibleTo(userId: UserId): Op<Boolean> =
-        sharedWith(EpisodeTable.householdId inSubQuery HouseholdCondition.householdOf(userId)) or
-            (EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
-                .where { EpisodeViewerTable.userId eq userId.value })
+    /**
+     * Episodes [viewer] can read, as [AccessControl.isVisibleTo] with the household of each episode: the HOUSEHOLD
+     * episodes of [viewer]'s household, and the episodes that name [viewer].
+     */
+    fun visibleTo(viewer: Viewer): Op<Boolean> {
+        val namingViewer = EpisodeTable.id inSubQuery EpisodeViewerTable.select(EpisodeViewerTable.episodeId)
+            .where { EpisodeViewerTable.userId eq viewer.userId.value }
+        val household = viewer.household ?: return namingViewer
+        return sharedWith(EpisodeTable.householdId eq household.value) or namingViewer
+    }
 
     /**
      * Episodes of [household] everyone who can read [access] there can also read, as [AccessControl.covers]: only

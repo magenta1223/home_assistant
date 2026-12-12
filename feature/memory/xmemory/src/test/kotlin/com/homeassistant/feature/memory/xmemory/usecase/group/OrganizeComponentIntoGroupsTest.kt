@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.group
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.group.*
@@ -18,7 +19,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
-import com.homeassistant.sharedkernel.UserId
 import java.util.concurrent.CancellationException
 import kotlin.test.*
 
@@ -115,7 +115,7 @@ class OrganizeComponentIntoGroupsTest {
             override fun save(embedding: Embedding<ComponentEmbeddingKey>) = cache.getOrPut(embedding.key) { embedding }
         }
         private val groups = object : GroupRepository {
-            override fun findVisibleTo(userId: UserId) = error("organization never searches Groups")
+            override fun findVisibleTo(viewer: Viewer) = error("organization never searches Groups")
             override fun findSnapshot(household: HouseholdId): GroupSnapshot { reads++; return snapshot }
             override fun findGroupedHouseholds() = error("placement never merges")
             override fun save(change: GroupChange): List<Group> { writes.add(change); return write(change) }

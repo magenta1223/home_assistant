@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.component
 
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
@@ -92,7 +93,8 @@ class AssignEpisodeToComponentsTest {
         })
         private val componentRepository = object : ComponentRepository {
             override fun findCovering(access: AccessControl, household: HouseholdId) = components.filter { it.access.covers(access) }
-            override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
+            override fun findVisibleTo(viewer: Viewer) =
+                components.filter { it.isVisibleTo(viewer.userId, ownerHousehold = setOf(viewer.userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents): List<Component> {
                 check(extracted.add(extraction.episodeId))

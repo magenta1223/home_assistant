@@ -4,6 +4,7 @@ import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutcome
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
+import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
@@ -185,7 +186,7 @@ class XMemoryUpdateServiceTest {
 
         /** Stores each extracted Episode as id 100 + its record id and queues it for assignment like the real outbox. */
         private val episodes = object : EpisodeRepository {
-            override fun findVisibleTo(userId: UserId) = error("extraction never searches Episodes")
+            override fun findVisibleTo(viewer: Viewer) = error("extraction never searches Episodes")
             override fun save(batch: EpisodeBatch) = batch.proposals.map { proposal ->
                 val id = 100 + proposal.evidenceIds.single()
                 pending += id
@@ -248,7 +249,8 @@ class XMemoryUpdateServiceTest {
         }
         private val componentRepository = object : ComponentRepository {
             override fun findCovering(access: AccessControl, household: HouseholdId) = components.filter { it.access.covers(access) }
-            override fun findVisibleTo(userId: UserId) = components.filter { it.isVisibleTo(userId, ownerHousehold = setOf(userId)) }
+            override fun findVisibleTo(viewer: Viewer) =
+                components.filter { it.isVisibleTo(viewer.userId, ownerHousehold = setOf(viewer.userId)) }
             override fun findUngroupedAfter(afterId: Int, limit: Int) = error("assignment never places Components")
             override fun save(extraction: EpisodeComponents) = extraction.statements.map {
                 Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD, HouseholdId("household-1")).also(components::add)
@@ -266,13 +268,13 @@ class XMemoryUpdateServiceTest {
 
         private val unplacedComponents = object : ComponentRepository {
             override fun findCovering(access: AccessControl, household: HouseholdId) = (1..unplaced).map(::unplacedComponent)
-            override fun findVisibleTo(userId: UserId) = (1..unplaced).map(::unplacedComponent)
+            override fun findVisibleTo(viewer: Viewer) = (1..unplaced).map(::unplacedComponent)
             override fun findUngroupedAfter(afterId: Int, limit: Int) =
                 (afterId + 1..unplaced).take(limit).map(::unplacedComponent)
             override fun save(extraction: EpisodeComponents) = error("organization never saves Components")
         }
         private val groups = object : GroupRepository {
-            override fun findVisibleTo(userId: UserId) = error("organization never searches Groups")
+            override fun findVisibleTo(viewer: Viewer) = error("organization never searches Groups")
             override fun findSnapshot(household: HouseholdId) = snapshot
             override fun findGroupedHouseholds() = listOf(HouseholdId("household-1"))
             override fun save(change: GroupChange): List<Group> {

@@ -1,7 +1,7 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.inbound.scheduler.UpdateMemoryWorker
 import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
+import com.homeassistant.feature.memory.xmemory.adapter.inbound.scheduler.UpdateMemoryWorker
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
 import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.usecase.SourceRecordsService
@@ -25,7 +25,7 @@ object ApplicationServicesFactory {
         val memory = when (memoryMethod()) {
             MemoryMethod.XMEMORY ->
                 XMemoryModule(
-                    repositories,
+                    db,
                     embeddings.generator,
                     completionClient,
                     groupSettings,

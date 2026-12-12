@@ -1,6 +1,6 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.outbound.embedding.ollama.ManagedOllamaEmbeddingFactory
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.ManagedOllamaEmbeddingFactory
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env

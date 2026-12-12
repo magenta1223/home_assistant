@@ -1,6 +1,6 @@
 package com.homeassistant.app.setup
 
-import com.homeassistant.adapter.outbound.embedding.ollama.install.OllamaEmbeddingSetup
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.install.OllamaEmbeddingSetup
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
 

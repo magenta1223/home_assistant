@@ -1,7 +1,6 @@
 package com.homeassistant.adapter.outbound.persistence.db
 
 import com.homeassistant.adapter.outbound.persistence.db.tables.*
-import com.homeassistant.adapter.outbound.persistence.db.tables.memory.xmemory.*
 import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.sql.SchemaUtils
 import java.io.File
@@ -18,7 +17,7 @@ class SchemaMigrationTest {
         val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*ALL_TABLES) })
-        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
+        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
         assertFalse(dir.resolve("backups").exists())
     }
 
@@ -118,9 +117,7 @@ class SchemaMigrationTest {
 
     private companion object {
         val ALL_TABLES = arrayOf(
-            EpisodeTable, EpisodeEvidenceTable, EpisodeViewerTable, ComponentTable, ComponentExtractionTable,
-            EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, ComponentAssignmentOutboxTable,
-            SourceRecordExtractionTable, ChatSessionTable, ActiveChatSessionTable, FinanceTransactionTable,
+            ChatSessionTable, ActiveChatSessionTable, FinanceTransactionTable,
             PaymentMethodSettingTable, RoutingAccountTable, TodoTable, TodoAllowedUserTable,
         )
     }

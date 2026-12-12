@@ -1,0 +1,107 @@
+package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
+
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentOutboxTable.COMPLETED
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentOutboxTable.FAILED
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentOutboxTable.PENDING
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentOutboxTable.PROCESSING
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
+import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.sharedkernel.HouseholdId
+import org.jetbrains.exposed.sql.*
+
+/** Keeps in [db] the Episodes waiting to be assigned to Components. */
+class ComponentAssignmentOutboxRepository(private val db: SqliteDatabases) : ComponentAssignmentOutbox {
+    override fun claimReady(
+        limit: Int,
+        now: Long,
+        retryBefore: Long,
+        staleProcessingBefore: Long,
+        maxAttempts: Int,
+    ): List<ComponentAssignmentTask> = db.write {
+        require(limit > 0 && maxAttempts > 0)
+        val ready = readyCondition(retryBefore, staleProcessingBefore, maxAttempts)
+        val rows = (ComponentAssignmentOutboxTable innerJoin EpisodeTable).selectAll()
+            .where { ready }
+            .orderBy(ComponentAssignmentOutboxTable.id)
+            .limit(limit)
+            .toList()
+        rows.mapNotNull { row ->
+            val outboxId = row[ComponentAssignmentOutboxTable.id]
+            val episodeId = row[ComponentAssignmentOutboxTable.episodeId]
+            if (isExtracted(episodeId)) {
+                ComponentAssignmentOutboxTable.update({ ComponentAssignmentOutboxTable.id eq outboxId }) {
+                    it[status] = COMPLETED
+                    it[lastError] = null
+                    it[updatedAt] = now
+                }
+                return@mapNotNull null
+            }
+            val attempt = row[ComponentAssignmentOutboxTable.attempts] + 1
+            val claimed = ComponentAssignmentOutboxTable.update({ (ComponentAssignmentOutboxTable.id eq outboxId) and ready }) {
+                it[status] = PROCESSING
+                it[attempts] = attempt
+                it[updatedAt] = now
+            }
+            if (claimed == 0) return@mapNotNull null
+            val episode = with(EpisodeRepositoryImpl(this@ComponentAssignmentOutboxRepository.db)) { row.toEpisode() }
+            ComponentAssignmentTask(outboxId, attempt, episode, HouseholdId(row[EpisodeTable.householdId]))
+        }
+    }
+
+    override fun markCompleted(outboxId: Int, expectedAttempt: Int, now: Long): Boolean =
+        transition(outboxId, expectedAttempt, COMPLETED, null, now)
+
+    override fun markFailed(outboxId: Int, expectedAttempt: Int, error: String, now: Long): Boolean =
+        transition(outboxId, expectedAttempt, FAILED, error.take(MAX_ERROR_LENGTH), now)
+
+    override fun enqueueUnassigned(now: Long): Int = db.write {
+        val episodeIds = EpisodeTable.select(EpisodeTable.id).where {
+            notExists(ComponentExtractionTable.selectAll().where { ComponentExtractionTable.episodeId eq EpisodeTable.id }) and
+                notExists(ComponentAssignmentOutboxTable.selectAll().where { ComponentAssignmentOutboxTable.episodeId eq EpisodeTable.id })
+        }.map { it[EpisodeTable.id] }
+        episodeIds.forEach { enqueue(it, now) }
+        episodeIds.size
+    }
+
+    private fun transition(outboxId: Int, expectedAttempt: Int, next: String, error: String?, now: Long): Boolean =
+        db.write {
+            ComponentAssignmentOutboxTable.update({
+                (ComponentAssignmentOutboxTable.id eq outboxId) and
+                    (ComponentAssignmentOutboxTable.status eq PROCESSING) and
+                    (ComponentAssignmentOutboxTable.attempts eq expectedAttempt)
+            }) {
+                it[status] = next
+                it[lastError] = error
+                it[updatedAt] = now
+            } == 1
+        }
+
+    private fun isExtracted(episodeId: Int): Boolean =
+        ComponentExtractionTable.select(ComponentExtractionTable.episodeId).where { ComponentExtractionTable.episodeId eq episodeId }.any()
+
+    private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =
+        SqlExpressionBuilder.run {
+            (ComponentAssignmentOutboxTable.status eq PENDING) or
+                ((ComponentAssignmentOutboxTable.status eq FAILED) and
+                    (ComponentAssignmentOutboxTable.updatedAt lessEq retryBefore) and
+                    (ComponentAssignmentOutboxTable.attempts less maxAttempts)) or
+                ((ComponentAssignmentOutboxTable.status eq PROCESSING) and
+                    (ComponentAssignmentOutboxTable.updatedAt lessEq staleProcessingBefore))
+        }
+
+    companion object {
+        /** Adds the queue row for an episode inside the caller's transaction; an existing row is kept. */
+        internal fun enqueue(episodeId: Int, now: Long) {
+            ComponentAssignmentOutboxTable.insertIgnore {
+                it[ComponentAssignmentOutboxTable.episodeId] = episodeId
+                it[status] = PENDING
+                it[attempts] = 0
+                it[lastError] = null
+                it[updatedAt] = now
+            }
+        }
+
+        private const val MAX_ERROR_LENGTH = 2_000
+    }
+}

@@ -12,14 +12,12 @@ dependencies {
     implementation(project(":feature:finance:impl"))
     implementation(project(":feature:sourceimport:impl"))
     implementation(project(":feature:chat:impl"))
-    implementation(project(":feature:memory:xmemory"))
     implementation(project(":feature:todo:impl"))
     implementation(project(":platform:notification:impl"))
 
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.schema.generator.json)
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
     implementation(libs.sqlite.jdbc)

@@ -1,12 +1,18 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.outbound.memory.xmemory.componentextraction.ComponentExtractorImpl
-import com.homeassistant.adapter.outbound.memory.xmemory.episodeextraction.EpisodeExtractorImpl
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.IdentityHouseholdMembers
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.componentextraction.ComponentExtractorImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.episodeextraction.EpisodeExtractorImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentOutboxRepository
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentEmbeddingRepositoryImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentRepositoryImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.EpisodeEmbeddingRepositoryImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.EpisodeExtractionQueueRepository
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.EpisodeRepositoryImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.GroupRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupMergePolicy
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupOrganizationPlanner
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPlacementPolicy
@@ -27,6 +33,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentI
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceRecords
 import com.homeassistant.platform.llm.CompletionClient
+import com.homeassistant.platform.persistence.SqliteDatabases
 
 /**
  * Assembles the xMemory method: Episodes extracted from stored source records, Components and Groups built from them,
@@ -34,49 +41,53 @@ import com.homeassistant.platform.llm.CompletionClient
  * module.
  */
 internal class XMemoryModule(
-    repositories: RepositoryStores,
+    db: SqliteDatabases,
     embeddings: EmbeddingGenerator,
     completionClient: CompletionClient,
     groupSettings: GroupPolicySettings,
     memberships: HouseholdMemberships,
     sourceRecords: SourceRecords,
 ) {
-    private val episodeEmbeddings = PrepareEpisodeEmbedding(embeddings, repositories.episodeEmbeddings)
-    private val componentEmbeddings = PrepareComponentEmbedding(embeddings, repositories.componentEmbeddings)
+    private val episodes = EpisodeRepositoryImpl(db)
+    private val episodeExtractionQueue = EpisodeExtractionQueueRepository(db)
+    private val components = ComponentRepositoryImpl(db)
+    private val groups = GroupRepositoryImpl(db)
+    private val episodeEmbeddings = PrepareEpisodeEmbedding(embeddings, EpisodeEmbeddingRepositoryImpl(db))
+    private val componentEmbeddings = PrepareComponentEmbedding(embeddings, ComponentEmbeddingRepositoryImpl(db))
 
     /** Memorizes stored source records as Episodes, Components and Groups. */
     val updateMemory: UpdateMemory = XMemoryUpdateService(
         sourceRecords,
-        repositories.episodeExtractionQueue,
-        ExtractEpisodes(EpisodeExtractorImpl(completionClient), repositories.episodes),
-        repositories.componentAssignmentOutbox,
-        repositories.components,
+        episodeExtractionQueue,
+        ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
+        ComponentAssignmentOutboxRepository(db),
+        components,
         AssignEpisodeToComponents(
-            repositories.components,
+            components,
             episodeEmbeddings,
             componentEmbeddings,
             ComponentExtractorImpl(completionClient),
         ),
         OrganizeComponentIntoGroups(
-            repositories.groups,
+            groups,
             componentEmbeddings,
             GroupOrganizationPlanner(GroupPlacementPolicy(groupSettings), GroupSplitPolicy(groupSettings)),
         ),
-        MergeSmallGroups(repositories.groups, GroupMergePolicy(groupSettings)),
+        MergeSmallGroups(groups, GroupMergePolicy(groupSettings)),
     )
 
     /** Queues the source records sourceimport announces for Episode extraction. */
-    val sourceRecordsStored: SourceRecordsStoredListener = QueueStoredSourceRecords(repositories.episodeExtractionQueue)
+    val sourceRecordsStored: SourceRecordsStoredListener = QueueStoredSourceRecords(episodeExtractionQueue)
 
     /** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */
     val searchMemory: SearchMemory = XMemorySearchService(
         ComponentSearcher(
-            components = repositories.components,
-            groups = repositories.groups,
+            components = components,
+            groups = groups,
             queries = embeddings,
             componentEmbeddings = componentEmbeddings,
         ),
-        EpisodeSearcher(repositories.episodes, embeddings, episodeEmbeddings),
+        EpisodeSearcher(episodes, embeddings, episodeEmbeddings),
         IdentityHouseholdMembers(memberships),
     )
 }

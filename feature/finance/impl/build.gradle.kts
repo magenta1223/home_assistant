@@ -18,5 +18,6 @@ dependencies {
     testImplementation(libs.ktor.server.content.negotiation)
     testImplementation(libs.ktor.serialization.kotlinx.json)
     testImplementation(libs.ktor.server.test.host)
+    testImplementation(testFixtures(project(":platform:llm")))
     testImplementation(libs.kotlin.test)
 }

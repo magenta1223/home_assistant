@@ -39,7 +39,7 @@ class InboundAdapterDependencyTest {
     private companion object {
         val MODULE_PACKAGES = listOf("com.homeassistant.feature.", "com.homeassistant.platform.")
         val API = Regex("""com\.homeassistant\.(feature|platform)\.\w+\.api\..+""")
-        val MODULE_INBOUND_ADAPTER = Regex("""com\.homeassistant\.(feature|platform)\.\w+\.adapter\.inbound\..+""")
+        val MODULE_INBOUND_ADAPTER = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.adapter\.inbound\..+""")
         val API_INBOUND_PORT = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.api\.port\.inbound\..+""")
         val SCHEDULER_ALLOWED_PACKAGES = listOf(
             "com.homeassistant.platform.runtime.",

@@ -1,6 +1,5 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryFactory
 import com.homeassistant.feature.memory.xmemory.adapter.inbound.scheduler.UpdateMemoryWorker
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
 import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
@@ -18,7 +17,6 @@ object ApplicationServicesFactory {
     ): ApplicationServices {
         val completionClient = AgentClientFactory.completion()
         val db = DatabaseFactory.init(dbPath)
-        val repositories = RepositoryFactory.create(db)
         val identity = IdentityModule(db)
         val embeddings = EmbeddingModule()
         val sourceRecords = SourceRecordsService(SourceRecordRepositoryImpl(db))
@@ -40,7 +38,7 @@ object ApplicationServicesFactory {
             identity.households,
             listOf(memory.sourceRecordsStored),
         )
-        val chat = ChatModule(repositories)
+        val chat = ChatModule(db)
         val finance = FinanceModule(db, identity.households)
         val notification = NotificationModule(db)
         val todo = TodoModule(db, notification.enqueueNotifications, identity.households, identity.households)

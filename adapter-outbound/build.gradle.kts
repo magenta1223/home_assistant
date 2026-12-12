@@ -10,7 +10,6 @@ dependencies {
     implementation(project(":platform:persistence"))
     implementation(project(":feature:identity:impl"))
     implementation(project(":feature:sourceimport:impl"))
-    implementation(project(":feature:chat:impl"))
 
 
     implementation(libs.kotlinx.serialization.json)

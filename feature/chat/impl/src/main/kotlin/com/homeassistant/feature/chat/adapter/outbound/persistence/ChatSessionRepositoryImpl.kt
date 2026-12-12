@@ -1,0 +1,89 @@
+package com.homeassistant.feature.chat.adapter.outbound.persistence
+
+import com.homeassistant.feature.chat.port.outbound.ChatId
+import com.homeassistant.feature.chat.port.outbound.ChatSession
+import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
+import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
+import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
+import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
+import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
+import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.sharedkernel.UserId
+import org.jetbrains.exposed.sql.Op
+import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.update
+
+/** Keeps each user's chat sessions, and which one is active, in [db]. */
+class ChatSessionRepositoryImpl(
+    private val db: SqliteDatabases,
+) : ChatSessionRepository {
+    override fun findActiveByUser(userId: UserId): ChatSession? = db.read {
+        findActive(ActiveChatSessionTable.userId eq userId.value).singleOrNull()
+    }
+
+    override fun save(start: ChatSessionStart): ChatSession = db.write {
+        val id = ChatSessionTable.insert {
+            it[userId] = start.userId.value
+            it[conversationId] = start.chatId.value
+            it[createdAt] = start.now
+            it[lastActiveAt] = start.now
+        }[ChatSessionTable.id]
+        ActiveChatSessionTable.deleteWhere { userId eq start.userId.value }
+        ActiveChatSessionTable.insert {
+            it[userId] = start.userId.value
+            it[sessionId] = id
+        }
+        sessionRow(id).toSession()
+    }
+
+    override fun save(renewal: ChatSessionRenewal): ChatSession = db.write {
+        findActive(isActive(renewal.userId, renewal.sessionId)).singleOrNull()
+            ?: throw ChatSessionConflict(renewal.sessionId)
+        ChatSessionTable.update({ ChatSessionTable.id eq renewal.sessionId }) {
+            it[lastActiveAt] = renewal.now
+        }
+        sessionRow(renewal.sessionId).toSession()
+    }
+
+    override fun save(deactivation: ChatSessionDeactivation): List<ChatSession> = db.write {
+        val deactivated = findActive(
+            when (deactivation) {
+                is ChatSessionDeactivation.OfSession -> isActive(deactivation.userId, deactivation.sessionId)
+                is ChatSessionDeactivation.IdleSince -> ChatSessionTable.lastActiveAt lessEq deactivation.beforeInclusive
+            },
+        )
+        deactivated.forEach { session ->
+            ActiveChatSessionTable.deleteWhere { isActive(session.userId, session.id) }
+        }
+        deactivated
+    }
+
+    private fun findActive(condition: Op<Boolean>): List<ChatSession> =
+        (ActiveChatSessionTable innerJoin ChatSessionTable)
+            .selectAll()
+            .where { condition }
+            .map { it.toSession() }
+
+    private fun isActive(userId: UserId, sessionId: Int): Op<Boolean> =
+        (ActiveChatSessionTable.userId eq userId.value) and (ActiveChatSessionTable.sessionId eq sessionId)
+
+    private fun sessionRow(id: Int): ResultRow =
+        ChatSessionTable.selectAll()
+            .where { ChatSessionTable.id eq id }
+            .single()
+
+    private fun ResultRow.toSession(): ChatSession =
+        ChatSession(
+            id = this[ChatSessionTable.id],
+            userId = UserId(this[ChatSessionTable.userId]),
+            chatId = ChatId(this[ChatSessionTable.conversationId]),
+            createdAt = this[ChatSessionTable.createdAt],
+            lastActiveAt = this[ChatSessionTable.lastActiveAt],
+        )
+}

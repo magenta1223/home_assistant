@@ -18,5 +18,6 @@ dependencies {
     implementation(libs.sqlite.jdbc)
     implementation(libs.logback.classic)
 
+    testImplementation(testFixtures(project(":platform:llm")))
     testImplementation(libs.kotlin.test)
 }

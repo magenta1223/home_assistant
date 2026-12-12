@@ -1,8 +1,8 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.inbound.scheduler.DueReminderWorker
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.feature.todo.adapter.inbound.scheduler.DueReminderWorker
 import com.homeassistant.feature.todo.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.todo.adapter.outbound.IdentityPermissionPolicy
 import com.homeassistant.feature.todo.adapter.outbound.persistence.TodoRepositoryImpl

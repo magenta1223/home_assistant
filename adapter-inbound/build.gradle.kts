@@ -8,8 +8,8 @@ dependencies {
     implementation(project(":platform:runtime"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:web"))
-    implementation(project(":feature:memory:api"))
-    implementation(project(":feature:chat:api"))
+    implementation(project(":feature:memory:xmemory"))
+    implementation(project(":feature:chat:impl"))
     implementation(project(":feature:todo:impl"))
     implementation(project(":feature:finance:impl"))
     implementation(project(":platform:notification:impl"))
@@ -23,7 +23,6 @@ dependencies {
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
-    implementation(libs.mcp.kotlin.sdk.server)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test)

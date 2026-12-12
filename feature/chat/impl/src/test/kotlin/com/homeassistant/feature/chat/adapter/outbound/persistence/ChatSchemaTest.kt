@@ -1,0 +1,25 @@
+package com.homeassistant.feature.chat.adapter.outbound.persistence
+
+import com.homeassistant.platform.persistence.DatabaseFactory
+import org.jetbrains.exposed.sql.SchemaUtils
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class ChatSchemaTest {
+    @Test
+    fun `the migrated schema holds the chat tables as they are declared`() {
+        val dir = Files.createTempDirectory("chat-schema").toFile()
+        try {
+            val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
+
+            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*CHAT_TABLES) })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    private companion object {
+        val CHAT_TABLES = arrayOf(ChatSessionTable, ActiveChatSessionTable)
+    }
+}

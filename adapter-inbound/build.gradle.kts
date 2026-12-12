@@ -11,7 +11,7 @@ dependencies {
     implementation(project(":feature:memory:api"))
     implementation(project(":feature:chat:api"))
     implementation(project(":feature:todo:impl"))
-    implementation(project(":feature:finance:api"))
+    implementation(project(":feature:finance:impl"))
     implementation(project(":platform:notification:impl"))
     implementation(project(":feature:sourceimport:impl"))
     implementation(project(":feature:identity:impl"))
@@ -23,7 +23,6 @@ dependencies {
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
-    implementation(libs.poi.ooxml)
     implementation(libs.mcp.kotlin.sdk.server)
 
     testImplementation(libs.ktor.server.test.host)

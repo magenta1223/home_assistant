@@ -1,8 +1,8 @@
 package com.homeassistant.adapter.inbound.mcp
 
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.finance.adapter.inbound.mcp.addFinanceTools
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
-import com.homeassistant.feature.finance.api.port.inbound.TransactionSearch
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
@@ -24,15 +24,12 @@ import io.ktor.util.AttributeKey
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStatelessStreamableHttp
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 
 /**
  * Serves the context tools an agent calls while it answers, over MCP Streamable HTTP at
@@ -103,51 +100,9 @@ private fun toolsFor(
                 ?: return@addTool toolError("$QUERY is required")
             textResult { searchMemory.search(owner, query) }
         }
-        addTool(
-            name = FIND_TRANSACTIONS,
-            description = "Lists the user's household finance transactions (card payments, income, transfers) " +
-                "in a date range with their total per currency. Spending amounts are negative.",
-            inputSchema = ToolSchema(
-                properties = buildJsonObject {
-                    string(FROM, "First day, inclusive, as YYYY-MM-DD.")
-                    string(TO, "Last day, inclusive, as YYYY-MM-DD.")
-                    string(CATEGORY, "Optional. Only transactions whose major or minor category is exactly this.")
-                    string(MERCHANT, "Optional. Only transactions whose description contains this text.")
-                },
-                required = listOf(FROM, TO),
-            ),
-        ) { request ->
-            val search = try {
-                request.transactionSearch()
-            } catch (error: IllegalArgumentException) {
-                return@addTool toolError(error.message ?: "invalid arguments")
-            }
-            textResult { transactionReport(search, findTransactions.find(owner, search)) }
-        }
+        addFinanceTools(owner, findTransactions)
         addTodoTools(owner, todos, households)
     }
-
-/**
- * The search the arguments of [this] request describe.
- *
- * @throws IllegalArgumentException when a date is missing or malformed, or the range is reversed.
- */
-private fun CallToolRequest.transactionSearch(): TransactionSearch =
-    TransactionSearch(
-        from = dateArgument(FROM),
-        to = dateArgument(TO),
-        category = stringArgument(CATEGORY),
-        merchant = stringArgument(MERCHANT),
-    )
-
-private fun CallToolRequest.dateArgument(name: String): LocalDate {
-    val value = requireNotNull(stringArgument(name)) { "$name is required" }
-    return try {
-        LocalDate.parse(value)
-    } catch (error: DateTimeParseException) {
-        throw IllegalArgumentException("$name must be a date as YYYY-MM-DD", error)
-    }
-}
 
 private val CONTEXT_OWNER = AttributeKey<UserId>("ContextOwner")
 private const val BEARER = "Bearer "
@@ -155,8 +110,3 @@ private const val SERVER_NAME = "home"
 private const val SERVER_VERSION = "1"
 private const val SEARCH_MEMORY = "search_memory"
 private const val QUERY = "query"
-private const val FIND_TRANSACTIONS = "find_transactions"
-private const val FROM = "from"
-private const val TO = "to"
-private const val CATEGORY = "category"
-private const val MERCHANT = "merchant"

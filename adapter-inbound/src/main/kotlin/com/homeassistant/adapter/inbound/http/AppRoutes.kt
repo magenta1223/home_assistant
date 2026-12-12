@@ -3,6 +3,11 @@ package com.homeassistant.adapter.inbound.http
 import com.homeassistant.adapter.inbound.mcp.contextToolServer
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.finance.adapter.inbound.http.financeImportRoutes
+import com.homeassistant.feature.finance.adapter.inbound.http.financeRoutingFlowRoutes
+import com.homeassistant.feature.finance.adapter.inbound.http.financeSpendingRoutes
+import com.homeassistant.feature.finance.adapter.inbound.http.paymentMethodSettingRoutes
+import com.homeassistant.feature.finance.adapter.inbound.http.routingAccountRoutes
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions

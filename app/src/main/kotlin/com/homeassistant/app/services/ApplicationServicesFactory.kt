@@ -41,7 +41,7 @@ object ApplicationServicesFactory {
             listOf(memory.sourceRecordsStored),
         )
         val chat = ChatModule(repositories)
-        val finance = FinanceModule(repositories, identity.households)
+        val finance = FinanceModule(db, identity.households)
         val notification = NotificationModule(db)
         val todo = TodoModule(db, notification.enqueueNotifications, identity.households, identity.households)
         return ApplicationServices(

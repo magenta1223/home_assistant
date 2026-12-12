@@ -1,7 +1,9 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.adapter.outbound.persistence.repo.RepositoryStores
 import com.homeassistant.feature.finance.adapter.outbound.IdentityHouseholdMembers
+import com.homeassistant.feature.finance.adapter.outbound.persistence.FinanceTransactionRepositoryImpl
+import com.homeassistant.feature.finance.adapter.outbound.persistence.PaymentMethodSettingRepositoryImpl
+import com.homeassistant.feature.finance.adapter.outbound.persistence.RoutingAccountRepositoryImpl
 import com.homeassistant.feature.finance.usecase.FindMonthlyRoutingFlowService
 import com.homeassistant.feature.finance.usecase.FindMonthlySpendingService
 import com.homeassistant.feature.finance.usecase.FindTransactionsService
@@ -9,35 +11,39 @@ import com.homeassistant.feature.finance.usecase.ImportFinanceTransactionsServic
 import com.homeassistant.feature.finance.usecase.PaymentMethodSettingsService
 import com.homeassistant.feature.finance.usecase.RoutingAccountsService
 import com.homeassistant.feature.identity.api.port.inbound.Households
+import com.homeassistant.platform.persistence.SqliteDatabases
 
-/** Assembles the household finance ledger. */
-internal class FinanceModule(repositories: RepositoryStores, households: Households) {
+/** Assembles the household finance ledger kept in [db]. */
+internal class FinanceModule(db: SqliteDatabases, households: Households) {
     private val householdMembers = IdentityHouseholdMembers(households)
+    private val transactions = FinanceTransactionRepositoryImpl(db)
+    private val paymentMethods = PaymentMethodSettingRepositoryImpl(db)
+    private val routingAccountStore = RoutingAccountRepositoryImpl(db)
 
     /** Imports ledger transactions into storage. */
-    val importTransactions = ImportFinanceTransactionsService(repositories.financeTransactions)
+    val importTransactions = ImportFinanceTransactionsService(transactions)
 
     /** Shows the spending of a month of a user or of their household. */
     val findMonthlySpending = FindMonthlySpendingService(
-        repositories.financeTransactions,
+        transactions,
         householdMembers,
-        repositories.paymentMethodSettings,
+        paymentMethods,
     )
 
     /** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */
     val findMonthlyRoutingFlow = FindMonthlyRoutingFlowService(
-        repositories.financeTransactions,
+        transactions,
         householdMembers,
-        repositories.routingAccounts,
-        repositories.paymentMethodSettings,
+        routingAccountStore,
+        paymentMethods,
     )
 
     /** Finds a user's own transactions, which agents look up with the context tools during a turn. */
-    val findTransactions = FindTransactionsService(repositories.financeTransactions)
+    val findTransactions = FindTransactionsService(transactions)
 
     /** Keeps which payment methods each user shares with their household and what they call them. */
-    val paymentMethodSettings = PaymentMethodSettingsService(repositories.paymentMethodSettings)
+    val paymentMethodSettings = PaymentMethodSettingsService(paymentMethods)
 
     /** Keeps the routing account each user designated among the payment methods they used. */
-    val routingAccounts = RoutingAccountsService(repositories.routingAccounts, repositories.paymentMethodSettings)
+    val routingAccounts = RoutingAccountsService(routingAccountStore, paymentMethods)
 }

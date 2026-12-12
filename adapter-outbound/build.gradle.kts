@@ -9,7 +9,6 @@ dependencies {
     implementation(project(":platform:runtime"))
     implementation(project(":platform:persistence"))
     implementation(project(":feature:identity:impl"))
-    implementation(project(":feature:finance:impl"))
     implementation(project(":feature:sourceimport:impl"))
     implementation(project(":feature:chat:impl"))
 

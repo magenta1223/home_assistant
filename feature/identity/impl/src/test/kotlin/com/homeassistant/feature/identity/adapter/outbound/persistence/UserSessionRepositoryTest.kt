@@ -1,5 +1,6 @@
 package com.homeassistant.feature.identity.adapter.outbound.persistence
 
+import com.homeassistant.feature.identity.adapter.outbound.UserSessionRepositoryImpl
 import com.homeassistant.feature.identity.port.outbound.StoredSession
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId

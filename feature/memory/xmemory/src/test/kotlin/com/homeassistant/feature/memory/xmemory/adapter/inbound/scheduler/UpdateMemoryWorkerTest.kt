@@ -2,6 +2,7 @@ package com.homeassistant.feature.memory.xmemory.adapter.inbound.scheduler
 
 import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
+import com.homeassistant.feature.memory.xmemory.adapter.inbound.UpdateMemoryWorker
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test

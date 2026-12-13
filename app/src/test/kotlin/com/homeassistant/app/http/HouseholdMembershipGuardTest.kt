@@ -1,6 +1,6 @@
 package com.homeassistant.app.http
 
-import com.homeassistant.feature.identity.adapter.inbound.http.HTTP_SESSION_ROUTE
+import com.homeassistant.feature.identity.adapter.inbound.HTTP_SESSION_ROUTE
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus

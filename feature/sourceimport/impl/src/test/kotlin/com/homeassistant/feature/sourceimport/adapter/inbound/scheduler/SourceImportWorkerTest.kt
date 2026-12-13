@@ -1,5 +1,6 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.scheduler
 
+import com.homeassistant.feature.sourceimport.adapter.inbound.SourceImportWorker
 import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
 import java.util.concurrent.CountDownLatch
@@ -14,7 +15,10 @@ class SourceImportWorkerTest {
         val worker = SourceImportWorker(
             AnalyzeSubmittedSources {
                 analyzed.countDown()
-                listOf(SourceAnalysisResult.Completed(jobId = 1, recordCount = 2), SourceAnalysisResult.Failed(jobId = 2, reason = "extractor unavailable"))
+                listOf(
+                    SourceAnalysisResult.Completed(jobId = 1, recordCount = 2),
+                    SourceAnalysisResult.Failed(jobId = 2, reason = "extractor unavailable")
+                )
             },
         )
 

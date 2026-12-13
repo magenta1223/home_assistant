@@ -1,5 +1,8 @@
 package com.homeassistant.feature.sourceimport.adapter.outbound.persistence
 
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceImportJobQueueRepository
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordRepositoryImpl
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordTable
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus

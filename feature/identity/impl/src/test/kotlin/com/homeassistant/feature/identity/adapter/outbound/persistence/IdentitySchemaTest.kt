@@ -1,5 +1,11 @@
 package com.homeassistant.feature.identity.adapter.outbound.persistence
 
+import com.homeassistant.feature.identity.adapter.outbound.HouseholdInvitationTable
+import com.homeassistant.feature.identity.adapter.outbound.HouseholdMemberTable
+import com.homeassistant.feature.identity.adapter.outbound.HouseholdTable
+import com.homeassistant.feature.identity.adapter.outbound.UserCredentialTable
+import com.homeassistant.feature.identity.adapter.outbound.UserSessionTable
+import com.homeassistant.feature.identity.adapter.outbound.UserTable
 import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.sql.SchemaUtils
 import java.nio.file.Files
@@ -21,7 +27,12 @@ class IdentitySchemaTest {
 
     private companion object {
         val IDENTITY_TABLES = arrayOf(
-            UserTable, UserCredentialTable, UserSessionTable, HouseholdTable, HouseholdMemberTable, HouseholdInvitationTable,
+            UserTable,
+            UserCredentialTable,
+            UserSessionTable,
+            HouseholdTable,
+            HouseholdMemberTable,
+            HouseholdInvitationTable,
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.kakao
 
+import com.homeassistant.feature.sourceimport.adapter.inbound.KakaoExportParser
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.Instant

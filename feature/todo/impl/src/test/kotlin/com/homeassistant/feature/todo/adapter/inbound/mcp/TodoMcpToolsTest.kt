@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
+import com.homeassistant.feature.todo.adapter.inbound.TodoMcpTools
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId

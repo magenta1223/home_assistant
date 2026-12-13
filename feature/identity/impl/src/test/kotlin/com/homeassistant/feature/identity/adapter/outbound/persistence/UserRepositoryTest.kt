@@ -1,5 +1,6 @@
 package com.homeassistant.feature.identity.adapter.outbound.persistence
 
+import com.homeassistant.feature.identity.adapter.outbound.UserRepositoryImpl
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict
@@ -13,9 +14,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class UserRepositoryTest {
     @Test

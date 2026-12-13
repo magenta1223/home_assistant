@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.outbound.persistence
 
+import com.homeassistant.feature.todo.adapter.outbound.TodoRepositoryImpl
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
@@ -154,7 +155,12 @@ class TodoRepositoryTest {
     /** [userId] viewing todos as a member of the household these tests place them in. */
     private fun viewerOf(userId: UserId) = Viewer(userId, HOUSEHOLDS.getValue(userId))
 
-    private fun withTodos(test: (TodoRepositoryImpl) -> Unit) = withDatabase { test(TodoRepositoryImpl(it, RecordingNotifications())) }
+    private fun withTodos(test: (TodoRepositoryImpl) -> Unit) = withDatabase { test(
+        TodoRepositoryImpl(
+            it,
+            RecordingNotifications()
+        )
+    ) }
 
     /** Keeps every notification the todos enqueue, in order. */
     private class RecordingNotifications : EnqueueNotifications {

@@ -2,6 +2,7 @@ package com.homeassistant.feature.memory.xmemory.adapter.inbound.event
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.api.domain.NewSourceRecord
+import com.homeassistant.feature.memory.xmemory.adapter.inbound.event.SourceRecordsStoredSubscriber
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored

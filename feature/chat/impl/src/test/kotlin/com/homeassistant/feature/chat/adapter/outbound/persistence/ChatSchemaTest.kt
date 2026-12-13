@@ -1,5 +1,7 @@
 package com.homeassistant.feature.chat.adapter.outbound.persistence
 
+import com.homeassistant.feature.chat.adapter.outbound.ActiveChatSessionTable
+import com.homeassistant.feature.chat.adapter.outbound.ChatSessionTable
 import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.sql.SchemaUtils
 import java.nio.file.Files

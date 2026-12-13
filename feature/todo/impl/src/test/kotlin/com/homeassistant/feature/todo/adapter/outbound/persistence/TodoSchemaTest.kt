@@ -1,5 +1,7 @@
 package com.homeassistant.feature.todo.adapter.outbound.persistence
 
+import com.homeassistant.feature.todo.adapter.outbound.TodoAllowedUserTable
+import com.homeassistant.feature.todo.adapter.outbound.TodoTable
 import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.sql.SchemaUtils
 import java.nio.file.Files

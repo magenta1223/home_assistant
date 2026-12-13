@@ -1,5 +1,6 @@
 package com.homeassistant.feature.chat.adapter.inbound.http
 
+import com.homeassistant.feature.chat.adapter.inbound.chatRoutes
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult

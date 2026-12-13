@@ -1,5 +1,7 @@
 package com.homeassistant.feature.sourceimport.adapter.outbound.persistence
 
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordRepositoryImpl
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordTable
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
@@ -56,7 +58,8 @@ class SourceRecordRepositoryTest {
         val databasePath = Files.createTempFile("source-record-time", ".db")
         try {
             val db = DatabaseFactory.init(databasePath.toString())
-            assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(
+            assertIs<SourceRecordSaveResult.Saved>(
+                SourceRecordRepositoryImpl(db).save(
                 SourceDescriptor("kakao", "room"),
                 listOf(SourceRecordDraft("key", "content", recordedAt = 1_234L)), SUBMITTER, TEST_HOUSEHOLD,
             ))

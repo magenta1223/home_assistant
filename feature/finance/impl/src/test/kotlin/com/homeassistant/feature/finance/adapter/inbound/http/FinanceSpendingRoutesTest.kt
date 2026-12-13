@@ -1,5 +1,6 @@
 package com.homeassistant.feature.finance.adapter.inbound.http
 
+import com.homeassistant.feature.finance.adapter.inbound.financeSpendingRoutes
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.domain.SpendingGrouping
 import com.homeassistant.feature.finance.api.domain.SpendingScope

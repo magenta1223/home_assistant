@@ -1,9 +1,9 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.feature.chat.adapter.inbound.scheduler.IdleChatExpiryWorker
+import com.homeassistant.feature.chat.adapter.inbound.IdleChatExpiryWorker
 import com.homeassistant.feature.chat.adapter.outbound.IdentityHouseholdMembership
-import com.homeassistant.feature.chat.adapter.outbound.agent.AgentChatGateway
-import com.homeassistant.feature.chat.adapter.outbound.persistence.ChatSessionRepositoryImpl
+import com.homeassistant.feature.chat.adapter.outbound.AgentChatGateway
+import com.homeassistant.feature.chat.adapter.outbound.ChatSessionRepositoryImpl
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.chat.usecase.ChatService

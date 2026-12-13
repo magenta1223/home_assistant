@@ -2,6 +2,7 @@ package com.homeassistant.feature.finance.adapter.inbound.http
 
 import com.homeassistant.feature.finance.adapter.inbound.banksalad.BanksaladExportFixture
 import com.homeassistant.feature.finance.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
+import com.homeassistant.feature.finance.adapter.inbound.financeImportRoutes
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
 import com.homeassistant.platform.config.AppConfig

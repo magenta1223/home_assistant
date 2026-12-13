@@ -1,5 +1,6 @@
 package com.homeassistant.feature.finance.adapter.inbound.banksalad
 
+import com.homeassistant.feature.finance.adapter.inbound.BanksaladLedgerParser
 import com.homeassistant.feature.finance.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.sharedkernel.UserId

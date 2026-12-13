@@ -1,5 +1,6 @@
 package com.homeassistant.feature.finance.adapter.inbound.http
 
+import com.homeassistant.feature.finance.adapter.inbound.routingAccountRoutes
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException

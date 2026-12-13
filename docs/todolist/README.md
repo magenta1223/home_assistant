@@ -45,6 +45,7 @@
 |---|---|
 | [component-assignment-outbox.md](p1/component-assignment-outbox.md) | Episode 저장 시 Component 할당 outbox를 기록하고, 준비된 환경에서만 worker가 재시도와 함께 처리 |
 | [component-centroid-acl-search.md](p1/component-centroid-acl-search.md) | Component를 중심 벡터와 ACL별 Episode 목록으로 바꾸고 cosine 할당과 ACL 필터 Component 검색을 연결 |
+| [claude-cli-long-lived-token.md](p1/claude-cli-long-lived-token.md) | 운영 서버 Claude CLI 인증을 일반 로그인에서 1년 토큰(`CLAUDE_CODE_OAUTH_TOKEN`)으로 바꿔 갱신 실패로 인한 채팅 중단 방지 |
 | [semantic-index-integration-module-extraction.md](p1/semantic-index-integration-module-extraction.md) | DROPPED: Qdrant semantic index 제거 (2026-10-20) |
 | [runtime-distribution-module-extraction.md](p1/runtime-distribution-module-extraction.md) | HOLD: 두 번째 실제 consumer가 생길 때 독립 기반 모듈 필요를 재평가 |
 

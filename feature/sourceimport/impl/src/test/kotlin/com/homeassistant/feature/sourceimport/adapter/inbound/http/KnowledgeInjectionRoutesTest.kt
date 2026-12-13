@@ -1,5 +1,6 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.http
 
+import com.homeassistant.feature.sourceimport.adapter.inbound.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft

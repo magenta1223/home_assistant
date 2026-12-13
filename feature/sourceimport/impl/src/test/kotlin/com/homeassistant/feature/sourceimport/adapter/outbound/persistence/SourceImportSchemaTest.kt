@@ -1,5 +1,11 @@
 package com.homeassistant.feature.sourceimport.adapter.outbound.persistence
 
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceImportJobRecordTable
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceImportJobTable
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceImportJobViewerTable
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordTable
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordViewerTable
+import com.homeassistant.feature.sourceimport.adapter.outbound.SourceReferenceTable
 import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.sql.SchemaUtils
 import java.nio.file.Files

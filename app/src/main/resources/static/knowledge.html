@@ -137,8 +137,6 @@
     .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #e3ece6; color: #1e5b46; font-size: 13px; font-weight: 800; }
     .user-check { width: 24px; height: 24px; border: 1.5px solid #cdd5cf; border-radius: 50%; }
     #users label:has(input:checked) .user-check { border: 0; background: #1e5b46 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l4 4 8-8"/></svg>') center/14px no-repeat; }
-    .empty { margin-top: 16px; color: #738079; font-size: 14px; }
-    .empty[hidden] { display: none; }
 
     .summary { margin: 28px 0 0; border: 1px solid #edf0ed; border-radius: 16px; background: #fafbf9; }
     .summary > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 8px 12px 16px; border-bottom: 1px solid #eef1ee; }
@@ -258,7 +256,6 @@
           <label><input type="radio" name="audience" value="household">가족 공개</label>
         </div>
         <ul id="users"></ul>
-        <p id="no-users" class="empty" hidden>등록을 완료한 사용자가 없습니다.</p>
       </div>
 
       <div class="content" data-screen="confirm">
@@ -570,15 +567,17 @@
   }
 
   async function loadUsers() {
-    const response = await fetch('/api/knowledge/users');
-    if (window.HomeSecondBrainAuth.toFamilyWhenOutsideHousehold(response)) return;
+    const response = await fetch('/api/household/members');
     if (!response.ok) {
       showLogin();
       return;
     }
-    const body = await response.json();
-    users.replaceChildren(...body.users.map(userItem));
-    document.getElementById('no-users').hidden = body.users.length > 0;
+    const members = (await response.json()).members;
+    if (members.length === 0) {
+      window.location.assign('/family');
+      return;
+    }
+    users.replaceChildren(...members.map(userItem));
     refreshNext();
   }
 

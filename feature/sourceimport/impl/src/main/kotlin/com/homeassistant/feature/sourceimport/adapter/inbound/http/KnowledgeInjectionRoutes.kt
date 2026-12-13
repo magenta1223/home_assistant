@@ -1,6 +1,5 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.http
 
-import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.sourceimport.adapter.inbound.kakao.KakaoExportParser
 import com.homeassistant.feature.sourceimport.adapter.inbound.text.PlainTextSourceParser
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
@@ -32,17 +31,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.util.Base64
 
-/** Lets a household member submit what they know, choose who may read it, and follow its import job. */
-fun Route.knowledgeInjectionRoutes(
-    sourceImport: SourceImport,
-    households: Households,
-) {
-    get(AppConfig.ROUTE_KNOWLEDGE_USERS) {
-        val userId = call.authenticatedUserId()
-        val users = withContext(Dispatchers.IO) { households.membersOf(userId) }
-        call.respond(KnowledgeUsersResponse(users.map { KnowledgeUserResponse(it.user.userId.value, it.user.displayName) }))
-    }
-
+/** Lets a household member submit what they know for the members they choose, and follow its import job. */
+fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
     post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
         val userId = call.authenticatedUserId()
         val request = call.receive<KnowledgeImportRequest>()
@@ -190,15 +180,6 @@ internal data class KnowledgeReferenceRequest(
 
 @Serializable
 internal enum class KnowledgeSourceType { KAKAO, TEXT }
-
-@Serializable
-private data class KnowledgeUsersResponse(val users: List<KnowledgeUserResponse>)
-
-@Serializable
-private data class KnowledgeUserResponse(
-    val userId: String,
-    val name: String,
-)
 
 @Serializable
 private data class KnowledgeImportResponse(

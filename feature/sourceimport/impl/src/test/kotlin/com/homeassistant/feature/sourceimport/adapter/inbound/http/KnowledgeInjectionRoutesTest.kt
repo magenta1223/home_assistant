@@ -1,10 +1,5 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.http
 
-import com.homeassistant.feature.identity.api.domain.HouseholdMember
-import com.homeassistant.feature.identity.api.domain.HouseholdRole
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
-import com.homeassistant.feature.identity.api.port.inbound.Households
-import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
@@ -51,21 +46,13 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class KnowledgeInjectionRoutesTest {
     @Test
     fun `authenticated import passes selected viewers as restricted source access`() = testApplication {
         val analysis = RecordingSourceImport()
-        serveRoutes(analysis, MembersOnlyHouseholds { requester ->
-            listOf(
-                HouseholdMember(RegisteredUser(requester, "운영자"), HouseholdRole.ADMIN),
-                HouseholdMember(RegisteredUser(UserId("member-1"), "첫째"), HouseholdRole.MEMBER),
-                HouseholdMember(RegisteredUser(UserId("member-2"), "둘째"), HouseholdRole.MEMBER),
-            )
-        })
+        serveRoutes(analysis)
 
-        val users = client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { bearerAuth(API_TOKEN) }
         val response = client.post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
@@ -80,9 +67,6 @@ class KnowledgeInjectionRoutesTest {
             )
         }
 
-        assertEquals(HttpStatusCode.OK, users.status)
-        assertTrue(users.bodyAsText().contains("member-2"))
-        assertTrue(users.bodyAsText().contains("둘째"))
         assertEquals(HttpStatusCode.Accepted, response.status)
         val captured = analysis.requests.single()
         assertEquals("operator", captured.userId)
@@ -285,27 +269,16 @@ class KnowledgeInjectionRoutesTest {
     }
 
     /** Serves the knowledge routes to a caller signed in with [API_TOKEN] as `operator`. */
-    private fun ApplicationTestBuilder.serveRoutes(sourceImport: SourceImport, households: Households = MembersOnlyHouseholds()) {
+    private fun ApplicationTestBuilder.serveRoutes(sourceImport: SourceImport) {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_TOKEN) to UserId("operator"))) { null }
             routing {
-                authenticate(*HTTP_AUTHENTICATION_NAMES) { knowledgeInjectionRoutes(sourceImport, households) }
+                authenticate(*HTTP_AUTHENTICATION_NAMES) { knowledgeInjectionRoutes(sourceImport) }
             }
         }
     }
 
-    /** Households that only answer who shares the caller's household. */
-    private class MembersOnlyHouseholds(private val members: (UserId) -> List<HouseholdMember> = { emptyList() }) : Households {
-        override fun membersOf(userId: UserId): List<HouseholdMember> = members(userId)
-        override fun create(userId: UserId): List<HouseholdMember> = error("unused")
-        override fun invite(userId: UserId): HouseholdInvitation = error("unused")
-        override fun pendingInvitations(userId: UserId): List<PendingInvitation> = error("unused")
-        override fun revokeInvitation(userId: UserId, invitationId: String) = error("unused")
-        override fun join(userId: UserId, code: String): List<HouseholdMember> = error("unused")
-        override fun removeMember(userId: UserId, memberId: UserId) = error("unused")
-        override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
-    }
 
     private fun jobRoute(jobId: String) = AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", jobId)
 

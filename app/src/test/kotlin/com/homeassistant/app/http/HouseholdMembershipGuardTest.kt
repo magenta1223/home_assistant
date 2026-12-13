@@ -3,6 +3,7 @@ package com.homeassistant.app.http
 import com.homeassistant.feature.identity.adapter.inbound.http.HTTP_SESSION_ROUTE
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
@@ -34,7 +35,7 @@ class HouseholdMembershipGuardTest {
     fun `a caller in no household is refused every household feature`() = testApplication {
         serveRoutes()
 
-        assertEquals(HttpStatusCode.Forbidden, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.get(IMPORT_JOB_ROUTE) { bearerAuth(API_TOKEN) }.status)
         assertEquals(HttpStatusCode.Forbidden, ask().status)
         assertEquals(
             HttpStatusCode.Forbidden,
@@ -48,7 +49,7 @@ class HouseholdMembershipGuardTest {
 
         householdMembers += OPERATOR
 
-        assertEquals(HttpStatusCode.OK, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.OK, client.get(IMPORT_JOB_ROUTE) { bearerAuth(API_TOKEN) }.status)
     }
 
     @Test
@@ -62,7 +63,7 @@ class HouseholdMembershipGuardTest {
     fun `an unauthenticated caller is still answered 401`() = testApplication {
         serveRoutes()
 
-        assertEquals(HttpStatusCode.Unauthorized, client.get(AppConfig.ROUTE_KNOWLEDGE_USERS).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get(IMPORT_JOB_ROUTE).status)
     }
 
     private suspend fun ApplicationTestBuilder.ask() = client.post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
@@ -75,7 +76,7 @@ class HouseholdMembershipGuardTest {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
-                sourceImport = UnusedSourceImport,
+                sourceImport = CompletedJobSourceImport,
                 householdMembership = { it in householdMembers },
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 households = FixedHouseholds { listOf(HouseholdMember(RegisteredUser(it, "운영자"), HouseholdRole.ADMIN)) },
@@ -96,13 +97,16 @@ class HouseholdMembershipGuardTest {
         }
     }
 
-    private object UnusedSourceImport : SourceImport {
+    /** A source import whose only job is a completed one, found by anyone who asks. */
+    private object CompletedJobSourceImport : SourceImport {
         override fun submit(request: SourceImportRequest): SourceImportSubmissionResult = error("unused")
-        override fun findJob(userId: String, jobId: Int): SourceImportJobReport? = error("unused")
+        override fun findJob(userId: String, jobId: Int): SourceImportJobReport =
+            SourceImportJobReport(jobId, SourceImportJobStatus.COMPLETED, recordCount = 1, lastError = null)
     }
 
     private companion object {
         val OPERATOR = UserId("operator")
         const val API_TOKEN = "test-token"
+        val IMPORT_JOB_ROUTE = AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", "7")
     }
 }

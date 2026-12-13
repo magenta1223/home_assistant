@@ -79,7 +79,7 @@ fun Application.configureRoutes(
             sessionStatusRoute()
             householdRoutes(households)
             householdMembersOnly(householdMembership) {
-                knowledgeInjectionRoutes(sourceImport, households)
+                knowledgeInjectionRoutes(sourceImport)
                 chatRoutes(chat)
                 financeImportRoutes(importFinanceTransactions)
                 financeSpendingRoutes(findMonthlySpending)

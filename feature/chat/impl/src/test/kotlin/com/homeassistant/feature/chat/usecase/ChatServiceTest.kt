@@ -5,6 +5,7 @@ import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
+import com.homeassistant.feature.chat.port.outbound.HouseholdMembership
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Duration
@@ -103,7 +104,7 @@ class ChatServiceTest {
 
     @Test
     fun `the provider gets a token for the user that ends with the turn`() {
-        val grants = ContextGrants(Duration.ofMinutes(10), FIXED_CLOCK)
+        val grants = ContextGrants(Duration.ofMinutes(10), EVERYONE_IN_A_HOUSEHOLD, FIXED_CLOCK)
         val ownersDuringTurn = mutableListOf<UserId>()
         val client = RecordingChatGateway(
             onTurn = { turn -> ownersDuringTurn += grants.ownerOf(turn.contextToken)!! },
@@ -120,7 +121,7 @@ class ChatServiceTest {
 
     @Test
     fun `a failed turn still ends the token`() {
-        val grants = ContextGrants(Duration.ofMinutes(10), FIXED_CLOCK)
+        val grants = ContextGrants(Duration.ofMinutes(10), EVERYONE_IN_A_HOUSEHOLD, FIXED_CLOCK)
         val client = RecordingChatGateway(turnResult = ChatGatewayResult.Failure)
         val handler = ChatService(ChatSessionService(RecordingSessionStore(), client, FIXED_CLOCK), grants, client)
 
@@ -135,7 +136,7 @@ class ChatServiceTest {
         client: RecordingChatGateway,
     ) = ChatService(
         sessions = ChatSessionService(store, client, FIXED_CLOCK),
-        grants = ContextGrants(Duration.ofMinutes(10), FIXED_CLOCK),
+        grants = ContextGrants(Duration.ofMinutes(10), EVERYONE_IN_A_HOUSEHOLD, FIXED_CLOCK),
         chatGateway = client,
     )
 
@@ -144,5 +145,6 @@ class ChatServiceTest {
         val FIXED_CLOCK: Clock = Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC)
         val USER_ID = UserId("member-1")
         val REQUEST = ChatRequest(USER_ID, "question")
+        val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembership { true }
     }
 }

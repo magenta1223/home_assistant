@@ -1,6 +1,7 @@
 package com.homeassistant.app.services
 
 import com.homeassistant.feature.chat.adapter.inbound.scheduler.IdleChatExpiryWorker
+import com.homeassistant.feature.chat.adapter.outbound.IdentityHouseholdMembership
 import com.homeassistant.feature.chat.adapter.outbound.agent.AgentChatGateway
 import com.homeassistant.feature.chat.adapter.outbound.persistence.ChatSessionRepositoryImpl
 import com.homeassistant.feature.chat.api.port.inbound.Chat
@@ -8,6 +9,7 @@ import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
 import com.homeassistant.platform.llm.AgentClientFactory
@@ -19,10 +21,10 @@ import java.time.Duration
  * Assembles memory-backed conversations on the Claude Code chat client, in which the agent looks up the memory
  * of the chosen memory method and the user's transactions with the context tools. Its chat sessions are kept in [db].
  */
-internal class ChatModule(db: SqliteDatabases) {
+internal class ChatModule(db: SqliteDatabases, householdMembership: HouseholdMembershipCheck) {
     private val chatClient = AgentClientFactory.conversation(timeout = agentTimeout())
     private val chatGateway = AgentChatGateway(chatClient, CONTEXT_TOOL_URL)
-    private val contextGrants = ContextGrants(agentTimeout())
+    private val contextGrants = ContextGrants(agentTimeout(), IdentityHouseholdMembership(householdMembership))
     private val chatSessions = ChatSessionService(ChatSessionRepositoryImpl(db), chatGateway)
 
     /** Memory-backed conversations. */

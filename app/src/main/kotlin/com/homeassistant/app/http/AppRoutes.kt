@@ -1,7 +1,7 @@
 package com.homeassistant.app.http
 
 import com.homeassistant.feature.chat.adapter.inbound.http.chatRoutes
-import com.homeassistant.feature.chat.adapter.inbound.mcp.HouseholdContextToolAccess
+import com.homeassistant.feature.chat.adapter.inbound.mcp.ChatContextToolAccess
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.adapter.inbound.http.financeImportRoutes
@@ -95,7 +95,7 @@ fun Application.configureRoutes(
     // Context tools authenticate with the per-turn context token instead of a user login.
     contextToolServer(
         AppConfig.ROUTE_CONTEXT_TOOLS,
-        HouseholdContextToolAccess(contextAccess, householdMembership),
+        ChatContextToolAccess(contextAccess),
         listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos)),
     )
 }

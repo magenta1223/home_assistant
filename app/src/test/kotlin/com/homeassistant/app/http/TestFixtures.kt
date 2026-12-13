@@ -85,7 +85,10 @@ object UnusedChat : Chat {
 }
 
 /** Context access a route under test never asks. */
-val UnusedContextAccess = ContextAccess { error("unused") }
+object UnusedContextAccess : ContextAccess {
+    override fun ownerOf(contextToken: String): UserId? = error("unused")
+    override fun mayReadContext(user: UserId): Boolean = error("unused")
+}
 
 /** A memory search a route under test never calls. */
 val UnusedSearchMemory = SearchMemory { _, _ -> error("unused") }

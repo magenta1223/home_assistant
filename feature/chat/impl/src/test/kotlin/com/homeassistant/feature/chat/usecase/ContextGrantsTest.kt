@@ -1,5 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
+import com.homeassistant.feature.chat.port.outbound.HouseholdMembership
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Duration
@@ -8,13 +9,15 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ContextGrantsTest {
     @Test
     fun `an issued token stands for its user until it is revoked`() {
-        val grants = ContextGrants(LIFETIME, AdjustableClock(NOW))
+        val grants = ContextGrants(LIFETIME, EVERYONE_IN_A_HOUSEHOLD, AdjustableClock(NOW))
         val member = grants.issue(MEMBER)
         val other = grants.issue(OTHER)
 
@@ -31,7 +34,7 @@ class ContextGrantsTest {
     @Test
     fun `a token stops standing for its user once its lifetime has passed`() {
         val clock = AdjustableClock(NOW)
-        val grants = ContextGrants(LIFETIME, clock)
+        val grants = ContextGrants(LIFETIME, EVERYONE_IN_A_HOUSEHOLD, clock)
         val token = grants.issue(MEMBER)
 
         clock.millis = NOW + LIFETIME.toMillis() - 1
@@ -43,7 +46,15 @@ class ContextGrantsTest {
 
     @Test
     fun `a token that was never issued stands for no one`() {
-        assertNull(ContextGrants(LIFETIME).ownerOf("unknown"))
+        assertNull(ContextGrants(LIFETIME, EVERYONE_IN_A_HOUSEHOLD).ownerOf("unknown"))
+    }
+
+    @Test
+    fun `context is read only by a user who is in a household`() {
+        val grants = ContextGrants(LIFETIME, HouseholdMembership { it == MEMBER })
+
+        assertTrue(grants.mayReadContext(MEMBER))
+        assertFalse(grants.mayReadContext(OTHER))
     }
 
     /** A clock the test moves forward. */
@@ -58,5 +69,6 @@ class ContextGrantsTest {
         val OTHER = UserId("member-2")
         val LIFETIME: Duration = Duration.ofMinutes(10)
         const val NOW = 1_000_000L
+        val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembership { true }
     }
 }

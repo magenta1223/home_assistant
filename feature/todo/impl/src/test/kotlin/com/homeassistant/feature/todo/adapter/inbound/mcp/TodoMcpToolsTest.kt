@@ -1,10 +1,5 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
-import com.homeassistant.feature.identity.api.domain.HouseholdMember
-import com.homeassistant.feature.identity.api.domain.HouseholdRole
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
-import com.homeassistant.feature.identity.api.port.inbound.Households
-import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -34,7 +29,7 @@ class TodoMcpToolsTest {
     @Test
     fun `find_todos finds the owner's open todos assigned to them and names the assignee`() = testApplication {
         val todos = RecordingTodos()
-        application { serveContextTools(OWNER, TodoMcpTools(todos, MembersOnly)) }
+        application { serveContextTools(OWNER, TodoMcpTools(todos)) }
 
         val result = callTool("find_todos", """{"assignee":"me","due_by":"2026-12-13"}""")
 
@@ -53,7 +48,7 @@ class TodoMcpToolsTest {
     @Test
     fun `create_todo shares a top-level todo with the members it names`() = testApplication {
         val todos = RecordingTodos()
-        application { serveContextTools(OWNER, TodoMcpTools(todos, MembersOnly)) }
+        application { serveContextTools(OWNER, TodoMcpTools(todos)) }
 
         callTool("create_todo", """{"title":"선물 준비","visibility":"동훈, 승민","assignee":"승민"}""")
 
@@ -69,7 +64,7 @@ class TodoMcpToolsTest {
     @Test
     fun `create_todo without visibility asks the agent to ask the user`() = testApplication {
         val todos = RecordingTodos()
-        application { serveContextTools(OWNER, TodoMcpTools(todos, MembersOnly)) }
+        application { serveContextTools(OWNER, TodoMcpTools(todos)) }
 
         val result = callTool("create_todo", """{"title":"분리수거"}""")
 
@@ -80,7 +75,7 @@ class TodoMcpToolsTest {
     @Test
     fun `update_todo makes the asked changes`() = testApplication {
         val todos = RecordingTodos()
-        application { serveContextTools(OWNER, TodoMcpTools(todos, MembersOnly)) }
+        application { serveContextTools(OWNER, TodoMcpTools(todos)) }
 
         callTool("update_todo", """{"id":"todo-1","status":"done","assignee":"none"}""")
 
@@ -113,26 +108,17 @@ class TodoMcpToolsTest {
         override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
 
         override fun delete(requester: UserId, id: TodoId) = error("unused")
+
+        override fun findAssignableMembers(requester: UserId): List<RegisteredUser> = MEMBERS
     }
 
-    /** A household of [MEMBERS] that the tools only read. */
-    private object MembersOnly : Households {
-        override fun membersOf(userId: UserId): List<HouseholdMember> = MEMBERS
-        override fun create(userId: UserId): List<HouseholdMember> = error("unused")
-        override fun invite(userId: UserId): HouseholdInvitation = error("unused")
-        override fun pendingInvitations(userId: UserId): List<PendingInvitation> = error("unused")
-        override fun revokeInvitation(userId: UserId, invitationId: String) = error("unused")
-        override fun join(userId: UserId, code: String): List<HouseholdMember> = error("unused")
-        override fun removeMember(userId: UserId, memberId: UserId) = error("unused")
-        override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
-    }
 
     private companion object {
         val OWNER = UserId("member-1")
         val PARTNER = UserId("member-2")
         val MEMBERS = listOf(
-            HouseholdMember(RegisteredUser(OWNER, "동훈"), HouseholdRole.ADMIN),
-            HouseholdMember(RegisteredUser(PARTNER, "승민"), HouseholdRole.MEMBER),
+            RegisteredUser(OWNER, "동훈"),
+            RegisteredUser(PARTNER, "승민"),
         )
         val ASSIGNED_TODO = Todo(
             id = TodoId("todo-1"),

@@ -160,6 +160,8 @@ class TodoRoutesTest {
 
         override fun delete(requester: UserId, id: TodoId) = error("unused")
 
+        override fun findAssignableMembers(requester: UserId) = error("unused")
+
         private fun todo(id: TodoId) = Todo(
             id = id,
             household = HouseholdId("home"),

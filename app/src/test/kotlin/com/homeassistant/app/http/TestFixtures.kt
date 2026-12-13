@@ -30,6 +30,7 @@ import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 
 /** Households whose members of a user are [members]; a route under test calls nothing else on it. */
@@ -100,6 +101,7 @@ object UnusedTodos : Todos {
     override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo = error("unused")
     override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
     override fun delete(requester: UserId, id: TodoId) = error("unused")
+    override fun findAssignableMembers(requester: UserId): List<RegisteredUser> = error("unused")
 }
 
 /** Push subscriptions a route under test never uses. */

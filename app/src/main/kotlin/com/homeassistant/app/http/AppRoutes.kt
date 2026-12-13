@@ -96,6 +96,6 @@ fun Application.configureRoutes(
     contextToolServer(
         AppConfig.ROUTE_CONTEXT_TOOLS,
         HouseholdContextToolAccess(contextAccess, householdMembership),
-        listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos, households)),
+        listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos)),
     )
 }

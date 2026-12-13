@@ -105,6 +105,8 @@ class TodosService(
         todos.deleteSubtree(id)
     }
 
+    override fun findAssignableMembers(requester: UserId): List<RegisteredUser> = householdMembers.findMembersOf(requester)
+
     /** Where a todo created by [requester] with [placement] goes, checking they can see the todo it goes under. */
     private fun placementOf(requester: UserId, placement: NewTodoPlacement): TodoPlacement = when (placement) {
         is NewTodoPlacement.TopLevel -> {

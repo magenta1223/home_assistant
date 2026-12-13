@@ -150,6 +150,11 @@ class TodosServiceTest {
         assertFailsWith<TodoNotFoundException> { service.findWithSubtasks(SEUNGMIN, subtask.id) }
     }
 
+    @Test
+    fun `a todo can be assigned only within the requester's household`() {
+        assertEquals(listOf(DONGHOON, SEUNGMIN), service.findAssignableMembers(DONGHOON).map(RegisteredUser::userId))
+    }
+
     private fun topLevel(title: String, access: AccessControl) = TodoDraft(title, NewTodoPlacement.TopLevel(access))
 
     private fun under(parent: TodoId, title: String) = TodoDraft(title, NewTodoPlacement.Under(parent))

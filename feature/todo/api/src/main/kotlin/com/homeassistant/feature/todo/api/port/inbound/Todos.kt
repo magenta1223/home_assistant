@@ -7,6 +7,7 @@ import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import java.time.LocalDate
 
@@ -64,6 +65,9 @@ interface Todos {
      * @throws PermissionDeniedException when [requester] neither created it nor may manage the household's todos
      */
     fun delete(requester: UserId, id: TodoId)
+
+    /** The members of [requester]'s household a todo can be shared with or assigned to, ordered by name. */
+    fun findAssignableMembers(requester: UserId): List<RegisteredUser>
 }
 
 /** A todo to create, placed by [placement], with no assignee or due day when those are null. */

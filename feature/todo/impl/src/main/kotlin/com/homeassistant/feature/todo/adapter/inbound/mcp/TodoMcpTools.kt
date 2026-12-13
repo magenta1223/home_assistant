@@ -1,7 +1,5 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
-import com.homeassistant.feature.identity.api.domain.HouseholdMember
-import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -23,6 +21,7 @@ import com.homeassistant.platform.llm.mcp.textResult
 import com.homeassistant.platform.llm.mcp.toolError
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
@@ -35,10 +34,10 @@ import java.time.LocalDate
 
 /**
  * The tools with which an agent finds, creates and changes household [todos]. The agent names members by their display
- * names, which [households] resolves within the household of the user it answers for. Deleting a todo and changing who
- * can see one are left to the todo page.
+ * names, resolved among the members [todos] lets the user it answers for share todos with. Deleting a todo and changing
+ * who can see one are left to the todo page.
  */
-class TodoMcpTools(private val todos: Todos, private val households: Households) : McpToolProvider {
+class TodoMcpTools(private val todos: Todos) : McpToolProvider {
     /** Registers find_todos, create_todo and update_todo on [server], working on the todos [owner] can see as [owner]. */
     override fun register(server: Server, owner: UserId) = with(server) {
         addTool(
@@ -56,7 +55,7 @@ class TodoMcpTools(private val todos: Todos, private val households: Households)
             toolAnnotations = ToolAnnotations(readOnlyHint = true),
         ) { request ->
             answering {
-                val members = households.membersOf(owner)
+                val members = todos.findAssignableMembers(owner)
                 todoReport(todos.find(owner, request.todoSearch(owner, members)), members)
             }
         }
@@ -84,7 +83,7 @@ class TodoMcpTools(private val todos: Todos, private val households: Households)
             toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
         ) { request ->
             answering {
-                val members = households.membersOf(owner)
+                val members = todos.findAssignableMembers(owner)
                 "Created: " + todoLine(todos.create(owner, request.todoDraft(owner, members)), members)
             }
         }
@@ -106,7 +105,7 @@ class TodoMcpTools(private val todos: Todos, private val households: Households)
             toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
         ) { request ->
             answering {
-                val members = households.membersOf(owner)
+                val members = todos.findAssignableMembers(owner)
                 val id = TodoId(requireNotNull(request.stringArgument(ID)) { "$ID is required" })
                 todoLine(todos.update(owner, id, request.todoChanges(owner, members)), members)
             }
@@ -134,14 +133,14 @@ private suspend fun answering(lookup: () -> String): CallToolResult =
         toolError("permission denied")
     }
 
-private fun CallToolRequest.todoSearch(owner: UserId, members: List<HouseholdMember>) = TodoSearch(
+private fun CallToolRequest.todoSearch(owner: UserId, members: List<RegisteredUser>) = TodoSearch(
     statuses = stringArgument(STATUS)?.let(::statusesOf) ?: setOf(TodoStatus.TODO, TodoStatus.IN_PROGRESS),
     assignee = stringArgument(ASSIGNEE)?.let { memberNamed(it, owner, members) },
     dueOnOrBefore = stringArgument(DUE_BY)?.let(LocalDate::parse),
     titleContains = stringArgument(QUERY),
 )
 
-private fun CallToolRequest.todoDraft(owner: UserId, members: List<HouseholdMember>) = TodoDraft(
+private fun CallToolRequest.todoDraft(owner: UserId, members: List<RegisteredUser>) = TodoDraft(
     title = requireNotNull(stringArgument(TITLE)) { "$TITLE is required" },
     placement = stringArgument(PARENT_ID)?.let { NewTodoPlacement.Under(TodoId(it)) }
         ?: NewTodoPlacement.TopLevel(accessOf(requireNotNull(stringArgument(VISIBILITY)) { VISIBILITY_REQUIRED }, owner, members)),
@@ -152,7 +151,7 @@ private fun CallToolRequest.todoDraft(owner: UserId, members: List<HouseholdMemb
 )
 
 /** The changes the arguments ask for, in a fixed order. */
-private fun CallToolRequest.todoChanges(owner: UserId, members: List<HouseholdMember>): List<TodoChange> {
+private fun CallToolRequest.todoChanges(owner: UserId, members: List<RegisteredUser>): List<TodoChange> {
     val changes = listOfNotNull(
         stringArgument(TITLE)?.let(TodoChange::Rename),
         stringArgument(STATUS)?.let { TodoChange.ChangeStatus(TodoStatus.valueOf(it.uppercase())) },
@@ -170,29 +169,29 @@ private fun statusesOf(names: String): Set<TodoStatus> =
     names.split(',').mapTo(linkedSetOf()) { TodoStatus.valueOf(it.trim().uppercase()) }
 
 /** [HOUSEHOLD] or the members named in [names], comma-separated. */
-private fun accessOf(names: String, owner: UserId, members: List<HouseholdMember>): AccessControl =
+private fun accessOf(names: String, owner: UserId, members: List<RegisteredUser>): AccessControl =
     if (names == HOUSEHOLD) {
         AccessControl.HOUSEHOLD
     } else {
         AccessControl.restricted(names.split(',').map { memberNamed(it.trim(), owner, members) })
     }
 
-private fun memberNamed(name: String, owner: UserId, members: List<HouseholdMember>): UserId =
+private fun memberNamed(name: String, owner: UserId, members: List<RegisteredUser>): UserId =
     if (name == ME) {
         owner
     } else {
-        members.firstOrNull { it.user.displayName == name }?.user?.userId
+        members.firstOrNull { it.displayName == name }?.userId
             ?: throw IllegalArgumentException("no household member is named $name")
     }
 
 /** [found] written for the agent: how many, then one line each. */
-private fun todoReport(found: List<Todo>, members: List<HouseholdMember>): String = buildString {
+private fun todoReport(found: List<Todo>, members: List<RegisteredUser>): String = buildString {
     appendLine("${found.size} todos found.")
     found.take(MAX_LISTED).forEach { appendLine(todoLine(it, members)) }
     if (found.size > MAX_LISTED) appendLine("(${found.size - MAX_LISTED} more not listed)")
 }.trimEnd()
 
-private fun todoLine(todo: Todo, members: List<HouseholdMember>): String =
+private fun todoLine(todo: Todo, members: List<RegisteredUser>): String =
     listOf(
         todo.id.value,
         todo.title,
@@ -203,8 +202,8 @@ private fun todoLine(todo: Todo, members: List<HouseholdMember>): String =
         (todo.placement as? TodoPlacement.Subtask)?.let { "under ${it.parent.value}" } ?: "top-level",
     ).joinToString(" | ", prefix = "- ")
 
-private fun nameOf(userId: UserId, members: List<HouseholdMember>): String =
-    members.firstOrNull { it.user.userId == userId }?.user?.displayName ?: userId.value
+private fun nameOf(userId: UserId, members: List<RegisteredUser>): String =
+    members.firstOrNull { it.userId == userId }?.displayName ?: userId.value
 
 private const val FIND_TODOS = "find_todos"
 private const val CREATE_TODO = "create_todo"

@@ -1,13 +1,13 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.api.domain.NewSourceRecord
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.SourceRecordExtractionTable.EXTRACTED
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.SourceRecordExtractionTable.FAILED
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.SourceRecordExtractionTable.PENDING
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.SourceRecordExtractionTable.PROCESSING
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
-import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.*
@@ -16,7 +16,7 @@ import java.util.UUID
 
 /** Keeps in [db] the stored source records queued for Episode extraction. */
 class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : EpisodeExtractionQueue {
-    override fun addNew(records: List<StoredSourceRecord>, now: Long) {
+    override fun addNew(records: List<NewSourceRecord>, now: Long) {
         db.write {
             SourceRecordExtractionTable.batchInsert(records, ignore = true) { record ->
                 this[SourceRecordExtractionTable.sourceRecordId] = record.id

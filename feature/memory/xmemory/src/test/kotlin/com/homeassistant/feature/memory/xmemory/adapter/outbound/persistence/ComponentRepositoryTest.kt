@@ -1,10 +1,10 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -82,7 +82,7 @@ class ComponentRepositoryTest {
     }
 
     private fun createEpisode(db: SqliteDatabases, name: String, access: AccessControl = AccessControl.HOUSEHOLD): Int {
-        val record = sources.store("source-$name", SUBMITTER, access, source = SourceDescriptor("test", name))
+        val record = sources.store("source-$name", SUBMITTER, access, source = MemorySourceDescriptor("test", name))
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(
             CREATOR,
             listOf(EpisodeProposal("title", "fact-$name", listOf(record.id))),

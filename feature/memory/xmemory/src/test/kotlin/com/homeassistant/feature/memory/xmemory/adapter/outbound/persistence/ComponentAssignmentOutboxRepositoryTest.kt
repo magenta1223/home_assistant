@@ -1,9 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -76,7 +76,7 @@ class ComponentAssignmentOutboxRepositoryTest {
     }
 
     private fun seedEpisodes(db: SqliteDatabases, key: String, vararg contents: String): List<Int> {
-        val record = sources.store(contents.joinToString(), SUBMITTER, AccessControl.restricted(listOf(user)), source = SourceDescriptor("test", key))
+        val record = sources.store(contents.joinToString(), SUBMITTER, AccessControl.restricted(listOf(user)), source = MemorySourceDescriptor("test", key))
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
            EpisodeProposal("title", content, listOf(record.id))
         }, sources.memoryRecordsOf(listOf(record.id)))).map { it.id }

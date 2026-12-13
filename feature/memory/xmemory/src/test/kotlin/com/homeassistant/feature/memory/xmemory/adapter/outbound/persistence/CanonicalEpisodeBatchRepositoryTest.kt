@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
@@ -103,7 +103,7 @@ class CanonicalEpisodeBatchRepositoryTest {
 
     private companion object {
         val USER = UserId("member-1")
-        val SOURCE = SourceDescriptor("test", "source")
+        val SOURCE = MemorySourceDescriptor("test", "source")
     }
 }
 

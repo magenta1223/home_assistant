@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
@@ -23,7 +23,7 @@ class EpisodeRepositoryTest {
             val createdAt = Instant.parse("2026-08-08T01:02:03Z")
             val episodes = EpisodeRepositoryImpl(database, Clock.fixed(createdAt, ZoneOffset.UTC))
             val userId = UserId("member-1")
-            val record = sourceRecords.store("episode", SUBMITTER, source = SourceDescriptor(type = "test", name = "created-at"))
+            val record = sourceRecords.store("episode", SUBMITTER, source = MemorySourceDescriptor(type = "test", name = "created-at"))
 
             val saved = episodes.save(episodeProposal(record.id, "episode"), userId, sourceRecords)
             val laterReader = EpisodeRepositoryImpl(
@@ -50,7 +50,7 @@ class EpisodeRepositoryTest {
             val uploader = UserId("member-1")
             val participant = UserId("member-2")
             val otherMember = UserId("member-3")
-            val record = sourceRecords.store("private", SUBMITTER, AccessControl.restricted(listOf(uploader, participant)), source = SourceDescriptor(type = "test", name = "visibility"))
+            val record = sourceRecords.store("private", SUBMITTER, AccessControl.restricted(listOf(uploader, participant)), source = MemorySourceDescriptor(type = "test", name = "visibility"))
             episodes.save(
                 episodeProposal(record.id, "private"),
                 uploader,
@@ -75,8 +75,8 @@ class EpisodeRepositoryTest {
             val member1 = UserId("member-1")
             val member2 = UserId("member-2")
             val member3 = UserId("member-3")
-            val first = sourceRecords.store("first", SUBMITTER, AccessControl.restricted(listOf(member1, member2)), source = SourceDescriptor("test", "first"))
-            val second = sourceRecords.store("second", SUBMITTER, AccessControl.restricted(listOf(member2, member3)), source = SourceDescriptor("test", "second"))
+            val first = sourceRecords.store("first", SUBMITTER, AccessControl.restricted(listOf(member1, member2)), source = MemorySourceDescriptor("test", "first"))
+            val second = sourceRecords.store("second", SUBMITTER, AccessControl.restricted(listOf(member2, member3)), source = MemorySourceDescriptor("test", "second"))
             val proposal = episodeProposal(first.id, "combined").copy(evidenceIds = listOf(first.id, second.id))
 
             episodes.save(proposal, member1, sourceRecords)

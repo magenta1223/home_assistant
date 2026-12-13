@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -18,7 +19,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.ResultingGro
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -42,7 +42,7 @@ class GroupRepositoryTest {
     fun `create attach split restart and repeat preserve all component state`() = withDatabase { db, path ->
         val episodes = EpisodeRepositoryImpl(db)
         val user = UserId("owner")
-        val record = sources.store("original", SUBMITTER, AccessControl.restricted(listOf(user)), source = SourceDescriptor("test", "private"))
+        val record = sources.store("original", SUBMITTER, AccessControl.restricted(listOf(user)), source = MemorySourceDescriptor("test", "private"))
         val committed = episodes.save(EpisodeBatch(user, (1..5).map { EpisodeProposal("title", "fact $it", listOf(record.id)) },
             sources.memoryRecordsOf(listOf(record.id))))
         val components = ComponentRepositoryImpl(db)
@@ -240,7 +240,7 @@ class GroupRepositoryTest {
         household: HouseholdId = TEST_HOUSEHOLD,
     ): Map<Int, Embedding<ComponentEmbeddingKey>> {
         val user = UserId("owner")
-        val record = sources.store(key, SUBMITTER, access, household, SourceDescriptor("test", key))
+        val record = sources.store(key, SUBMITTER, access, household, MemorySourceDescriptor("test", key))
         val episodes = EpisodeRepositoryImpl(db).save(EpisodeBatch(user, (1..count).map { EpisodeProposal("title", "fact $it", listOf(record.id)) },
             sources.memoryRecordsOf(listOf(record.id))))
         val components = ComponentRepositoryImpl(db)

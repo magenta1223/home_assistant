@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
@@ -13,7 +14,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearc
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -104,7 +104,7 @@ class EpisodeRepositoryUseCaseIntegrationTest {
         content: String,
         access: AccessControl,
     ): Episode {
-        val evidence = sources.store(content, SUBMITTER, access, source = SourceDescriptor(type = "test", name = content))
+        val evidence = sources.store(content, SUBMITTER, access, source = MemorySourceDescriptor(type = "test", name = content))
         val proposal = EpisodeProposal(
                 title = "title",
                 content = content,

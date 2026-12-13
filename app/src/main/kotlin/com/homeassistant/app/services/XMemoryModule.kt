@@ -3,6 +3,7 @@ package com.homeassistant.app.services
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
+import com.homeassistant.feature.memory.xmemory.adapter.inbound.event.SourceRecordsStoredSubscriber
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.componentextraction.ComponentExtractorImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.episodeextraction.EpisodeExtractorImpl
@@ -13,6 +14,7 @@ import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.Epi
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.EpisodeExtractionQueueRepository
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.EpisodeRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.GroupRepositoryImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.source.SourceImportRecordContents
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupMergePolicy
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupOrganizationPlanner
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPlacementPolicy
@@ -57,7 +59,7 @@ internal class XMemoryModule(
 
     /** Memorizes stored source records as Episodes, Components and Groups. */
     val updateMemory: UpdateMemory = XMemoryUpdateService(
-        sourceRecords,
+        SourceImportRecordContents(sourceRecords),
         episodeExtractionQueue,
         ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
         ComponentAssignmentOutboxRepository(db),
@@ -77,7 +79,8 @@ internal class XMemoryModule(
     )
 
     /** Queues the source records sourceimport announces for Episode extraction. */
-    val sourceRecordsStored: SourceRecordsStoredListener = QueueStoredSourceRecords(episodeExtractionQueue)
+    val sourceRecordsStored: SourceRecordsStoredListener =
+        SourceRecordsStoredSubscriber(QueueStoredSourceRecords(episodeExtractionQueue))
 
     /** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */
     val searchMemory: SearchMemory = XMemorySearchService(

@@ -1,11 +1,11 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.EpisodeComponents
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -83,7 +83,7 @@ class HouseholdVisibilityTest {
 
     /** A HOUSEHOLD episode [creator] wrote in [household] holding [content], with one Component stating "fact". */
     private fun SqliteDatabases.saveEpisode(creator: UserId, household: HouseholdId, content: String): Episode {
-        val record = sources.store(content, creator, household = household, source = SourceDescriptor("test", content))
+        val record = sources.store(content, creator, household = household, source = MemorySourceDescriptor("test", content))
         val episode = EpisodeRepositoryImpl(this).save(
             EpisodeBatch(creator, listOf(EpisodeProposal("title", content, listOf(record.id))), sources.memoryRecordsOf(listOf(record.id))),
         ).single()

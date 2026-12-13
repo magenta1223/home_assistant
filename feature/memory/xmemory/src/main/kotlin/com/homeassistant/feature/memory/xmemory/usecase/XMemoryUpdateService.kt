@@ -6,7 +6,6 @@ import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResul
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
-import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
@@ -14,11 +13,11 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingE
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired
+import com.homeassistant.feature.memory.xmemory.port.outbound.source.SourceRecordContents
 import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceRecords
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.concurrent.CancellationException
@@ -33,7 +32,7 @@ import java.util.concurrent.CancellationException
  * from outdated Group vectors would be wrong.
  */
 class XMemoryUpdateService(
-    private val sourceRecords: SourceRecords,
+    private val sourceRecords: SourceRecordContents,
     private val extractionQueue: EpisodeExtractionQueue,
     private val extractEpisodes: ExtractEpisodes,
     private val outbox: ComponentAssignmentOutbox,
@@ -104,7 +103,7 @@ class XMemoryUpdateService(
     private fun documentOf(claim: EpisodeExtractionClaim): MemorySource =
         MemorySource(
             claim.source,
-            sourceRecords.findByIds(claim.recordIds).map { MemorySourceRecord(it.id, it.content, it.access, it.household) },
+            sourceRecords.findByIds(claim.recordIds),
         )
 
     /** Places every unplaced Component, stopping at the first [GroupRebuildRequired]. */

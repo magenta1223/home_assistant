@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -13,7 +14,6 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeT
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -100,7 +100,7 @@ class EpisodeComponentAssignmentTest {
     }
 
     private fun seedEpisodes(db: SqliteDatabases, key: String, vararg contents: String): List<Int> {
-        val record = sources.store(contents.joinToString(), SUBMITTER, access, source = SourceDescriptor("test", key))
+        val record = sources.store(contents.joinToString(), SUBMITTER, access, source = MemorySourceDescriptor("test", key))
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
             EpisodeProposal("title", content, listOf(record.id))
         }, sources.memoryRecordsOf(listOf(record.id)))).map { it.id }

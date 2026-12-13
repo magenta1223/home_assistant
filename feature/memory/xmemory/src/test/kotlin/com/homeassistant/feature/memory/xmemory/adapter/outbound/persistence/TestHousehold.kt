@@ -1,9 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.api.domain.NewSourceRecord
 import com.homeassistant.feature.memory.xmemory.domain.Viewer as MemoryViewer
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
-import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
@@ -18,9 +18,9 @@ internal fun householdMemberViewer(userId: UserId): MemoryViewer = MemoryViewer(
 /** [userId] viewing memory while in no household. */
 internal fun outsiderViewer(userId: UserId): MemoryViewer = MemoryViewer(userId, null)
 
-/** The source records a test hands memory, as sourceimport announces them through its api. */
+/** The source records a test hands memory, as memory learns of them and reads them. */
 internal class TestSourceRecords {
-    private val records = mutableMapOf<Int, StoredSourceRecord>()
+    private val records = mutableMapOf<Int, TestSourceRecord>()
 
     /** Records [content] as a new source record of [source] and returns it. */
     fun store(
@@ -28,10 +28,10 @@ internal class TestSourceRecords {
         submittedBy: UserId = UserId("submitter"),
         access: AccessControl = AccessControl.HOUSEHOLD,
         household: HouseholdId = TEST_HOUSEHOLD,
-        source: SourceDescriptor = SourceDescriptor("test", "source"),
+        source: MemorySourceDescriptor = MemorySourceDescriptor("test", "source"),
         recordedAt: Long = 0,
-    ): StoredSourceRecord =
-        StoredSourceRecord(records.size + 1, source, submittedBy, household, recordedAt, content, access)
+    ): TestSourceRecord =
+        TestSourceRecord(records.size + 1, source, submittedBy, household, recordedAt, content, access)
             .also { records[it.id] = it }
 
     /** The records [ids] as memory reads them. */
@@ -40,6 +40,20 @@ internal class TestSourceRecords {
 
     /** Queues the records [ids] in [db] for Episode extraction, as the memory update does. */
     fun queueForExtraction(db: SqliteDatabases, ids: Collection<Int>) {
-        EpisodeExtractionQueueRepository(db).addNew(ids.map(records::getValue), now = 0)
+        EpisodeExtractionQueueRepository(db).addNew(
+            ids.map(records::getValue).map { NewSourceRecord(it.id, it.source, it.submittedBy, it.recordedAt) },
+            now = 0,
+        )
     }
 }
+
+/** A source record of these tests: record [id] of [source] with its [content], submitter, household and access. */
+internal data class TestSourceRecord(
+    val id: Int,
+    val source: MemorySourceDescriptor,
+    val submittedBy: UserId,
+    val household: HouseholdId,
+    val recordedAt: Long,
+    val content: String,
+    val access: AccessControl,
+)

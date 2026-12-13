@@ -4,7 +4,6 @@ import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
-import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
@@ -102,7 +101,7 @@ class EpisodeExtractionQueueRepositoryTest {
     }
 
     /** Stores [drafts] as records of [source] that [submittedBy] wrote, queues them for extraction and returns their ids. */
-    private fun store(db: SqliteDatabases, source: SourceDescriptor, submittedBy: UserId, vararg drafts: Draft): List<Int> =
+    private fun store(db: SqliteDatabases, source: MemorySourceDescriptor, submittedBy: UserId, vararg drafts: Draft): List<Int> =
         drafts.map { sources.store("content-${it.key}", submittedBy, source = source, recordedAt = it.recordedAt).id }
             .also { sources.queueForExtraction(db, it) }
 
@@ -139,7 +138,7 @@ class EpisodeExtractionQueueRepositoryTest {
     private companion object {
         val OWNER = UserId("owner")
         val MEMBER = UserId("member")
-        val CHAT = SourceDescriptor("test", "chat")
-        val OTHER_CHAT = SourceDescriptor("test", "other chat")
+        val CHAT = MemorySourceDescriptor("test", "chat")
+        val OTHER_CHAT = MemorySourceDescriptor("test", "other chat")
     }
 }

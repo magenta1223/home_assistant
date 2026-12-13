@@ -1,7 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
-import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
+import com.homeassistant.feature.memory.api.domain.NewSourceRecord
 import com.homeassistant.sharedkernel.UserId
 
 /**
@@ -22,7 +22,7 @@ data class EpisodeExtractionClaim(
  */
 interface EpisodeExtractionQueue {
     /** Queues [records] as never claimed, as of [now]; a record queued before is kept as it is. */
-    fun addNew(records: List<StoredSourceRecord>, now: Long)
+    fun addNew(records: List<NewSourceRecord>, now: Long)
 
     /**
      * Claims every ready record of the source and submitter whose ready record was recorded first, and increments each

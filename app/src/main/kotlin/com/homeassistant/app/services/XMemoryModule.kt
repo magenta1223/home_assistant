@@ -7,7 +7,7 @@ import com.homeassistant.feature.memory.xmemory.adapter.inbound.event.SourceReco
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.componentextraction.ComponentExtractorImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.episodeextraction.EpisodeExtractorImpl
-import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentOutboxRepository
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentQueueRepository
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.EpisodeEmbeddingRepositoryImpl
@@ -62,7 +62,7 @@ internal class XMemoryModule(
         SourceImportRecordContents(sourceRecords),
         episodeExtractionQueue,
         ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
-        ComponentAssignmentOutboxRepository(db),
+        ComponentAssignmentQueueRepository(db),
         components,
         AssignEpisodeToComponents(
             components,

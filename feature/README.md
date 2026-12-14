@@ -16,7 +16,7 @@ payload 형식은 여기에서 직접 다루지 않는다.
 | `memory/xmemory` `usecase/episode` | 대화용으로 질문에 가까운, 사용자가 읽을 수 있는 Episode를 찾는다. | - |
 | `sourceimport` `usecase` | source record와 reference 원본을 저장하고 주입 job을 접수한 뒤, worker round에서 job을 하나씩 꺼내 reference 해석 record를 저장한다. | [sourceimport](sourceimport/impl/src/main/kotlin/com/homeassistant/feature/sourceimport/usecase/README.md) |
 | `chat` `usecase` | 10분 세션 lease와 provider conversation을 관리하고, agent가 turn 중 context tool로 context를 찾게 한다. | [conversation](chat/impl/src/main/kotlin/com/homeassistant/feature/chat/usecase/README.md) |
-| `memory/xmemory` `usecase/episode` | proposal을 원자적으로 저장하고 Component 할당 outbox를 같은 transaction으로 남긴다. | - |
+| `memory/xmemory` `usecase/episode` | proposal을 원자적으로 저장하고 Component 할당 queue 행을 같은 transaction으로 남긴다. | - |
 | `todo` `usecase` | 가족 todo를 만들고 고치고 지운다. 하위 todo는 최상위 todo의 공개 범위를 따르고, 담당자는 그 todo를 볼 수 있는 구성원만 될 수 있다. 공개 범위 변경·삭제는 작성자나 `MANAGE_TODOS` 권한자만 한다. 다른 사람이 맡기면 담당자에게, 마감일 09:00(Asia/Seoul)부터는 담당자(없으면 작성자)에게 한 번 알림을 같은 transaction으로 outbox에 남긴다. | - |
 | `notification` `usecase` | 브라우저의 Web Push 구독을 보관하고, 다른 feature가 변경과 같은 transaction으로 outbox에 남긴 알림을 구독한 모든 브라우저로 보낸다. 사라진 구독은 지우고, 실패하면 1분부터 두 배씩 늘려 다시 보내며 5번 실패하면 포기한다. | - |
 
@@ -49,12 +49,12 @@ sequenceDiagram
     Round->>Jobs: 완료(record 수) 또는 실패(오류) 기록
     Update->>Queue: 아직 추출하지 않은 source 하나의 record claim
     Update->>Extractor: claim한 record에서 proposal 추출
-    Update->>DB: episode + evidence + outbox + 추출 표시 원자적 commit
+    Update->>DB: episode + evidence + 할당 queue 행 + 추출 표시 원자적 commit
 ```
 
 접수 요청은 source record 저장과 job 등록까지가 성공의 기준이다. 분석 worker는 job을 하나씩 처리해 reference
 해석 record를 저장한 뒤 job을 완료로 기록한다. episode 추출은 memory update round의 첫 단계가 source마다 하고,
-canonical commit에 추출 표시와 Component 할당 outbox를 함께 남긴다. Component 배정은 같은 round가 이어서 처리하며,
+canonical commit에 추출 표시와 Component 할당 queue 행을 함께 남긴다. Component 배정은 같은 round가 이어서 처리하며,
 실패해도 저장된 canonical episode를 되돌리지 않는다.
 
 HTTP 지식 입력은 인증된 application userId로 `SourceImport`를 직접 호출하고, 같은 사용자가 job 상태를 조회한다.

@@ -2,7 +2,7 @@ package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import org.jetbrains.exposed.sql.Table
 
-internal object ComponentAssignmentOutboxTable : Table("component_assignment_outbox") {
+internal object ComponentAssignmentQueueTable : Table("component_assignment_queue") {
     val id = integer("id").autoIncrement()
     val episodeId = integer("episode_id").references(EpisodeTable.id).uniqueIndex()
     val status = text("status")

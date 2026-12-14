@@ -18,7 +18,7 @@ import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupSplitPolicy
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentExtractor
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
@@ -64,7 +64,7 @@ class XMemoryUpdateServiceTest {
     fun `nothing is read or written without the assignment services`() = runBlocking<Unit> {
         val fixture = Fixture(embeddingReady = false)
         assertEquals(MemoryUpdateResult.Skipped, fixture.service.execute(20))
-        assertEquals(emptyList(), fixture.outboxCalls)
+        assertEquals(emptyList(), fixture.queueCalls)
         assertEquals(emptyList(), fixture.extractionCalls)
     }
 
@@ -79,7 +79,7 @@ class XMemoryUpdateServiceTest {
             ),
             update.sources,
         )
-        assertEquals(listOf("completed:101:1", "completed:102:1"), fixture.outboxOutcomes())
+        assertEquals(listOf("completed:101:1", "completed:102:1"), fixture.queueOutcomes())
         assertEquals("claim:${NOW - 60_000L}:${NOW - 600_000L}:5", fixture.extractionCalls.first())
     }
 
@@ -101,7 +101,7 @@ class XMemoryUpdateServiceTest {
     fun `claims use the batch size, retry delay, processing lease and attempt limit`() = runBlocking<Unit> {
         val fixture = Fixture()
         fixture.service.execute(7)
-        assertEquals("claim:7:${NOW - 60_000L}:${NOW - 600_000L}:5", fixture.outboxCalls.first())
+        assertEquals("claim:7:${NOW - 60_000L}:${NOW - 600_000L}:5", fixture.queueCalls.first())
     }
 
     @Test
@@ -109,21 +109,21 @@ class XMemoryUpdateServiceTest {
         val fixture = Fixture(claimable = 2, failingEpisodes = setOf(1))
         fixture.statements = mapOf(2 to listOf("fact"))
         assertIs<MemoryUpdateResult.Completed>(fixture.service.execute(20))
-        assertEquals(listOf("failed:1:1", "completed:2:1"), fixture.outboxOutcomes())
+        assertEquals(listOf("failed:1:1", "completed:2:1"), fixture.queueOutcomes())
     }
 
     @Test
     fun `every waiting episode is assigned in one update, batch after batch`() = runBlocking<Unit> {
         val fixture = Fixture(claimable = 5)
         fixture.service.execute(2)
-        assertEquals((1..5).map { "completed:$it:1" }, fixture.outboxOutcomes())
+        assertEquals((1..5).map { "completed:$it:1" }, fixture.queueOutcomes())
     }
 
     @Test
     fun `an episode that fails is not retried in the same update even after the retry delay passes`() = runBlocking<Unit> {
         val fixture = Fixture(claimable = 2, failingEpisodes = setOf(1), clock = AdvancingClock(stepMillis = 61_000L))
         fixture.service.execute(1)
-        assertEquals(listOf("failed:1:1", "completed:2:1"), fixture.outboxOutcomes())
+        assertEquals(listOf("failed:1:1", "completed:2:1"), fixture.queueOutcomes())
     }
 
     @Test
@@ -163,7 +163,7 @@ class XMemoryUpdateServiceTest {
         private val failingSources: Set<Int> = emptySet(),
         private val clock: Clock = Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC),
     ) {
-        val outboxCalls = mutableListOf<String>()
+        val queueCalls = mutableListOf<String>()
         var failedPlacements = 0
         val extractionCalls = mutableListOf<String>()
         val groupWrites = mutableListOf<GroupChange>()
@@ -191,7 +191,7 @@ class XMemoryUpdateServiceTest {
             override fun markFailed(claimId: String, error: String, now: Long): Boolean = extractionCalls.add("failed:$claimId")
         }
 
-        /** Stores each extracted Episode as id 100 + its record id and queues it for assignment like the real outbox. */
+        /** Stores each extracted Episode as id 100 + its record id and queues it for assignment like the real queue. */
         private val episodes = object : EpisodeRepository {
             override fun findVisibleTo(viewer: Viewer) = error("extraction never searches Episodes")
             override fun save(batch: EpisodeBatch) = batch.proposals.map { proposal ->
@@ -212,7 +212,7 @@ class XMemoryUpdateServiceTest {
             episodes,
         )
 
-        private val outbox = object : ComponentAssignmentOutbox {
+        private val assignmentQueue = object : ComponentAssignmentQueue {
             override fun claimReady(
                 limit: Int,
                 now: Long,
@@ -220,7 +220,7 @@ class XMemoryUpdateServiceTest {
                 staleProcessingBefore: Long,
                 maxAttempts: Int,
             ): List<ComponentAssignmentTask> {
-                outboxCalls += "claim:$limit:$retryBefore:$staleProcessingBefore:$maxAttempts"
+                queueCalls += "claim:$limit:$retryBefore:$staleProcessingBefore:$maxAttempts"
                 val retryable = failedAt.filterValues { it <= retryBefore }.keys
                 val ready = (pending + retryable).sorted().take(limit)
                 pending.removeAll(ready)
@@ -228,12 +228,12 @@ class XMemoryUpdateServiceTest {
                 return ready.map { ComponentAssignmentTask(it, 1, episode(it), HouseholdId("household-1")) }
             }
 
-            override fun markCompleted(outboxId: Int, expectedAttempt: Int, now: Long): Boolean =
-                outboxCalls.add("completed:$outboxId:$expectedAttempt")
+            override fun markCompleted(taskId: Int, expectedAttempt: Int, now: Long): Boolean =
+                queueCalls.add("completed:$taskId:$expectedAttempt")
 
-            override fun markFailed(outboxId: Int, expectedAttempt: Int, error: String, now: Long): Boolean {
-                failedAt[outboxId] = now
-                return outboxCalls.add("failed:$outboxId:$expectedAttempt")
+            override fun markFailed(taskId: Int, expectedAttempt: Int, error: String, now: Long): Boolean {
+                failedAt[taskId] = now
+                return queueCalls.add("failed:$taskId:$expectedAttempt")
             }
         }
 
@@ -290,7 +290,7 @@ class XMemoryUpdateServiceTest {
             sourceRecords = sourceRecords,
             extractionQueue = extractionQueue,
             extractEpisodes = extractEpisodes,
-            outbox = outbox,
+            assignmentQueue = assignmentQueue,
             components = unplacedComponents,
             assignEpisode = assignEpisode,
             organizeComponent = OrganizeComponentIntoGroups(
@@ -302,8 +302,8 @@ class XMemoryUpdateServiceTest {
             clock = clock,
         )
 
-        /** The completed and failed outbox entries, in the order they were recorded. */
-        fun outboxOutcomes() = outboxCalls.filter { it.startsWith("completed") || it.startsWith("failed") }
+        /** The completed and failed queue tasks, in the order they were recorded. */
+        fun queueOutcomes() = queueCalls.filter { it.startsWith("completed") || it.startsWith("failed") }
 
         private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.HOUSEHOLD, HouseholdId("household-1"))
         private fun placementStatement(id: Int) = "placement $id"

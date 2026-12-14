@@ -5,7 +5,7 @@ import com.homeassistant.sharedkernel.HouseholdId
 
 /** The claimed [episode] of [household] waiting for Component assignment. */
 data class ComponentAssignmentTask(
-    val outboxId: Int,
+    val taskId: Int,
     /** Monotonically increasing claim generation used to fence stale workers. */
     val attempt: Int,
     val episode: Episode,
@@ -13,7 +13,7 @@ data class ComponentAssignmentTask(
 )
 
 /** Durable queue of episodes awaiting Component assignment, written in the same transaction as the episode. */
-interface ComponentAssignmentOutbox {
+interface ComponentAssignmentQueue {
     /**
      * Claims ready work and increments its attempt count. Stale in-progress work may be reclaimed;
      * failed work stays failed after [maxAttempts]. An episode that already belongs to a Component is
@@ -28,8 +28,8 @@ interface ComponentAssignmentOutbox {
     ): List<ComponentAssignmentTask>
 
     /** Returns true only when the matching in-progress generation was transitioned. */
-    fun markCompleted(outboxId: Int, expectedAttempt: Int, now: Long): Boolean
+    fun markCompleted(taskId: Int, expectedAttempt: Int, now: Long): Boolean
 
     /** Returns true only when the matching in-progress generation was transitioned. */
-    fun markFailed(outboxId: Int, expectedAttempt: Int, error: String, now: Long): Boolean
+    fun markFailed(taskId: Int, expectedAttempt: Int, error: String, now: Long): Boolean
 }

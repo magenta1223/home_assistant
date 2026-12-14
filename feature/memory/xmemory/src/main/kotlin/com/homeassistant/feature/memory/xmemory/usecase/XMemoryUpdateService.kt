@@ -6,7 +6,7 @@ import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResul
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySource
-import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentOutbox
+import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingEpisode
@@ -25,7 +25,7 @@ import java.util.concurrent.CancellationException
 /**
  * Updates memory the xMemory way: relays the [EpisodeExtractionQueue] to [ExtractEpisodes] with each claimed record's
  * content read from [sourceRecords], relays the
- * Component-assignment outbox to [AssignEpisodeToComponents], places the unplaced Components with
+ * Component-assignment queue to [AssignEpisodeToComponents], places the unplaced Components with
  * [OrganizeComponentIntoGroups], and then runs [MergeSmallGroups]. One failed source, Episode or Component never stops
  * the others: a failed source or Episode is recorded on its queue and logged, and a failed Component is logged and
  * stays unplaced for the next round. A [GroupRebuildRequired] stops placement and skips merging, since merge scores
@@ -35,7 +35,7 @@ class XMemoryUpdateService(
     private val sourceRecords: SourceRecordContents,
     private val extractionQueue: EpisodeExtractionQueue,
     private val extractEpisodes: ExtractEpisodes,
-    private val outbox: ComponentAssignmentOutbox,
+    private val assignmentQueue: ComponentAssignmentQueue,
     private val components: ComponentRepository,
     private val assignEpisode: AssignEpisodeToComponents,
     private val organizeComponent: OrganizeComponentIntoGroups,
@@ -137,7 +137,7 @@ class XMemoryUpdateService(
 
     /** Up to [batchSize] Episodes that were ready when the round started at [roundStartedAt]. */
     private fun claimReady(batchSize: Int, roundStartedAt: Long): List<ComponentAssignmentTask> =
-        outbox.claimReady(
+        assignmentQueue.claimReady(
             limit = batchSize,
             now = clock.millis(),
             retryBefore = roundStartedAt - retryDelayMillis,
@@ -145,15 +145,15 @@ class XMemoryUpdateService(
             maxAttempts = maxAttempts,
         )
 
-    /** Assigns [task]'s Episode and records the outcome in the outbox; a failure is also logged. */
+    /** Assigns [task]'s Episode and records the outcome in the queue; a failure is also logged. */
     private fun assign(task: ComponentAssignmentTask) {
         runCatching { assignEpisode.assign(pendingEpisodeOf(task)) }
             .fold(
-                onSuccess = { outbox.markCompleted(task.outboxId, task.attempt, clock.millis()) },
+                onSuccess = { assignmentQueue.markCompleted(task.taskId, task.attempt, clock.millis()) },
                 onFailure = { failure ->
                     if (failure is CancellationException) throw failure
                     log.warn("Episode {} was not assigned to Components: {}", task.episode.id, failure.reason())
-                    outbox.markFailed(task.outboxId, task.attempt, failure.reason(), clock.millis())
+                    assignmentQueue.markFailed(task.taskId, task.attempt, failure.reason(), clock.millis())
                 },
             )
     }

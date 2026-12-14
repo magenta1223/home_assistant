@@ -81,11 +81,11 @@ class EpisodeComponentAssignmentTest {
 //            }
 //        )
 //        assertIs<EpisodeAssignmentOutcome.Failed>(failing.execute(10).episodes.single().outcome)
-//        assertEquals(OutboxRow("FAILED", 1, "disk full"), outboxRow(db, episode))
+//        assertEquals(QueueRow("FAILED", 1, "disk full"), queueRow(db, episode))
 //
 //        service(db, vectors, extractor).execute(10)
 //        assertEquals(1, ComponentRepository(db).all().size)
-//        assertEquals(OutboxRow("COMPLETED", 2, null), outboxRow(db, episode))
+//        assertEquals(QueueRow("COMPLETED", 2, null), queueRow(db, episode))
 //    }
 
     private class FakeExtractor(private val statements: Map<String, List<String>>) : ComponentExtractor {
@@ -106,7 +106,7 @@ class EpisodeComponentAssignmentTest {
         }, sources.memoryRecordsOf(listOf(record.id)))).map { it.id }
     }
 
-    /** Assigns every claimable episode, completing its outbox row, then places the new Components in Groups. */
+    /** Assigns every claimable episode, completing its queue task, then places the new Components in Groups. */
     private fun assignmentRound(
         db: SqliteDatabases,
         vectors: Map<String, EmbeddingVector>,
@@ -124,11 +124,11 @@ class EpisodeComponentAssignmentTest {
         val componentEmbeddings = PrepareComponentEmbedding(texts, ComponentEmbeddingRepositoryImpl(db))
         val settings = GroupPolicySettings()
         val assign = AssignEpisodeToComponents(store, episodeEmbeddings, componentEmbeddings, extractor)
-        val outbox = ComponentAssignmentOutboxRepository(db)
-        val assigned = outbox.claimReady(10, NOW, NOW, NOW - 1, 5).map { task ->
+        val queue = ComponentAssignmentQueueRepository(db)
+        val assigned = queue.claimReady(10, NOW, NOW, NOW - 1, 5).map { task ->
             val messages = sources.memoryRecordsOf(task.episode.evidenceRefs).map { it.content }
             val episode = with(task.episode) { PendingEpisode(id, title, content, access, task.household, messages) }
-            assign.assign(episode).also { outbox.markCompleted(task.outboxId, task.attempt, NOW) }
+            assign.assign(episode).also { queue.markCompleted(task.taskId, task.attempt, NOW) }
         }
         val organizer = OrganizeComponentIntoGroups(
             groups, componentEmbeddings,
@@ -138,11 +138,11 @@ class EpisodeComponentAssignmentTest {
         return assigned
     }
 
-    private data class OutboxRow(val status: String, val attempts: Int, val lastError: String?)
+    private data class QueueRow(val status: String, val attempts: Int, val lastError: String?)
 
-    private fun outboxRow(db: SqliteDatabases, episodeId: Int): OutboxRow? = db.write {
-        ComponentAssignmentOutboxTable.selectAll().where { ComponentAssignmentOutboxTable.episodeId eq episodeId }.singleOrNull()?.let {
-            OutboxRow(it[ComponentAssignmentOutboxTable.status], it[ComponentAssignmentOutboxTable.attempts], it[ComponentAssignmentOutboxTable.lastError])
+    private fun queueRow(db: SqliteDatabases, episodeId: Int): QueueRow? = db.write {
+        ComponentAssignmentQueueTable.selectAll().where { ComponentAssignmentQueueTable.episodeId eq episodeId }.singleOrNull()?.let {
+            QueueRow(it[ComponentAssignmentQueueTable.status], it[ComponentAssignmentQueueTable.attempts], it[ComponentAssignmentQueueTable.lastError])
         }
     }
 

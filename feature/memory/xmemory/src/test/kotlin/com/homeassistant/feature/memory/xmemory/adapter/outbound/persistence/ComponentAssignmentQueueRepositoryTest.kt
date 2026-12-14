@@ -13,55 +13,55 @@ import org.jetbrains.exposed.sql.selectAll
 import java.nio.file.Files
 import kotlin.test.*
 
-class ComponentAssignmentOutboxRepositoryTest {
+class ComponentAssignmentQueueRepositoryTest {
     private val sources = TestSourceRecords()
 
     private val user = UserId("owner")
 
     @Test fun `saving an episode queues it for assignment`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "화분 물주기")
-        val task = ComponentAssignmentOutboxRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
+        val task = ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
         assertEquals(episode, task.episode.id)
         assertEquals("화분 물주기", task.episode.content)
         assertEquals(AccessControl.restricted(listOf(user)), task.episode.access)
         assertEquals(TEST_HOUSEHOLD, task.household)
         assertEquals(1, task.attempt)
-        assertEquals(OutboxRow("PROCESSING", 1, null), outboxRow(db, episode))
+        assertEquals(QueueRow("PROCESSING", 1, null), queueRow(db, episode))
     }
 
     @Test fun `a failed episode waits for the retry delay and stops after the attempt limit`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "a")
-        val outbox = ComponentAssignmentOutboxRepository(db)
+        val queue = ComponentAssignmentQueueRepository(db)
         repeat(2) { attempt ->
-            val task = outbox.claimReady(10, now = 1_000L * attempt, retryBefore = 1_000L * attempt, staleProcessingBefore = 0, maxAttempts = 2).single()
-            assertTrue(outbox.markFailed(task.outboxId, task.attempt, "invalid decision", now = 1_000L * attempt))
-            assertTrue(outbox.claimReady(10, now = 1_000L * attempt, retryBefore = 1_000L * attempt - 1, staleProcessingBefore = 0, maxAttempts = 2).isEmpty())
+            val task = queue.claimReady(10, now = 1_000L * attempt, retryBefore = 1_000L * attempt, staleProcessingBefore = 0, maxAttempts = 2).single()
+            assertTrue(queue.markFailed(task.taskId, task.attempt, "invalid decision", now = 1_000L * attempt))
+            assertTrue(queue.claimReady(10, now = 1_000L * attempt, retryBefore = 1_000L * attempt - 1, staleProcessingBefore = 0, maxAttempts = 2).isEmpty())
         }
-        assertTrue(outbox.claimReady(10, now = 10_000L, retryBefore = 10_000L, staleProcessingBefore = 0, maxAttempts = 2).isEmpty())
-        assertEquals(OutboxRow("FAILED", 2, "invalid decision"), outboxRow(db, episode))
+        assertTrue(queue.claimReady(10, now = 10_000L, retryBefore = 10_000L, staleProcessingBefore = 0, maxAttempts = 2).isEmpty())
+        assertEquals(QueueRow("FAILED", 2, "invalid decision"), queueRow(db, episode))
     }
 
     @Test fun `a stale claim cannot complete after the work was reclaimed`() = withDatabase { db ->
         seedEpisodes(db, "first", "a")
-        val outbox = ComponentAssignmentOutboxRepository(db)
-        val stale = outbox.claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
-        val fresh = outbox.claimReady(10, now = 1_000, retryBefore = 0, staleProcessingBefore = 0, maxAttempts = 5).single()
-        assertFalse(outbox.markCompleted(stale.outboxId, stale.attempt, now = 1_000))
-        assertTrue(outbox.markCompleted(fresh.outboxId, fresh.attempt, now = 1_000))
+        val queue = ComponentAssignmentQueueRepository(db)
+        val stale = queue.claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
+        val fresh = queue.claimReady(10, now = 1_000, retryBefore = 0, staleProcessingBefore = 0, maxAttempts = 5).single()
+        assertFalse(queue.markCompleted(stale.taskId, stale.attempt, now = 1_000))
+        assertTrue(queue.markCompleted(fresh.taskId, fresh.attempt, now = 1_000))
     }
 
-    @Test fun `an episode extracted before its outbox completed is completed on claim`() = withDatabase { db ->
+    @Test fun `an episode extracted before its queue task completed is completed on claim`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "a")
         ComponentRepositoryImpl(db).save(EpisodeComponents(episode, emptyList()))
-        assertTrue(ComponentAssignmentOutboxRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).isEmpty())
-        assertEquals(OutboxRow("COMPLETED", 0, null), outboxRow(db, episode))
+        assertTrue(ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).isEmpty())
+        assertEquals(QueueRow("COMPLETED", 0, null), queueRow(db, episode))
     }
 
-    private data class OutboxRow(val status: String, val attempts: Int, val lastError: String?)
+    private data class QueueRow(val status: String, val attempts: Int, val lastError: String?)
 
-    private fun outboxRow(db: SqliteDatabases, episodeId: Int): OutboxRow? = db.write {
-        ComponentAssignmentOutboxTable.selectAll().where { ComponentAssignmentOutboxTable.episodeId eq episodeId }.singleOrNull()?.let {
-            OutboxRow(it[ComponentAssignmentOutboxTable.status], it[ComponentAssignmentOutboxTable.attempts], it[ComponentAssignmentOutboxTable.lastError])
+    private fun queueRow(db: SqliteDatabases, episodeId: Int): QueueRow? = db.write {
+        ComponentAssignmentQueueTable.selectAll().where { ComponentAssignmentQueueTable.episodeId eq episodeId }.singleOrNull()?.let {
+            QueueRow(it[ComponentAssignmentQueueTable.status], it[ComponentAssignmentQueueTable.attempts], it[ComponentAssignmentQueueTable.lastError])
         }
     }
 
@@ -73,7 +73,7 @@ class ComponentAssignmentOutboxRepositoryTest {
     }
 
     private fun withDatabase(block: (SqliteDatabases) -> Unit) {
-        val path = Files.createTempFile("component-assignment-outbox", ".db")
+        val path = Files.createTempFile("component-assignment-queue", ".db")
         try { block(DatabaseFactory.init(path.toString())) }
         finally { Files.deleteIfExists(path) }
     }

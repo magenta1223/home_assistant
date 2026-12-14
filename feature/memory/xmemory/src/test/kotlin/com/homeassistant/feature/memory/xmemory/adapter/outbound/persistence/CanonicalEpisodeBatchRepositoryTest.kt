@@ -17,7 +17,7 @@ class CanonicalEpisodeBatchRepositoryTest {
     private val sources = TestSourceRecords()
 
     @Test
-    fun `second episode failure rolls back episodes evidence outbox and extraction mark`() = withDatabase("batch-rollback") { db ->
+    fun `second episode failure rolls back episodes evidence assignment queue and extraction mark`() = withDatabase("batch-rollback") { db ->
         val records = listOf(sources.store("content-one", SUBMITTER, source = SOURCE), sources.store("content-two", SUBMITTER, source = SOURCE))
         sources.queueForExtraction(db, records.map { it.id })
         db.write {
@@ -44,7 +44,7 @@ class CanonicalEpisodeBatchRepositoryTest {
         }
 
         assertTrue(repository.findVisibleTo(householdMemberViewer(USER)).isEmpty())
-        assertEquals(0L, db.write { ComponentAssignmentOutboxTable.selectAll().count() })
+        assertEquals(0L, db.write { ComponentAssignmentQueueTable.selectAll().count() })
         assertEquals(records.map { it.id }, waitingRecordIds(db))
     }
 
@@ -73,7 +73,7 @@ class CanonicalEpisodeBatchRepositoryTest {
             assertEquals(first.single().id, retried.single().id)
             assertEquals(3, repository.findVisibleTo(householdMemberViewer(USER)).size)
             assertEquals(2, variants.size)
-            assertEquals(3L, db.write { ComponentAssignmentOutboxTable.selectAll().count() })
+            assertEquals(3L, db.write { ComponentAssignmentQueueTable.selectAll().count() })
             assertEquals(emptyList(), waitingRecordIds(db))
         }
 

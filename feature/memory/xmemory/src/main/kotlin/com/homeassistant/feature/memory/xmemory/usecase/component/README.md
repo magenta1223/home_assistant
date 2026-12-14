@@ -1,8 +1,8 @@
 # Episode → Component extraction
 
 Episode 하나에서 Component를 추출한다. `AssignEpisodeToComponents.assign(episode)`가 담당하며 inbound port가 아니다.
-`assign`은 outbox를 모른다. outbox relay인 `UpdateMemoryHierarchyService`(`UpdateMemoryHierarchy`)가 Episode를 claim해 `assign`을 부르고 결과를 기록한다.
-outbox 행은 Episode 저장 transaction에서 함께 생긴다. relay는 `isReady()`로 임베딩 runtime이 준비됐는지 확인한 뒤에만 claim한다.
+`assign`은 할당 queue를 모른다. 할당 queue를 처리하는 `UpdateMemoryHierarchyService`(`UpdateMemoryHierarchy`)가 Episode를 claim해 `assign`을 부르고 결과를 기록한다.
+queue 행은 Episode 저장 transaction에서 함께 생긴다. `UpdateMemoryHierarchyService`는 `isReady()`로 임베딩 runtime이 준비됐는지 확인한 뒤에만 claim한다.
 앱의 worker는 이 use case를 주기마다 부르는 타이머다.
 Group 배치(`OrganizeComponentIntoGroups`)와 병합(`MergeSmallGroups`)도 같은 use case가 이어서 부른다.
 
@@ -14,13 +14,13 @@ Episode에 가까운 기존 Component를 이미 아는 지식으로 두고, 그 
 ```mermaid
 sequenceDiagram
     participant Update as UpdateMemoryHierarchyService
-    participant Outbox as 할당 outbox
+    participant Queue as 할당 queue
     participant Extract as AssignEpisodeToComponents
     participant Embed as 임베딩 캐시
     participant Model as ComponentKnowledgeExtractor
     participant Store as Component DB
     participant Groups as Group 정리
-    Update->>Outbox: 1. claim (시도 횟수 증가)
+    Update->>Queue: 1. claim (시도 횟수 증가)
     loop Episode마다
         Update->>Extract: 2. assign(episode)
         Extract->>Store: 3. Episode의 독자가 모두 읽을 수 있는 Component
@@ -29,7 +29,7 @@ sequenceDiagram
         Extract->>Store: 6. 추출 완료 표시와 새 Component를 한 transaction으로
         Extract->>Embed: 7. 새 Component 문장 벡터
         Extract-->>Update: 8. 새 Component ID들 (없을 수 있음)
-        Update->>Outbox: 9. 완료 또는 실패 기록
+        Update->>Queue: 9. 완료 또는 실패 기록
     end
     Update->>Groups: 10. 버전이 바뀐 Component 벡터의 Group 갱신
     Update->>Groups: 11. 새 Component를 xMemory 방식으로 Group 배치·분할
@@ -44,13 +44,13 @@ sequenceDiagram
 - Component는 문장 하나와 출처 Episode 하나를 가지며 바뀌지 않는다. 지식이 바뀌면 새 Component가 생기고 예전 것은 남는다.
 - 접근 범위는 저장하지 않고 출처 Episode의 현재 접근 범위로 읽는다.
 - 같은 문장이 여러 번 나오면 하나만 저장한다. 빈 문장은 버린다.
-- 추출 대기는 outbox 행 상태로 판단한다. claim 시점에 이미 추출 표시가 있는 Episode는 추출하지 않고 완료 처리한다.
+- 추출 대기는 queue 행 상태로 판단한다. claim 시점에 이미 추출 표시가 있는 Episode는 추출하지 않고 완료 처리한다.
   그래서 Component 저장 직후 완료 기록 전에 중단돼도 같은 Episode가 두 번 추출되지 않는다.
 
 ## 실패·복구와 신뢰 경계
 
 - 임베딩과 모델 호출은 DB transaction 밖에서 수행한다. 저장은 `ComponentRepository.save`의 원자 write다.
-- `assign`이 실패하면 `UpdateMemoryHierarchyService`가 outbox에 시도 횟수와 오류를 남기고 다음 Episode를 계속 처리한다.
+- `assign`이 실패하면 `UpdateMemoryHierarchyService`가 queue에 시도 횟수와 오류를 남기고 다음 Episode를 계속 처리한다.
   실패한 Episode는 재시도 지연(기본 60초) 뒤 다시 claim되며, 최대 시도(기본 5회)를 넘으면 그 Episode만 멈춘다.
   처리 중 중단된 행은 lease(기본 10분)가 지나면 다시 claim된다.
 - Group 배치·병합 단계의 오류는 그 회차를 멈춘다. 앞 단계의 저장 결과는 유지되고 다음 회차가 이어간다.

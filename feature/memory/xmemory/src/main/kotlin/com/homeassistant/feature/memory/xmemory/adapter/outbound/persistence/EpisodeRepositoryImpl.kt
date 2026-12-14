@@ -45,7 +45,7 @@ class EpisodeRepositoryImpl(
                 .where { EpisodeTable.idempotencyKey eq item.toIdempotencyKey(createdBy) }
                 .singleOrNull()
             if (existing != null) {
-                ensureOutbox(existing[EpisodeTable.id], now)
+                enqueueAssignment(existing[EpisodeTable.id], now)
                 existing.toEpisode()
             } else {
                 val evidence = item.evidenceIds.distinct().map(recordsById::getValue)
@@ -72,7 +72,7 @@ class EpisodeRepositoryImpl(
                         it[userId] = allowedUserId
                     }
                 }
-                ensureOutbox(episodeId, now)
+                enqueueAssignment(episodeId, now)
                 item.toEpisode(createdBy, episodeId, now, access)
             }
         }
@@ -85,8 +85,8 @@ class EpisodeRepositoryImpl(
         evidence.map { it.household.value }.distinct().singleOrNull()
             ?: throw IllegalArgumentException("episode evidence must belong to one household")
 
-    private fun ensureOutbox(episodeId: Int, now: Long) {
-        ComponentAssignmentOutboxRepository.enqueue(episodeId, now)
+    private fun enqueueAssignment(episodeId: Int, now: Long) {
+        ComponentAssignmentQueueRepository.enqueue(episodeId, now)
     }
 
     internal fun ResultRow.toEpisode(): Episode {

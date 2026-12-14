@@ -22,7 +22,7 @@ class XMemorySchemaTest {
     private companion object {
         val XMEMORY_TABLES = arrayOf(
             EpisodeTable, EpisodeEvidenceTable, EpisodeViewerTable, ComponentTable, ComponentExtractionTable,
-            EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, ComponentAssignmentOutboxTable,
+            EpisodeEmbeddingTable, ComponentEmbeddingTable, GroupTable, GroupMembershipTable, ComponentAssignmentQueueTable,
             SourceRecordExtractionTable,
         )
     }

@@ -2,8 +2,8 @@
 
 Episode 하나에서 Component를 추출한다. `AssignEpisodeToComponents.assign(episode)`가 담당하며 inbound port가 아니다.
 `assign`은 outbox를 모른다. outbox relay인 `UpdateMemoryHierarchyService`(`UpdateMemoryHierarchy`)가 Episode를 claim해 `assign`을 부르고 결과를 기록한다.
-outbox 행은 Episode 저장 transaction에서 함께 생긴다. relay는 `isReady()`로 임베딩 runtime이 준비됐는지 확인한 뒤에만 claim하고,
-claim 전에 outbox 도입 전 저장된 미추출 Episode를 등록한다. 앱의 worker는 이 use case를 주기마다 부르는 타이머다.
+outbox 행은 Episode 저장 transaction에서 함께 생긴다. relay는 `isReady()`로 임베딩 runtime이 준비됐는지 확인한 뒤에만 claim한다.
+앱의 worker는 이 use case를 주기마다 부르는 타이머다.
 Group 배치(`OrganizeComponentIntoGroups`)와 병합(`MergeSmallGroups`)도 같은 use case가 이어서 부른다.
 
 Episode는 xMemory의 episode, Component는 component, Group은 group이다. xMemory의 prediction-correction처럼

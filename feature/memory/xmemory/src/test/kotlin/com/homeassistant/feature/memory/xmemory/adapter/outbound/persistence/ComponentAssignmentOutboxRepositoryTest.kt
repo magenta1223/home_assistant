@@ -9,7 +9,6 @@ import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
 import java.nio.file.Files
 import kotlin.test.*
@@ -56,15 +55,6 @@ class ComponentAssignmentOutboxRepositoryTest {
         ComponentRepositoryImpl(db).save(EpisodeComponents(episode, emptyList()))
         assertTrue(ComponentAssignmentOutboxRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).isEmpty())
         assertEquals(OutboxRow("COMPLETED", 0, null), outboxRow(db, episode))
-    }
-
-    @Test fun `episodes saved before the outbox existed are queued once`() = withDatabase { db ->
-        val (episode) = seedEpisodes(db, "first", "a")
-        db.write { ComponentAssignmentOutboxTable.deleteWhere { ComponentAssignmentOutboxTable.episodeId eq episode } }
-        val outbox = ComponentAssignmentOutboxRepository(db)
-        assertEquals(1, outbox.enqueueUnassigned(now = 0))
-        assertEquals(0, outbox.enqueueUnassigned(now = 0))
-        assertEquals(OutboxRow("PENDING", 0, null), outboxRow(db, episode))
     }
 
     private data class OutboxRow(val status: String, val attempts: Int, val lastError: String?)

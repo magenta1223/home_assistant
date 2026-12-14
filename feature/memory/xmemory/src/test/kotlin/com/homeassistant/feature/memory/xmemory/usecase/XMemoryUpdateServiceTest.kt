@@ -98,10 +98,10 @@ class XMemoryUpdateServiceTest {
     }
 
     @Test
-    fun `claims use the batch size, retry delay, processing lease and attempt limit after queuing unassigned episodes`() = runBlocking<Unit> {
+    fun `claims use the batch size, retry delay, processing lease and attempt limit`() = runBlocking<Unit> {
         val fixture = Fixture()
         fixture.service.execute(7)
-        assertEquals(listOf("enqueueUnassigned", "claim:7:${NOW - 60_000L}:${NOW - 600_000L}:5"), fixture.outboxCalls.take(2))
+        assertEquals("claim:7:${NOW - 60_000L}:${NOW - 600_000L}:5", fixture.outboxCalls.first())
     }
 
     @Test
@@ -234,11 +234,6 @@ class XMemoryUpdateServiceTest {
             override fun markFailed(outboxId: Int, expectedAttempt: Int, error: String, now: Long): Boolean {
                 failedAt[outboxId] = now
                 return outboxCalls.add("failed:$outboxId:$expectedAttempt")
-            }
-
-            override fun enqueueUnassigned(now: Long): Int {
-                outboxCalls += "enqueueUnassigned"
-                return 0
             }
         }
 

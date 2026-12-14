@@ -125,11 +125,10 @@ class XMemoryUpdateService(
         }.takeWhile { it.isNotEmpty() }.flatten()
 
     /**
-     * Queues Episodes saved before the outbox existed, then assigns claimed Episodes [batchSize] at a time until none
-     * is ready. Readiness is judged at [roundStartedAt], so an Episode that fails in this round waits for the next one.
+     * Assigns claimed Episodes [batchSize] at a time until none is ready. Readiness is judged at [roundStartedAt], so an
+     * Episode that fails in this round waits for the next one.
      */
     private fun assignWaitingEpisodes(batchSize: Int, roundStartedAt: Long) {
-        outbox.enqueueUnassigned(roundStartedAt)
         generateSequence { claimReady(batchSize, roundStartedAt) }
             .takeWhile { it.isNotEmpty() }
             .flatten()

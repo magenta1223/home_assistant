@@ -32,7 +32,4 @@ interface ComponentAssignmentOutbox {
 
     /** Returns true only when the matching in-progress generation was transitioned. */
     fun markFailed(outboxId: Int, expectedAttempt: Int, error: String, now: Long): Boolean
-
-    /** Queues episodes that belong to no Component and have no outbox row yet; returns how many were queued. */
-    fun enqueueUnassigned(now: Long): Int
 }

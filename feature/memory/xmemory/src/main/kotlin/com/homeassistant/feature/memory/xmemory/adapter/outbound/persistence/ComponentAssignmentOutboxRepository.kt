@@ -55,15 +55,6 @@ class ComponentAssignmentOutboxRepository(private val db: SqliteDatabases) : Com
     override fun markFailed(outboxId: Int, expectedAttempt: Int, error: String, now: Long): Boolean =
         transition(outboxId, expectedAttempt, FAILED, error.take(MAX_ERROR_LENGTH), now)
 
-    override fun enqueueUnassigned(now: Long): Int = db.write {
-        val episodeIds = EpisodeTable.select(EpisodeTable.id).where {
-            notExists(ComponentExtractionTable.selectAll().where { ComponentExtractionTable.episodeId eq EpisodeTable.id }) and
-                notExists(ComponentAssignmentOutboxTable.selectAll().where { ComponentAssignmentOutboxTable.episodeId eq EpisodeTable.id })
-        }.map { it[EpisodeTable.id] }
-        episodeIds.forEach { enqueue(it, now) }
-        episodeIds.size
-    }
-
     private fun transition(outboxId: Int, expectedAttempt: Int, next: String, error: String?, now: Long): Boolean =
         db.write {
             ComponentAssignmentOutboxTable.update({

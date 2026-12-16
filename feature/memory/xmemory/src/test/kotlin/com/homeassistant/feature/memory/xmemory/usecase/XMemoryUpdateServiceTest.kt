@@ -40,16 +40,18 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapsho
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.feature.memory.xmemory.port.outbound.source.SourceRecordContents
 import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
+import com.homeassistant.feature.memory.xmemory.usecase.component.AssignWaitingEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
+import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractWaitingSources
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.memory.xmemory.usecase.group.PlaceUnplacedComponents
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
-import kotlinx.coroutines.runBlocking
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -58,6 +60,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 class XMemoryUpdateServiceTest {
     @Test
@@ -281,16 +284,15 @@ class XMemoryUpdateServiceTest {
         private val settings = GroupPolicySettings()
 
         val service = XMemoryUpdateService(
-            sourceRecords = sourceRecords,
-            extractionQueue = extractionQueue,
-            extractEpisodes = extractEpisodes,
-            assignmentQueue = assignmentQueue,
-            components = unplacedComponents,
-            assignEpisode = assignEpisode,
-            organizeComponent = OrganizeComponentIntoGroups(
-                groups,
-                PrepareComponentEmbedding(texts, ComponentCache()),
-                GroupOrganizationPlanner(GroupPlacementPolicy(settings), GroupSplitPolicy(settings)),
+            extractWaitingSources = ExtractWaitingSources(sourceRecords, extractionQueue, extractEpisodes, clock),
+            assignWaitingEpisodes = AssignWaitingEpisodes(sourceRecords, assignmentQueue, assignEpisode, clock),
+            placeUnplacedComponents = PlaceUnplacedComponents(
+                unplacedComponents,
+                OrganizeComponentIntoGroups(
+                    groups,
+                    PrepareComponentEmbedding(texts, ComponentCache()),
+                    GroupOrganizationPlanner(GroupPlacementPolicy(settings), GroupSplitPolicy(settings)),
+                ),
             ),
             mergeSmallGroups = MergeSmallGroups(groups, GroupMergePolicy(settings)),
             clock = clock,

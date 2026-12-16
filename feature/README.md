@@ -31,7 +31,7 @@ sequenceDiagram
     participant Jobs as SourceImportJobQueue
     participant Round as AnalyzeSubmittedSourcesService
     participant Reference as SourceReferenceInterpreter
-    participant Update as XMemoryUpdateService
+    participant Update as ExtractWaitingSources
     participant Queue as EpisodeExtractionQueue
     participant Extractor as EpisodeExtractor
     participant DB as EpisodeRepository

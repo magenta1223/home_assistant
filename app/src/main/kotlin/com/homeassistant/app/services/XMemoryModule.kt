@@ -24,14 +24,17 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embeddin
 import com.homeassistant.feature.memory.xmemory.usecase.XMemorySearchService
 import com.homeassistant.feature.memory.xmemory.usecase.XMemoryUpdateService
 import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
+import com.homeassistant.feature.memory.xmemory.usecase.component.AssignWaitingEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
 import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
+import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractWaitingSources
 import com.homeassistant.feature.memory.xmemory.usecase.episode.QueueStoredSourceRecords
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.memory.xmemory.usecase.group.PlaceUnplacedComponents
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceRecords
 import com.homeassistant.platform.llm.CompletionClient
@@ -60,21 +63,28 @@ internal class XMemoryModule(
 
     /** Memorizes stored source records as Episodes, Components and Groups. */
     val updateMemory: UpdateMemory = XMemoryUpdateService(
-        sourceRecordContents,
-        episodeExtractionQueue,
-        ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
-        ComponentAssignmentQueueRepository(db),
-        components,
-        AssignEpisodeToComponents(
-            components,
-            episodeEmbeddings,
-            componentEmbeddings,
-            ComponentExtractorImpl(completionClient),
+        ExtractWaitingSources(
+            sourceRecordContents,
+            episodeExtractionQueue,
+            ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
         ),
-        OrganizeComponentIntoGroups(
-            groups,
-            componentEmbeddings,
-            GroupOrganizationPlanner(GroupPlacementPolicy(groupSettings), GroupSplitPolicy(groupSettings)),
+        AssignWaitingEpisodes(
+            sourceRecordContents,
+            ComponentAssignmentQueueRepository(db),
+            AssignEpisodeToComponents(
+                components,
+                episodeEmbeddings,
+                componentEmbeddings,
+                ComponentExtractorImpl(completionClient),
+            ),
+        ),
+        PlaceUnplacedComponents(
+            components,
+            OrganizeComponentIntoGroups(
+                groups,
+                componentEmbeddings,
+                GroupOrganizationPlanner(GroupPlacementPolicy(groupSettings), GroupSplitPolicy(groupSettings)),
+            ),
         ),
         MergeSmallGroups(groups, GroupMergePolicy(groupSettings)),
     )

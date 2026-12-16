@@ -82,7 +82,7 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
             val submitted = withContext(Dispatchers.IO) {
                 sourceImport.submit(
                     SourceImportRequest(
-                        userId = userId.value,
+                        userId = userId,
                         source = source,
                         access = access,
                     ),
@@ -120,7 +120,7 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
         }
 
         try {
-            when (val report = withContext(Dispatchers.IO) { sourceImport.findJob(userId.value, jobId) }) {
+            when (val report = withContext(Dispatchers.IO) { sourceImport.findJob(userId, jobId) }) {
                 null -> call.respond(HttpStatusCode.NotFound, mapOf("error" to "import job not found"))
                 else -> call.respond(HttpStatusCode.OK, report.toResponse())
             }

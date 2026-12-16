@@ -34,7 +34,7 @@ class SourceImportService(
     private val clock: Clock = Clock.systemUTC(),
 ) : SourceImport {
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
-        val userId = UserId(request.userId)
+        val userId = request.userId
         val household = household.findHouseholdOf(userId) ?: throw UserAccessDeniedException()
         requireAudienceIn(audienceOf(userId), request.access.allowedUserIds)
         val saved = saveSourceRecords(request.source, userId, household, request.access)
@@ -55,10 +55,8 @@ class SourceImportService(
     private fun audienceOf(userId: UserId): List<RegisteredUser> =
         rethrowAsUnavailable { household.findMembersOf(userId) }
 
-    override fun findJob(userId: String, jobId: Int): SourceImportJobReport? {
-        val requester = UserId(userId)
-        return rethrowAsUnavailable { jobs.findRequestedBy(jobId, requester) }?.toReport()
-    }
+    override fun findJob(userId: UserId, jobId: Int): SourceImportJobReport? =
+        rethrowAsUnavailable { jobs.findRequestedBy(jobId, userId) }?.toReport()
 
     /** Saves [source]'s records as [submittedBy]'s in [household], reporting an access conflict apart from an unavailable store. */
     private fun saveSourceRecords(

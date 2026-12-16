@@ -3,6 +3,7 @@ package com.homeassistant.app.http
 import com.homeassistant.feature.identity.adapter.inbound.HTTP_LOGIN_ROUTE
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -16,7 +17,7 @@ class RetiredEpisodeTreeRoutesTest {
             configureRoutes(
                 object : SourceImport {
                     override fun submit(request: SourceImportRequest) = error("unused")
-                    override fun findJob(userId: String, jobId: Int) = error("unused")
+                    override fun findJob(userId: UserId, jobId: Int) = error("unused")
                 }, householdMemberships = EVERYONE_IN_A_HOUSEHOLD, households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,

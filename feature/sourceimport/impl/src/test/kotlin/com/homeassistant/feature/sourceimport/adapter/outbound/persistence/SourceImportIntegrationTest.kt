@@ -114,7 +114,7 @@ class SourceImportIntegrationTest {
         assertIs<SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(original, listOf(draft("old-1"), draft("old-2")), USER_ID, TEST_HOUSEHOLD))
 
         val submitted = submission(db).submit(
-            SourceImportRequest(USER_ID.value, SourceDocumentDraft(original.copy(name = "renamed.txt"), listOf(draft("old-1"), draft("old-2"), draft("new")))),
+            SourceImportRequest(USER_ID, SourceDocumentDraft(original.copy(name = "renamed.txt"), listOf(draft("old-1"), draft("old-2"), draft("new")))),
         )
 
         assertEquals(1, submitted.importedRecordCount)
@@ -128,12 +128,12 @@ class SourceImportIntegrationTest {
         val submitted = submission(db).submit(request("a"))
         worker(db).analyzeReadyJobs()
 
-        val report = submission(db).findJob(USER_ID.value, submitted.jobId)
+        val report = submission(db).findJob(USER_ID, submitted.jobId)
 
         assertEquals(SourceImportJobStatus.COMPLETED, report?.status)
         assertEquals(1, report?.recordCount)
         assertNull(report?.lastError)
-        assertNull(submission(db).findJob(OTHER_USER_ID.value, submitted.jobId))
+        assertNull(submission(db).findJob(OTHER_USER_ID, submitted.jobId))
     }
 
     @Test
@@ -240,13 +240,13 @@ class SourceImportIntegrationTest {
         db.read { SourceRecordTable.selectAll().orderBy(SourceRecordTable.id).map { it[SourceRecordTable.content] } }
 
     private fun request(key: String, access: AccessControl = AccessControl.HOUSEHOLD) = SourceImportRequest(
-        userId = USER_ID.value,
+        userId = USER_ID,
         source = SourceDocumentDraft(SourceDescriptor("test", "source"), listOf(draft(key))),
         access = access,
     )
 
     private fun referenceRequest(reference: SourceReferenceDraft) = SourceImportRequest(
-        userId = USER_ID.value,
+        userId = USER_ID,
         source = SourceDocumentDraft(
             SourceDescriptor("text", "manual"),
             listOf(SourceRecordDraft("typed", "직접 입력한 내용", recordedAt = 0)),

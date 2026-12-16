@@ -3,6 +3,7 @@ package com.homeassistant.app.http
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
@@ -180,7 +181,7 @@ class StaticPagesTest {
 
     private val unusedAnalysis = object : SourceImport {
         override fun submit(request: SourceImportRequest) = error("unused")
-        override fun findJob(userId: String, jobId: Int) = error("unused")
+        override fun findJob(userId: UserId, jobId: Int) = error("unused")
     }
 }
 

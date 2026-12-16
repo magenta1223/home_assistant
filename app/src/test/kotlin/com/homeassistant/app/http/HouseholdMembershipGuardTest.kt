@@ -100,7 +100,7 @@ class HouseholdMembershipGuardTest {
     /** A source import whose only job is a completed one, found by anyone who asks. */
     private object CompletedJobSourceImport : SourceImport {
         override fun submit(request: SourceImportRequest): SourceImportSubmissionResult = error("unused")
-        override fun findJob(userId: String, jobId: Int): SourceImportJobReport =
+        override fun findJob(userId: UserId, jobId: Int): SourceImportJobReport =
             SourceImportJobReport(jobId, SourceImportJobStatus.COMPLETED, recordCount = 1, lastError = null)
     }
 

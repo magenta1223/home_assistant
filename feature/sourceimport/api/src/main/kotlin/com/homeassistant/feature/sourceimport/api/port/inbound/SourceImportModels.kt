@@ -3,10 +3,11 @@ package com.homeassistant.feature.sourceimport.api.port.inbound
 import com.homeassistant.feature.sourceimport.api.domain.SourceDocumentDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 
 data class SourceImportRequest(
-    val userId: String,
+    val userId: UserId,
     val source: SourceDocumentDraft,
     val access: AccessControl = AccessControl.HOUSEHOLD,
 )

@@ -71,7 +71,7 @@ class KnowledgeInjectionRoutesTest {
 
         assertEquals(HttpStatusCode.Accepted, response.status)
         val captured = analysis.requests.single()
-        assertEquals("operator", captured.userId)
+        assertEquals(UserId("operator"), captured.userId)
         assertEquals(Visibility.RESTRICTED, captured.access.visibility)
         assertEquals(setOf("member-1", "member-2"), captured.access.allowedUserIds)
         assertEquals("text", captured.source.source.type)
@@ -226,9 +226,9 @@ class KnowledgeInjectionRoutesTest {
             )
         }
 
-        override fun findJob(userId: String, jobId: Int): SourceImportJobReport? =
+        override fun findJob(userId: UserId, jobId: Int): SourceImportJobReport? =
             SourceImportJobReport(jobId, SourceImportJobStatus.COMPLETED, recordCount = 2, lastError = null)
-                .takeIf { userId == "operator" && jobId == 7 }
+                .takeIf { userId == UserId("operator") && jobId == 7 }
     }
 
     /** Source records that were all stored before, so the submission brings nothing new. */

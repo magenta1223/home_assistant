@@ -77,7 +77,7 @@ class HouseholdMembershipGuardTest {
             install(ContentNegotiation) { json(JsonSerializer.json) }
             configureRoutes(
                 sourceImport = CompletedJobSourceImport,
-                householdMembership = { it in householdMembers },
+                householdMemberships = FixedHouseholdMemberships { it in householdMembers },
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
                 households = FixedHouseholds { listOf(HouseholdMember(RegisteredUser(it, "운영자"), HouseholdRole.ADMIN)) },
                 authentication = UnusedAuthentication,

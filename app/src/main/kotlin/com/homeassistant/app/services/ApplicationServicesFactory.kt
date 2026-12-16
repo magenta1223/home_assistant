@@ -44,7 +44,7 @@ object ApplicationServicesFactory {
         val todo = TodoModule(db, notification.enqueueNotifications, identity.households, identity.households)
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
-            householdMembership = identity.households,
+            householdMemberships = identity.households,
             importBacklog = sourceImport.importBacklog,
             chat = chat.chat,
             authentication = identity.authentication,

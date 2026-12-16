@@ -8,7 +8,7 @@ import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
 import com.homeassistant.feature.finance.api.port.inbound.PaymentMethodSettings
 import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
@@ -23,8 +23,8 @@ import com.homeassistant.platform.runtime.RuntimeState
 class ApplicationServices internal constructor(
     /** The source import use case. */
     val sourceImport: SourceImport,
-    /** Whether a user is in a household, which every protected feature but joining one requires. */
-    val householdMembership: HouseholdMembershipCheck,
+    /** Which household a user is in, which every protected feature but joining one requires. */
+    val householdMemberships: HouseholdMemberships,
     /** How the imports a household's members submitted are going, for its admins. */
     val importBacklog: HouseholdImportBacklog,
     /** Memory-backed conversations. */

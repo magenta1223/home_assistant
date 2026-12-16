@@ -1,6 +1,5 @@
 package com.homeassistant.app.http
 
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.platform.config.AppConfig
@@ -23,7 +22,7 @@ class StaticPagesTest {
         application {
             configureRoutes(
                 unusedAnalysis,
-                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
@@ -60,7 +59,7 @@ class StaticPagesTest {
         application {
             configureRoutes(
                 unusedAnalysis,
-                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
@@ -91,7 +90,7 @@ class StaticPagesTest {
         application {
             configureRoutes(
                 unusedAnalysis,
-                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
@@ -117,7 +116,7 @@ class StaticPagesTest {
         application {
             configureRoutes(
                 unusedAnalysis,
-                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
@@ -150,7 +149,7 @@ class StaticPagesTest {
         application {
             configureRoutes(
                 unusedAnalysis,
-                householdMembership = EVERYONE_IN_A_HOUSEHOLD,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
                 households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,
@@ -186,4 +185,4 @@ class StaticPagesTest {
 }
 
 /** Every caller of these tests is in a household. */
-private val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembershipCheck { true }
+private val EVERYONE_IN_A_HOUSEHOLD = FixedHouseholdMemberships { true }

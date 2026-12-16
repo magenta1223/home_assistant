@@ -15,7 +15,9 @@ import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
 import com.homeassistant.feature.identity.api.domain.HouseholdMember
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.api.domain.Password
+import com.homeassistant.feature.identity.api.domain.Permission
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
@@ -30,6 +32,7 @@ import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 
@@ -45,6 +48,12 @@ class FixedHouseholds(
     override fun join(userId: UserId, code: String): List<HouseholdMember> = error("unused")
     override fun removeMember(userId: UserId, memberId: UserId) = error("unused")
     override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
+}
+
+/** Puts the users [isMember] accepts in one household; a route under test asks nothing else of it. */
+class FixedHouseholdMemberships(private val isMember: (UserId) -> Boolean) : HouseholdMemberships {
+    override fun householdOf(userId: UserId): HouseholdId? = if (isMember(userId)) HouseholdId("household") else null
+    override fun isGranted(userId: UserId, permission: Permission): Boolean = error("unused")
 }
 
 /** Authentication a route under test never calls. */

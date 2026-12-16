@@ -5,7 +5,6 @@ import com.homeassistant.feature.identity.api.domain.HouseholdRole
 import com.homeassistant.feature.identity.api.domain.Permission
 import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdException
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdInvitation
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
@@ -31,11 +30,9 @@ import java.util.UUID
 class HouseholdService(
     private val households: HouseholdRepository,
     private val clock: () -> Long = System::currentTimeMillis,
-) : Households, HouseholdMembershipCheck, HouseholdMemberships {
+) : Households, HouseholdMemberships {
 
     override fun membersOf(userId: UserId): List<HouseholdMember> = households.findHouseholdMembersOf(userId)
-
-    override fun isInHousehold(userId: UserId): Boolean = households.findMembershipOf(userId) != null
 
     override fun householdOf(userId: UserId): HouseholdId? = households.findMembershipOf(userId)?.householdId
 

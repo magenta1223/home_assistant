@@ -54,7 +54,7 @@ fun Application.module() {
         services.start()
         configureRoutes(
             sourceImport = services.sourceImport,
-            householdMembership = services.householdMembership,
+            householdMemberships = services.householdMemberships,
             httpApiKeys = httpApiKeys,
             authentication = services.authentication,
             chat = services.chat,

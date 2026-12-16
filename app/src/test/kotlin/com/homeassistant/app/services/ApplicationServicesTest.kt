@@ -15,7 +15,7 @@ class ApplicationServicesTest {
         val events = mutableListOf<String>()
         val services = ApplicationServices(
             sourceImport = unused(),
-            householdMembership = { true },
+            householdMemberships = unused(),
             importBacklog = unused(),
             authentication = unused(),
             chat = unused(),
@@ -65,7 +65,7 @@ class ApplicationServicesTest {
         val embedding = RecordingRuntime("embedding", events)
         val services = ApplicationServices(
             sourceImport = unused(),
-            householdMembership = { true },
+            householdMemberships = unused(),
             importBacklog = unused(),
             authentication = unused(),
             chat = unused(),

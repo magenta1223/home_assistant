@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -88,14 +89,14 @@ class HouseholdServiceTest {
 
     @Test
     fun `someone is in a household once they create or join one`() {
-        assertFalse(service.isInHousehold(DONGHOON.userId))
+        assertNull(service.householdOf(DONGHOON.userId))
 
         service.create(DONGHOON.userId)
         service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
 
-        assertTrue(service.isInHousehold(DONGHOON.userId))
-        assertTrue(service.isInHousehold(SEUNGMIN.userId))
-        assertFalse(service.isInHousehold(GUEST.userId))
+        assertNotNull(service.householdOf(DONGHOON.userId))
+        assertNotNull(service.householdOf(SEUNGMIN.userId))
+        assertNull(service.householdOf(GUEST.userId))
     }
 
     @Test
@@ -135,7 +136,7 @@ class HouseholdServiceTest {
 
         service.removeMember(DONGHOON.userId, SEUNGMIN.userId)
 
-        assertFalse(service.isInHousehold(SEUNGMIN.userId))
+        assertNull(service.householdOf(SEUNGMIN.userId))
         assertEquals(listOf(DONGHOON), service.membersOf(DONGHOON.userId).users())
     }
 
@@ -160,7 +161,7 @@ class HouseholdServiceTest {
 
         assertFailsWith<LastAdminException> { service.removeMember(DONGHOON.userId, DONGHOON.userId) }
         assertFailsWith<LastAdminException> { service.changeRole(DONGHOON.userId, DONGHOON.userId, HouseholdRole.MEMBER) }
-        assertTrue(service.isInHousehold(DONGHOON.userId))
+        assertNotNull(service.householdOf(DONGHOON.userId))
     }
 
     @Test
@@ -173,7 +174,7 @@ class HouseholdServiceTest {
         assertFailsWith<PermissionDeniedException> { service.changeRole(SEUNGMIN.userId, SEUNGMIN.userId, HouseholdRole.ADMIN) }
         assertFailsWith<NotAHouseholdMemberException> { service.changeRole(DONGHOON.userId, GUEST.userId, HouseholdRole.MEMBER) }
         service.removeMember(DONGHOON.userId, GUEST.userId)
-        assertTrue(service.isInHousehold(GUEST.userId))
+        assertNotNull(service.householdOf(GUEST.userId))
     }
 
     @Test

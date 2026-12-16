@@ -20,7 +20,7 @@ import com.homeassistant.feature.identity.adapter.inbound.householdMembersOnly
 import com.homeassistant.feature.identity.adapter.inbound.householdRoutes
 import com.homeassistant.feature.identity.adapter.inbound.publicLoginRoutes
 import com.homeassistant.feature.identity.adapter.inbound.sessionStatusRoute
-import com.homeassistant.feature.identity.api.port.inbound.HouseholdMembershipCheck
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
@@ -46,12 +46,12 @@ import io.ktor.server.routing.routing
 
 /**
  * Serves the pages, sign-in, and the protected API. Every protected route except the session check and the household
- * routes, which let a caller join a household, is served only to callers in a household as [householdMembership] tells;
+ * routes, which let a caller join a household, is served only to callers in a household as [householdMemberships] tells;
  * so are the context tools.
  */
 fun Application.configureRoutes(
     sourceImport: SourceImport,
-    householdMembership: HouseholdMembershipCheck,
+    householdMemberships: HouseholdMemberships,
     httpApiKeys: Map<String, UserId> = emptyMap(),
     authentication: UserAuthentication,
     chat: Chat,
@@ -78,7 +78,7 @@ fun Application.configureRoutes(
         authenticate(*HTTP_AUTHENTICATION_NAMES) {
             sessionStatusRoute()
             householdRoutes(households)
-            householdMembersOnly(householdMembership) {
+            householdMembersOnly(householdMemberships) {
                 knowledgeInjectionRoutes(sourceImport)
                 chatRoutes(chat)
                 financeImportRoutes(importFinanceTransactions)

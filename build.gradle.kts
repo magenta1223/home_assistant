@@ -1,5 +1,4 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
@@ -19,7 +18,7 @@ tasks.register("setupRuntime") {
     dependsOn("setupEmbedding")
 }
 
-val testDeploymentScripts by tasks.registering(Exec::class) {
+val testDeploymentScripts = tasks.register<Exec>("testDeploymentScripts") {
     group = "verification"
     description = "Runs Windows deployment script regression tests."
     onlyIf { System.getProperty("os.name").startsWith("Windows", ignoreCase = true) }
@@ -52,8 +51,8 @@ subprojects {
         mavenCentral()
     }
 
-    tasks.withType<KotlinCompile>().configureEach {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        extensions.configure<KotlinJvmProjectExtension> { jvmToolchain(21) }
     }
 
     tasks.withType<JavaCompile>().configureEach {

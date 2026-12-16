@@ -26,7 +26,7 @@ class MemoryMcpTools(private val searchMemory: SearchMemory) : McpToolProvider {
         ) { request ->
             val query = request.stringArgument(QUERY)
                 ?: return@addTool toolError("$QUERY is required")
-            textResult { searchMemory.search(owner, query) }
+            textResult { memoryReference(searchMemory.search(owner, query)) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.usecase
 
+import com.homeassistant.feature.memory.api.port.inbound.FoundEpisode
+import com.homeassistant.feature.memory.api.port.inbound.MemorySearchResult
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -34,55 +36,26 @@ class XMemorySearchServiceTest {
     private val nearEast = EmbeddingVector.normalized(listOf(1.0, 0.2))
 
     @Test
-    fun `component statements come before the episodes with their saved time`() {
+    fun `finds the matched component statements and the nearest episodes with their saved time`() {
         val memory = Memory(
             components = listOf("likes tea" to east, "walks the dog daily" to north),
             episodes = listOf(Triple("cake pickup", 2_000L, nearEast), Triple("bought tea", 1_000L, east)),
         )
 
         assertEquals(
-            """
-            ## Components
-            - likes tea
-            - walks the dog daily
-            ## Episodes
-            - [savedAt=1970-01-01T00:00:01Z] bought tea
-            - [savedAt=1970-01-01T00:00:02Z] cake pickup
-            """.trimIndent(),
+            MemorySearchResult(
+                statements = listOf("likes tea", "walks the dog daily"),
+                episodes = listOf(FoundEpisode("bought tea", 1_000L), FoundEpisode("cake pickup", 2_000L)),
+            ),
             memory.service().search(MEMBER, "question"),
         )
     }
 
     @Test
-    fun `a search that finds nothing leaves out its section`() {
-        val memory = Memory(episodes = listOf(Triple("cake pickup", 0L, east)))
-
-        assertEquals("## Episodes\n- [savedAt=1970-01-01T00:00:00Z] cake pickup", memory.service().search(MEMBER, "question"))
-    }
-
-    @Test
-    fun `reference keeps whole lines within eight thousand characters and drops a title left alone`() {
-        val long = "x".repeat(7_000)
-        val memory = Memory(
-            components = listOf(long to east),
-            episodes = listOf(Triple("y".repeat(2_000), 0L, east)),
-        )
-
-        assertEquals("## Components\n- $long", memory.service().search(MEMBER, "question"))
-    }
-
-    @Test
-    fun `a section whose first entry exceeds the budget leaves no match`() {
-        val memory = Memory(components = listOf("x".repeat(9_000) to east))
-
-        assertEquals(XMemorySearchService.NO_MATCH, memory.service().search(MEMBER, "question"))
-    }
-
-    @Test
-    fun `a user who can read nothing related gets no match`() {
+    fun `a user who can read nothing related finds nothing`() {
         val memory = Memory(components = listOf("likes tea" to east), episodes = listOf(Triple("bought tea", 0L, east)))
 
-        assertEquals(XMemorySearchService.NO_MATCH, memory.service().search(OUTSIDER, "question"))
+        assertEquals(MemorySearchResult(emptyList(), emptyList()), memory.service().search(OUTSIDER, "question"))
     }
 
     /** Components and Episodes only [MEMBER] can read, each embedded at its given vector; every query embeds east. */

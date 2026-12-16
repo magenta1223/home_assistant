@@ -68,12 +68,13 @@ class EpisodeRepositoryUseCaseIntegrationTest {
             )
 
             val memory = XMemorySearchService(search, episodeSearch) { householdOf(it) }
-            val reference = memory.search(member, "question")
+            val found = memory.search(member, "question")
 
-            assertTrue(reference.contains(publicEpisode.content))
-            assertFalse(reference.contains(otherRestrictedEpisode.content))
-            assertFalse(reference.contains(hiddenEpisode.content))
-            assertTrue(reference.lines().contains("- fact of ${publicEpisode.content}"))
+            val contents = found.episodes.map { it.content }
+            assertTrue(contents.contains(publicEpisode.content))
+            assertFalse(contents.contains(otherRestrictedEpisode.content))
+            assertFalse(contents.contains(hiddenEpisode.content))
+            assertTrue(found.statements.contains("fact of ${publicEpisode.content}"))
         }
     }
 

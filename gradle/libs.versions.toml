@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.2.21"
-ktor = "3.2.3"
+ktor = "3.6.2"
 exposed = "0.57.0"
 caffeine = "3.1.8"
 kotlinxSerialization = "1.9.0"

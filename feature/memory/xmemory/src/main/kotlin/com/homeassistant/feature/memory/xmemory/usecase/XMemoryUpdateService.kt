@@ -18,6 +18,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeT
 import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
+import com.homeassistant.sharedkernel.RetryPolicy
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.concurrent.CancellationException
@@ -41,15 +42,8 @@ class XMemoryUpdateService(
     private val organizeComponent: OrganizeComponentIntoGroups,
     private val mergeSmallGroups: MergeSmallGroups,
     private val clock: Clock = Clock.systemUTC(),
-    private val retryDelayMillis: Long = DEFAULT_RETRY_DELAY_MILLIS,
-    private val processingLeaseMillis: Long = DEFAULT_PROCESSING_LEASE_MILLIS,
-    private val maxAttempts: Int = DEFAULT_MAX_ATTEMPTS,
+    private val retryPolicy: RetryPolicy = RetryPolicy.DEFAULT,
 ) : UpdateMemory {
-    init {
-        require(retryDelayMillis >= 0) { "retryDelayMillis must not be negative" }
-        require(processingLeaseMillis > 0) { "processingLeaseMillis must be positive" }
-        require(maxAttempts > 0) { "maxAttempts must be positive" }
-    }
 
     override suspend fun execute(batchSize: Int): MemoryUpdateResult {
         require(batchSize > 0) { "batchSize must be positive" }
@@ -79,12 +73,7 @@ class XMemoryUpdateService(
 
     /** The waiting records of the next source that was ready when the round started at [roundStartedAt]. */
     private fun claimSource(roundStartedAt: Long): EpisodeExtractionClaim? =
-        extractionQueue.claimNext(
-            now = clock.millis(),
-            retryBefore = roundStartedAt - retryDelayMillis,
-            staleProcessingBefore = roundStartedAt - processingLeaseMillis,
-            maxAttempts = maxAttempts,
-        )
+        extractionQueue.claimNext(now = clock.millis(), window = retryPolicy.claimWindowAt(roundStartedAt))
 
     /** Extracts [claim]'s Episodes, memorizing every claimed record; a failure is recorded on the claim. */
     private suspend fun extract(claim: EpisodeExtractionClaim): SourceMemorizationOutcome {
@@ -140,9 +129,7 @@ class XMemoryUpdateService(
         assignmentQueue.claimReady(
             limit = batchSize,
             now = clock.millis(),
-            retryBefore = roundStartedAt - retryDelayMillis,
-            staleProcessingBefore = roundStartedAt - processingLeaseMillis,
-            maxAttempts = maxAttempts,
+            window = retryPolicy.claimWindowAt(roundStartedAt),
         )
 
     /** Assigns [task]'s Episode and records the outcome in the queue; a failure is also logged. */
@@ -192,8 +179,5 @@ class XMemoryUpdateService(
     companion object {
         private const val FIRST_COMPONENT_CURSOR = 0
         private val log = LoggerFactory.getLogger(XMemoryUpdateService::class.java)
-        const val DEFAULT_RETRY_DELAY_MILLIS = 60_000L
-        const val DEFAULT_PROCESSING_LEASE_MILLIS = 10 * 60_000L
-        const val DEFAULT_MAX_ATTEMPTS = 5
     }
 }

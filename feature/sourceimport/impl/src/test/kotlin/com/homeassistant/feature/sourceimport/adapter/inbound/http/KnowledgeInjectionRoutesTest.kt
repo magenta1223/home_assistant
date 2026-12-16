@@ -24,6 +24,7 @@ import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
@@ -249,7 +250,7 @@ class KnowledgeInjectionRoutesTest {
     private class UnusedJobQueue : SourceImportJobQueue {
         override fun enqueue(submission: SourceImportSubmission, now: Long): SourceImportJob = error("nothing is queued")
 
-        override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): SourceImportJob? = null
+        override fun claimNext(now: Long, window: ClaimWindow): SourceImportJob? = null
 
         override fun markCompleted(jobId: Int, expectedAttempt: Int, recordCount: Int, now: Long) = false
 

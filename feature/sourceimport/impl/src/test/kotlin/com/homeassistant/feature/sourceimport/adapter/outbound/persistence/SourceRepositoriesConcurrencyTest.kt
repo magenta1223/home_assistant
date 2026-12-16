@@ -9,6 +9,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResu
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
@@ -42,7 +43,7 @@ class SourceRepositoriesConcurrencyTest {
         }
 
         val claimed = concurrently {
-            generateSequence { jobs.claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5) }
+            generateSequence { jobs.claimNext(now = 0, window = ClaimWindow(0, -1, 5)) }
                 .map { it.id }
                 .toList()
         }.flatten()

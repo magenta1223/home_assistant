@@ -11,7 +11,10 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.platform.persistence.claimable
+import com.homeassistant.platform.persistence.failureReason
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
@@ -45,14 +48,8 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
         findJob(SourceImportJobTable.id eq jobId)!!
     }
 
-    override fun claimNext(
-        now: Long,
-        retryBefore: Long,
-        staleProcessingBefore: Long,
-        maxAttempts: Int,
-    ): SourceImportJob? = db.write {
-        require(maxAttempts > 0)
-        val ready = readyCondition(retryBefore, staleProcessingBefore, maxAttempts)
+    override fun claimNext(now: Long, window: ClaimWindow): SourceImportJob? = db.write {
+        val ready = claimable(SourceImportJobTable.status, SourceImportJobTable.updatedAt, SourceImportJobTable.attempts, window)
         val row = SourceImportJobTable.selectAll()
             .where { ready }
             .orderBy(SourceImportJobTable.id)
@@ -71,7 +68,7 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
         transition(jobId, expectedAttempt, COMPLETED, recordCount, null, now)
 
     override fun markFailed(jobId: Int, expectedAttempt: Int, error: String, now: Long): Boolean =
-        transition(jobId, expectedAttempt, FAILED, null, error.take(MAX_ERROR_LENGTH), now)
+        transition(jobId, expectedAttempt, FAILED, null, failureReason(error), now)
 
     override fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob? = db.read {
         findJob((SourceImportJobTable.id eq jobId) and (SourceImportJobTable.requestedByUserId eq userId.value))
@@ -160,19 +157,5 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
             .where { SourceImportJobViewerTable.jobId eq this@toAccess[SourceImportJobTable.id] }
             .mapTo(linkedSetOf()) { it[SourceImportJobViewerTable.userId] }
         return AccessControl(visibility, viewers)
-    }
-
-    private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =
-        SqlExpressionBuilder.run {
-            (SourceImportJobTable.status eq PENDING.name) or
-                ((SourceImportJobTable.status eq FAILED.name) and
-                    (SourceImportJobTable.updatedAt lessEq retryBefore) and
-                    (SourceImportJobTable.attempts less maxAttempts)) or
-                ((SourceImportJobTable.status eq PROCESSING.name) and
-                    (SourceImportJobTable.updatedAt lessEq staleProcessingBefore))
-        }
-
-    private companion object {
-        const val MAX_ERROR_LENGTH = 2_000
     }
 }

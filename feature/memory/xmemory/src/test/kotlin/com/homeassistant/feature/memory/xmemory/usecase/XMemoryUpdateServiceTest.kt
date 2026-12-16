@@ -46,6 +46,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
 import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
 import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import kotlinx.coroutines.runBlocking
@@ -181,8 +182,8 @@ class XMemoryUpdateServiceTest {
         private val extractionQueue = object : EpisodeExtractionQueue {
             override fun addNew(records: List<MemorySourceRecord>, now: Long) = error("an update never queues records")
 
-            override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim? {
-                extractionCalls += "claim:$retryBefore:$staleProcessingBefore:$maxAttempts"
+            override fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim? {
+                extractionCalls += "claim:${window.retryBefore}:${window.staleProcessingBefore}:${window.maxAttempts}"
                 val id = sources.removeFirstOrNull() ?: return null
                 return EpisodeExtractionClaim("claim-$id", UserId("member"), source(id), listOf(id))
             }
@@ -212,15 +213,9 @@ class XMemoryUpdateServiceTest {
         )
 
         private val assignmentQueue = object : ComponentAssignmentQueue {
-            override fun claimReady(
-                limit: Int,
-                now: Long,
-                retryBefore: Long,
-                staleProcessingBefore: Long,
-                maxAttempts: Int,
-            ): List<ComponentAssignmentTask> {
-                queueCalls += "claim:$limit:$retryBefore:$staleProcessingBefore:$maxAttempts"
-                val retryable = failedAt.filterValues { it <= retryBefore }.keys
+            override fun claimReady(limit: Int, now: Long, window: ClaimWindow): List<ComponentAssignmentTask> {
+                queueCalls += "claim:$limit:${window.retryBefore}:${window.staleProcessingBefore}:${window.maxAttempts}"
+                val retryable = failedAt.filterValues { it <= window.retryBefore }.keys
                 val ready = (pending + retryable).sorted().take(limit)
                 pending.removeAll(ready)
                 ready.forEach(failedAt::remove)

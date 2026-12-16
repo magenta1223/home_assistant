@@ -3,6 +3,7 @@ package com.homeassistant.feature.sourceimport.port.outbound
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 
@@ -38,10 +39,10 @@ interface SourceImportJobQueue {
     fun enqueue(submission: SourceImportSubmission, now: Long): SourceImportJob
 
     /**
-     * Claims the oldest ready job and increments its attempt count, or returns null when none is ready.
-     * Stale in-progress work may be reclaimed; failed work stays failed after [maxAttempts].
+     * Claims the oldest job that may be claimed in [window] and increments its attempt count, or returns null when none
+     * may be.
      */
-    fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): SourceImportJob?
+    fun claimNext(now: Long, window: ClaimWindow): SourceImportJob?
 
     /** Records the [recordCount] of the import; returns true only when the matching in-progress generation was transitioned. */
     fun markCompleted(jobId: Int, expectedAttempt: Int, recordCount: Int, now: Long): Boolean

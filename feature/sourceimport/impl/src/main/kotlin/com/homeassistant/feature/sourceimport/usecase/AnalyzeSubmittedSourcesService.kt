@@ -15,6 +15,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResu
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretation
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter
+import com.homeassistant.sharedkernel.RetryPolicy
 import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -22,8 +23,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Claims submitted analyses from the [SourceImportJobQueue] one at a time until none is ready, stores the records
  * interpreted from their reference, publishes [SourceRecordsStored] for every record the job covers to the [listeners],
  * and records each outcome on the job. A listener that fails fails the job, so the event is published again on retry.
- * A failed job is retried after [retryDelayMillis] until [maxAttempts]; a job left in progress longer than
- * [processingLeaseMillis] is reclaimed.
+ * Failed and abandoned jobs are claimed again as [retryPolicy] allows.
  */
 class AnalyzeSubmittedSourcesService(
     private val jobs: SourceImportJobQueue,
@@ -31,15 +31,8 @@ class AnalyzeSubmittedSourcesService(
     private val referenceInterpreter: SourceReferenceInterpreter,
     private val listeners: List<SourceRecordsStoredListener>,
     private val clock: Clock = Clock.systemUTC(),
-    private val retryDelayMillis: Long = DEFAULT_RETRY_DELAY_MILLIS,
-    private val processingLeaseMillis: Long = DEFAULT_PROCESSING_LEASE_MILLIS,
-    private val maxAttempts: Int = DEFAULT_MAX_ATTEMPTS,
+    private val retryPolicy: RetryPolicy = RetryPolicy.DEFAULT,
 ) : AnalyzeSubmittedSources {
-    init {
-        require(retryDelayMillis >= 0) { "retryDelayMillis must not be negative" }
-        require(processingLeaseMillis > 0) { "processingLeaseMillis must be positive" }
-        require(maxAttempts > 0) { "maxAttempts must be positive" }
-    }
 
     override suspend fun analyzeReadyJobs(): List<SourceAnalysisResult> = buildList {
         for (job in generateSequence(::claimNext)) add(analyze(job))
@@ -64,12 +57,7 @@ class AnalyzeSubmittedSourcesService(
     /** The oldest job that is ready now. */
     private fun claimNext(): SourceImportJob? {
         val now = clock.millis()
-        return jobs.claimNext(
-            now = now,
-            retryBefore = now - retryDelayMillis,
-            staleProcessingBefore = now - processingLeaseMillis,
-            maxAttempts = maxAttempts,
-        )
+        return jobs.claimNext(now = now, window = retryPolicy.claimWindowAt(now))
     }
 
     /**
@@ -117,10 +105,4 @@ class AnalyzeSubmittedSourcesService(
             },
             reference = reference,
         )
-
-    companion object {
-        const val DEFAULT_RETRY_DELAY_MILLIS = 60_000L
-        const val DEFAULT_PROCESSING_LEASE_MILLIS = 10 * 60_000L
-        const val DEFAULT_MAX_ATTEMPTS = 5
-    }
 }

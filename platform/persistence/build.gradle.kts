@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":shared-kernel"))
     api(libs.exposed.core)
     api(libs.exposed.jdbc)
     implementation(libs.sqlite.jdbc)

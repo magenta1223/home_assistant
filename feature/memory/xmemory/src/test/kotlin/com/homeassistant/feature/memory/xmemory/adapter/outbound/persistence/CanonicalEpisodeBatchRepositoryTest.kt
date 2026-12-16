@@ -5,6 +5,7 @@ import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.selectAll
 import java.nio.file.Files
@@ -88,7 +89,7 @@ class CanonicalEpisodeBatchRepositoryTest {
 
     /** The ids of the records still waiting for xMemory extraction. */
     private fun waitingRecordIds(db: SqliteDatabases): List<Int> =
-        EpisodeExtractionQueueRepository(db).claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5)
+        EpisodeExtractionQueueRepository(db).claimNext(now = 0, window = ClaimWindow(0, -1, 5))
             ?.recordIds.orEmpty()
 
     private inline fun withDatabase(prefix: String, block: (SqliteDatabases) -> Unit) {

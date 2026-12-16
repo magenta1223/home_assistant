@@ -7,6 +7,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBat
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
@@ -20,7 +21,7 @@ class ComponentAssignmentQueueRepositoryTest {
 
     @Test fun `saving an episode queues it for assignment`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "화분 물주기")
-        val task = ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
+        val task = ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, window = ClaimWindow(0, -1, 5)).single()
         assertEquals(episode, task.episode.id)
         assertEquals("화분 물주기", task.episode.content)
         assertEquals(AccessControl.restricted(listOf(user)), task.episode.access)
@@ -33,19 +34,19 @@ class ComponentAssignmentQueueRepositoryTest {
         val (episode) = seedEpisodes(db, "first", "a")
         val queue = ComponentAssignmentQueueRepository(db)
         repeat(2) { attempt ->
-            val task = queue.claimReady(10, now = 1_000L * attempt, retryBefore = 1_000L * attempt, staleProcessingBefore = 0, maxAttempts = 2).single()
+            val task = queue.claimReady(10, now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt, 0, 2)).single()
             assertTrue(queue.markFailed(task.taskId, task.attempt, "invalid decision", now = 1_000L * attempt))
-            assertTrue(queue.claimReady(10, now = 1_000L * attempt, retryBefore = 1_000L * attempt - 1, staleProcessingBefore = 0, maxAttempts = 2).isEmpty())
+            assertTrue(queue.claimReady(10, now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt - 1, 0, 2)).isEmpty())
         }
-        assertTrue(queue.claimReady(10, now = 10_000L, retryBefore = 10_000L, staleProcessingBefore = 0, maxAttempts = 2).isEmpty())
+        assertTrue(queue.claimReady(10, now = 10_000L, window = ClaimWindow(10_000L, 0, 2)).isEmpty())
         assertEquals(QueueRow("FAILED", 2, "invalid decision"), queueRow(db, episode))
     }
 
     @Test fun `a stale claim cannot complete after the work was reclaimed`() = withDatabase { db ->
         seedEpisodes(db, "first", "a")
         val queue = ComponentAssignmentQueueRepository(db)
-        val stale = queue.claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).single()
-        val fresh = queue.claimReady(10, now = 1_000, retryBefore = 0, staleProcessingBefore = 0, maxAttempts = 5).single()
+        val stale = queue.claimReady(10, now = 0, window = ClaimWindow(0, -1, 5)).single()
+        val fresh = queue.claimReady(10, now = 1_000, window = ClaimWindow(0, 0, 5)).single()
         assertFalse(queue.markCompleted(stale.taskId, stale.attempt, now = 1_000))
         assertTrue(queue.markCompleted(fresh.taskId, fresh.attempt, now = 1_000))
     }
@@ -53,7 +54,7 @@ class ComponentAssignmentQueueRepositoryTest {
     @Test fun `an episode extracted before its queue task completed is completed on claim`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "a")
         ComponentRepositoryImpl(db).save(EpisodeComponents(episode, emptyList()))
-        assertTrue(ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5).isEmpty())
+        assertTrue(ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, window = ClaimWindow(0, -1, 5)).isEmpty())
         assertEquals(QueueRow("COMPLETED", 0, null), queueRow(db, episode))
     }
 

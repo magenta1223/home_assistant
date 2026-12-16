@@ -7,20 +7,17 @@ import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.Com
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentAssignmentTask
 import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.platform.persistence.claimable
+import com.homeassistant.platform.persistence.failureReason
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import org.jetbrains.exposed.sql.*
 
 /** Keeps in [db] the Episodes waiting to be assigned to Components. */
 class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : ComponentAssignmentQueue {
-    override fun claimReady(
-        limit: Int,
-        now: Long,
-        retryBefore: Long,
-        staleProcessingBefore: Long,
-        maxAttempts: Int,
-    ): List<ComponentAssignmentTask> = db.write {
-        require(limit > 0 && maxAttempts > 0)
-        val ready = readyCondition(retryBefore, staleProcessingBefore, maxAttempts)
+    override fun claimReady(limit: Int, now: Long, window: ClaimWindow): List<ComponentAssignmentTask> = db.write {
+        require(limit > 0)
+        val ready = claimable(ComponentAssignmentQueueTable.status, ComponentAssignmentQueueTable.updatedAt, ComponentAssignmentQueueTable.attempts, window)
         val rows = (ComponentAssignmentQueueTable innerJoin EpisodeTable).selectAll()
             .where { ready }
             .orderBy(ComponentAssignmentQueueTable.id)
@@ -53,7 +50,7 @@ class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : Comp
         transition(taskId, expectedAttempt, COMPLETED, null, now)
 
     override fun markFailed(taskId: Int, expectedAttempt: Int, error: String, now: Long): Boolean =
-        transition(taskId, expectedAttempt, FAILED, error.take(MAX_ERROR_LENGTH), now)
+        transition(taskId, expectedAttempt, FAILED, failureReason(error), now)
 
     private fun transition(taskId: Int, expectedAttempt: Int, next: String, error: String?, now: Long): Boolean =
         db.write {
@@ -71,16 +68,6 @@ class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : Comp
     private fun isExtracted(episodeId: Int): Boolean =
         ComponentExtractionTable.select(ComponentExtractionTable.episodeId).where { ComponentExtractionTable.episodeId eq episodeId }.any()
 
-    private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =
-        SqlExpressionBuilder.run {
-            (ComponentAssignmentQueueTable.status eq PENDING) or
-                ((ComponentAssignmentQueueTable.status eq FAILED) and
-                    (ComponentAssignmentQueueTable.updatedAt lessEq retryBefore) and
-                    (ComponentAssignmentQueueTable.attempts less maxAttempts)) or
-                ((ComponentAssignmentQueueTable.status eq PROCESSING) and
-                    (ComponentAssignmentQueueTable.updatedAt lessEq staleProcessingBefore))
-        }
-
     companion object {
         /** Adds the queue row for an episode inside the caller's transaction; an existing row is kept. */
         internal fun enqueue(episodeId: Int, now: Long) {
@@ -92,7 +79,5 @@ class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : Comp
                 it[updatedAt] = now
             }
         }
-
-        private const val MAX_ERROR_LENGTH = 2_000
     }
 }

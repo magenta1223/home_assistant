@@ -6,6 +6,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExt
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.source.SourceRecordContents
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
@@ -34,7 +35,7 @@ class QueueStoredSourceRecordsTest {
             added += records to now
         }
 
-        override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim? =
+        override fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim? =
             error("queuing never claims")
 
         override fun markFailed(claimId: String, error: String, now: Long): Boolean = error("queuing never fails a claim")

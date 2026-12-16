@@ -29,6 +29,7 @@ import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.RetryPolicy
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import kotlinx.coroutines.runBlocking
@@ -231,7 +232,7 @@ class SourceImportIntegrationTest {
         sourceRecords = SourceRecordRepositoryImpl(db),
         referenceInterpreter = interpreter,
         listeners = listOf(listener),
-        retryDelayMillis = retryDelayMillis,
+        retryPolicy = RetryPolicy.DEFAULT.copy(retryDelayMillis = retryDelayMillis),
     )
 
     /** The content of every record stored in [db], in the order they were stored. */

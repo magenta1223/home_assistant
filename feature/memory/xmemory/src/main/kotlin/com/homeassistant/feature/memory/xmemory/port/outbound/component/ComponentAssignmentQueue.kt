@@ -1,6 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.port.outbound.component
 
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 
 /** The claimed [episode] of [household] waiting for Component assignment. */
@@ -15,17 +16,10 @@ data class ComponentAssignmentTask(
 /** Durable queue of episodes awaiting Component assignment, written in the same transaction as the episode. */
 interface ComponentAssignmentQueue {
     /**
-     * Claims ready work and increments its attempt count. Stale in-progress work may be reclaimed;
-     * failed work stays failed after [maxAttempts]. An episode that already belongs to a Component is
+     * Claims up to [limit] episodes that may be claimed in [window] and increments their attempt count. An episode that already belongs to a Component is
      * completed instead of returned, so a crash after the Component write never assigns it twice.
      */
-    fun claimReady(
-        limit: Int,
-        now: Long,
-        retryBefore: Long,
-        staleProcessingBefore: Long,
-        maxAttempts: Int,
-    ): List<ComponentAssignmentTask>
+    fun claimReady(limit: Int, now: Long, window: ClaimWindow): List<ComponentAssignmentTask>
 
     /** Returns true only when the matching in-progress generation was transitioned. */
     fun markCompleted(taskId: Int, expectedAttempt: Int, now: Long): Boolean

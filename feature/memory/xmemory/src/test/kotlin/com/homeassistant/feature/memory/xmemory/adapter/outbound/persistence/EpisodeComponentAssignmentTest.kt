@@ -17,6 +17,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentI
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.selectAll
@@ -125,7 +126,7 @@ class EpisodeComponentAssignmentTest {
         val settings = GroupPolicySettings()
         val assign = AssignEpisodeToComponents(store, episodeEmbeddings, componentEmbeddings, extractor)
         val queue = ComponentAssignmentQueueRepository(db)
-        val assigned = queue.claimReady(10, NOW, NOW, NOW - 1, 5).map { task ->
+        val assigned = queue.claimReady(10, NOW, ClaimWindow(NOW, NOW - 1, 5)).map { task ->
             val messages = sources.memoryRecordsOf(task.episode.evidenceRefs).map { it.content }
             val episode = with(task.episode) { PendingEpisode(id, title, content, access, task.household, messages) }
             assign.assign(episode).also { queue.markCompleted(task.taskId, task.attempt, NOW) }

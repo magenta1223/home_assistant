@@ -6,6 +6,7 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBat
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.Test
@@ -119,7 +120,7 @@ class EpisodeExtractionQueueRepositoryTest {
         retryBefore: Long = 0,
         staleProcessingBefore: Long = -1,
         maxAttempts: Int = 5,
-    ): EpisodeExtractionClaim? = queue.claimNext(now, retryBefore, staleProcessingBefore, maxAttempts)
+    ): EpisodeExtractionClaim? = queue.claimNext(now, ClaimWindow(retryBefore, staleProcessingBefore, maxAttempts))
 
     private fun EpisodeExtractionClaim.keys(db: SqliteDatabases) =
         sources.memoryRecordsOf(recordIds).map { it.content.removePrefix("content-") }

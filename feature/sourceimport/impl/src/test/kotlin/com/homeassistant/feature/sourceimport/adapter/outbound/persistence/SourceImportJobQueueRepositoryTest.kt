@@ -11,6 +11,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResu
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import kotlin.test.*
@@ -42,23 +43,23 @@ class SourceImportJobQueueRepositoryTest {
         val jobs = SourceImportJobQueueRepository(db)
         val first = jobs.enqueue(submission(db, "a"), now = 0)
         val second = jobs.enqueue(submission(db, "b"), now = 0)
-        val claimed = assertNotNull(jobs.claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
+        val claimed = assertNotNull(jobs.claimNext(now = 0, window = ClaimWindow(0, -1, 5)))
         assertEquals(first.id, claimed.id)
         assertEquals(SourceImportJobStatus.PROCESSING, claimed.status)
         assertEquals(1, claimed.attempt)
-        assertEquals(second.id, jobs.claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5)?.id)
-        assertNull(jobs.claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
+        assertEquals(second.id, jobs.claimNext(now = 0, window = ClaimWindow(0, -1, 5))?.id)
+        assertNull(jobs.claimNext(now = 0, window = ClaimWindow(0, -1, 5)))
     }
 
     @Test fun `a failed job waits for the retry delay and stops after the attempt limit`() = withDatabase { db ->
         val jobs = SourceImportJobQueueRepository(db)
         val enqueued = jobs.enqueue(submission(db, "a"), now = 0)
         repeat(2) { attempt ->
-            val claimed = assertNotNull(jobs.claimNext(now = 1_000L * attempt, retryBefore = 1_000L * attempt, staleProcessingBefore = 0, maxAttempts = 2))
+            val claimed = assertNotNull(jobs.claimNext(now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt, 0, 2)))
             assertTrue(jobs.markFailed(claimed.id, claimed.attempt, "analysis failed", now = 1_000L * attempt))
-            assertNull(jobs.claimNext(now = 1_000L * attempt, retryBefore = 1_000L * attempt - 1, staleProcessingBefore = 0, maxAttempts = 2))
+            assertNull(jobs.claimNext(now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt - 1, 0, 2)))
         }
-        assertNull(jobs.claimNext(now = 10_000L, retryBefore = 10_000L, staleProcessingBefore = 0, maxAttempts = 2))
+        assertNull(jobs.claimNext(now = 10_000L, window = ClaimWindow(10_000L, 0, 2)))
         val failed = assertNotNull(jobs.findRequestedBy(enqueued.id, owner))
         assertEquals(SourceImportJobStatus.FAILED, failed.status)
         assertEquals(2, failed.attempt)
@@ -68,9 +69,9 @@ class SourceImportJobQueueRepositoryTest {
     @Test fun `a stale claim is reclaimed and can no longer complete`() = withDatabase { db ->
         val jobs = SourceImportJobQueueRepository(db)
         jobs.enqueue(submission(db, "a"), now = 0)
-        val stale = assertNotNull(jobs.claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
-        assertNull(jobs.claimNext(now = 500, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
-        val fresh = assertNotNull(jobs.claimNext(now = 1_000, retryBefore = 0, staleProcessingBefore = 0, maxAttempts = 5))
+        val stale = assertNotNull(jobs.claimNext(now = 0, window = ClaimWindow(0, -1, 5)))
+        assertNull(jobs.claimNext(now = 500, window = ClaimWindow(0, -1, 5)))
+        val fresh = assertNotNull(jobs.claimNext(now = 1_000, window = ClaimWindow(0, 0, 5)))
         assertEquals(stale.id, fresh.id)
         assertEquals(2, fresh.attempt)
         assertFalse(jobs.markCompleted(stale.id, stale.attempt, recordCount = 1, now = 1_000))
@@ -80,15 +81,15 @@ class SourceImportJobQueueRepositoryTest {
     @Test fun `a completed job reports its episode count and clears the last error`() = withDatabase { db ->
         val jobs = SourceImportJobQueueRepository(db)
         val enqueued = jobs.enqueue(submission(db, "a"), now = 0)
-        val failed = assertNotNull(jobs.claimNext(now = 0, retryBefore = 0, staleProcessingBefore = -1, maxAttempts = 5))
+        val failed = assertNotNull(jobs.claimNext(now = 0, window = ClaimWindow(0, -1, 5)))
         jobs.markFailed(failed.id, failed.attempt, "analysis failed", now = 0)
-        val retried = assertNotNull(jobs.claimNext(now = 1_000, retryBefore = 1_000, staleProcessingBefore = -1, maxAttempts = 5))
+        val retried = assertNotNull(jobs.claimNext(now = 1_000, window = ClaimWindow(1_000, -1, 5)))
         assertTrue(jobs.markCompleted(retried.id, retried.attempt, recordCount = 3, now = 1_000))
         val completed = assertNotNull(jobs.findRequestedBy(enqueued.id, owner))
         assertEquals(SourceImportJobStatus.COMPLETED, completed.status)
         assertEquals(3, completed.recordCount)
         assertNull(completed.lastError)
-        assertNull(jobs.claimNext(now = 10_000, retryBefore = 10_000, staleProcessingBefore = 10_000, maxAttempts = 5))
+        assertNull(jobs.claimNext(now = 10_000, window = ClaimWindow(10_000, 10_000, 5)))
     }
 
     private fun submission(db: SqliteDatabases, vararg contents: String): SourceImportSubmission =

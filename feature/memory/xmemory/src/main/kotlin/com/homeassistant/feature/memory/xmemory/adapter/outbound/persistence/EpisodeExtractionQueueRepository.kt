@@ -9,6 +9,9 @@ import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.platform.persistence.SqliteDatabases
+import com.homeassistant.platform.persistence.claimable
+import com.homeassistant.platform.persistence.failureReason
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.plus
@@ -33,14 +36,8 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
         }
     }
 
-    override fun claimNext(
-        now: Long,
-        retryBefore: Long,
-        staleProcessingBefore: Long,
-        maxAttempts: Int,
-    ): EpisodeExtractionClaim? = db.write {
-        require(maxAttempts > 0)
-        val ready = readyCondition(retryBefore, staleProcessingBefore, maxAttempts)
+    override fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim? = db.write {
+        val ready = claimable(SourceRecordExtractionTable.status, SourceRecordExtractionTable.updatedAt, SourceRecordExtractionTable.attempts, window)
         val first = readyRecords(ready).limit(1).singleOrNull() ?: return@write null
         val recordIds = readyRecords(ready and sameSourceAndSubmitter(first)).map { it[SourceRecordExtractionTable.sourceRecordId] }
         val claimId = UUID.randomUUID().toString()
@@ -58,7 +55,7 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
             (SourceRecordExtractionTable.claimId eq claimId) and (SourceRecordExtractionTable.status eq PROCESSING)
         }) {
             it[status] = FAILED
-            it[lastError] = error.take(MAX_ERROR_LENGTH)
+            it[lastError] = failureReason(error)
             it[updatedAt] = now
         } > 0
     }
@@ -78,16 +75,6 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
             (SourceRecordExtractionTable.sourceName eq row[SourceRecordExtractionTable.sourceName]) and
             (SourceRecordExtractionTable.submittedBy eq row[SourceRecordExtractionTable.submittedBy])
     }
-
-    private fun readyCondition(retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): Op<Boolean> =
-        SqlExpressionBuilder.run {
-            (SourceRecordExtractionTable.status eq PENDING) or
-                ((SourceRecordExtractionTable.status eq FAILED) and
-                    (SourceRecordExtractionTable.updatedAt lessEq retryBefore) and
-                    (SourceRecordExtractionTable.attempts less maxAttempts)) or
-                ((SourceRecordExtractionTable.status eq PROCESSING) and
-                    (SourceRecordExtractionTable.updatedAt lessEq staleProcessingBefore))
-        }
 
     /** Hands [recordIds] to claim [claimId] and counts the attempt. */
     private fun claim(recordIds: List<Int>, claimId: String, now: Long) {
@@ -112,7 +99,5 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
                 it[updatedAt] = now
             }
         }
-
-        private const val MAX_ERROR_LENGTH = 2_000
     }
 }

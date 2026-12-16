@@ -2,6 +2,7 @@ package com.homeassistant.feature.memory.xmemory.port.outbound.episode
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
+import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
 
 /**
@@ -26,11 +27,9 @@ interface EpisodeExtractionQueue {
 
     /**
      * Claims every ready record of the source and submitter whose ready record was recorded first, and increments each
-     * record's attempt count; returns null when no record is ready. A record is ready when it was never claimed, when
-     * its claim failed at or before [retryBefore] with fewer than [maxAttempts] attempts, or when it has been claimed
-     * since [staleProcessingBefore] or earlier.
+     * record's attempt count; returns null when no record is ready. A record is ready when it may be claimed in [window].
      */
-    fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim?
+    fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim?
 
     /** Records [error] on the records of claim [claimId]; returns true only when that claim still held them. */
     fun markFailed(claimId: String, error: String, now: Long): Boolean

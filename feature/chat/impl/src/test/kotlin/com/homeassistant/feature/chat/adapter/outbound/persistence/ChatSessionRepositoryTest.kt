@@ -3,10 +3,7 @@ package com.homeassistant.feature.chat.adapter.outbound.persistence
 import com.homeassistant.feature.chat.adapter.outbound.ChatSessionRepositoryImpl
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
-import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
-import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
-import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
@@ -18,45 +15,45 @@ import kotlin.test.assertNull
 class ChatSessionRepositoryTest {
     @Test
     fun `a started session is its user's active session until another replaces it`() = withSessions { sessions ->
-        val first = sessions.save(ChatSessionStart(USER_ID, ChatId("thread-1"), 100))
+        val first = sessions.saveActive(USER_ID, ChatId("thread-1"), 100)
         assertEquals(first, sessions.findActiveByUser(USER_ID))
         assertNull(sessions.findActiveByUser(UserId("different-user")))
 
-        val second = sessions.save(ChatSessionStart(USER_ID, ChatId("thread-2"), 200))
+        val second = sessions.saveActive(USER_ID, ChatId("thread-2"), 200)
 
         assertEquals(second, sessions.findActiveByUser(USER_ID))
-        assertFailsWith<ChatSessionConflict> { sessions.save(ChatSessionRenewal(USER_ID, first.id, 300)) }
+        assertFailsWith<ChatSessionConflict> { sessions.saveActivity(USER_ID, first.id, 300) }
     }
 
     @Test
     fun `renewing the active session moves its last activity`() = withSessions { sessions ->
-        val session = sessions.save(ChatSessionStart(USER_ID, ChatId("thread-1"), 100))
+        val session = sessions.saveActive(USER_ID, ChatId("thread-1"), 100)
 
-        val renewed = sessions.save(ChatSessionRenewal(USER_ID, session.id, 150))
+        val renewed = sessions.saveActivity(USER_ID, session.id, 150)
 
         assertEquals(session.copy(lastActiveAt = 150), renewed)
         assertEquals(renewed, sessions.findActiveByUser(USER_ID))
         assertFailsWith<ChatSessionConflict> {
-            sessions.save(ChatSessionRenewal(UserId("different-user"), session.id, 160))
+            sessions.saveActivity(UserId("different-user"), session.id, 160)
         }
     }
 
     @Test
     fun `deactivates only the named session while it is active`() = withSessions { sessions ->
-        val session = sessions.save(ChatSessionStart(USER_ID, ChatId("thread-1"), 100))
+        val session = sessions.saveActive(USER_ID, ChatId("thread-1"), 100)
 
-        assertEquals(emptyList(), sessions.save(ChatSessionDeactivation.OfSession(UserId("different-user"), session.id)))
-        assertEquals(listOf(session), sessions.save(ChatSessionDeactivation.OfSession(USER_ID, session.id)))
-        assertEquals(emptyList(), sessions.save(ChatSessionDeactivation.OfSession(USER_ID, session.id)))
+        assertNull(sessions.deleteActive(UserId("different-user"), session.id))
+        assertEquals(session, sessions.deleteActive(USER_ID, session.id))
+        assertNull(sessions.deleteActive(USER_ID, session.id))
         assertNull(sessions.findActiveByUser(USER_ID))
     }
 
     @Test
     fun `deactivates sessions idle at the boundary`() = withSessions { sessions ->
-        val idle = sessions.save(ChatSessionStart(USER_ID, ChatId("idle-thread"), 100))
-        val recent = sessions.save(ChatSessionStart(UserId("member-2"), ChatId("recent-thread"), 101))
+        val idle = sessions.saveActive(USER_ID, ChatId("idle-thread"), 100)
+        val recent = sessions.saveActive(UserId("member-2"), ChatId("recent-thread"), 101)
 
-        assertEquals(listOf(idle), sessions.save(ChatSessionDeactivation.IdleSince(100)))
+        assertEquals(listOf(idle), sessions.deleteActiveIdleSince(100))
         assertNull(sessions.findActiveByUser(USER_ID))
         assertEquals(recent, sessions.findActiveByUser(UserId("member-2")))
     }

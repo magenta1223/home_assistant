@@ -3,10 +3,7 @@ package com.homeassistant.feature.chat.adapter.outbound
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
-import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
-import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
-import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.sql.Op
@@ -27,42 +24,42 @@ class ChatSessionRepositoryImpl(
         findActive(ActiveChatSessionTable.userId eq userId.value).singleOrNull()
     }
 
-    override fun save(start: ChatSessionStart): ChatSession = db.write {
+    override fun saveActive(userId: UserId, chatId: ChatId, now: Long): ChatSession = db.write {
         val id = ChatSessionTable.insert {
-            it[userId] = start.userId.value
-            it[conversationId] = start.chatId.value
-            it[createdAt] = start.now
-            it[lastActiveAt] = start.now
+            it[ChatSessionTable.userId] = userId.value
+            it[conversationId] = chatId.value
+            it[createdAt] = now
+            it[lastActiveAt] = now
         }[ChatSessionTable.id]
-        ActiveChatSessionTable.deleteWhere { userId eq start.userId.value }
+        ActiveChatSessionTable.deleteWhere { ActiveChatSessionTable.userId eq userId.value }
         ActiveChatSessionTable.insert {
-            it[userId] = start.userId.value
+            it[ActiveChatSessionTable.userId] = userId.value
             it[sessionId] = id
         }
         sessionRow(id).toSession()
     }
 
-    override fun save(renewal: ChatSessionRenewal): ChatSession = db.write {
-        findActive(isActive(renewal.userId, renewal.sessionId)).singleOrNull()
-            ?: throw ChatSessionConflict(renewal.sessionId)
-        ChatSessionTable.update({ ChatSessionTable.id eq renewal.sessionId }) {
-            it[lastActiveAt] = renewal.now
+    override fun saveActivity(userId: UserId, sessionId: Int, now: Long): ChatSession = db.write {
+        findActive(isActive(userId, sessionId)).singleOrNull() ?: throw ChatSessionConflict(sessionId)
+        ChatSessionTable.update({ ChatSessionTable.id eq sessionId }) {
+            it[lastActiveAt] = now
         }
-        sessionRow(renewal.sessionId).toSession()
+        sessionRow(sessionId).toSession()
     }
 
-    override fun save(deactivation: ChatSessionDeactivation): List<ChatSession> = db.write {
-        val deactivated = findActive(
-            when (deactivation) {
-                is ChatSessionDeactivation.OfSession -> isActive(deactivation.userId, deactivation.sessionId)
-                is ChatSessionDeactivation.IdleSince -> ChatSessionTable.lastActiveAt lessEq deactivation.beforeInclusive
-            },
-        )
-        deactivated.forEach { session ->
+    override fun deleteActive(userId: UserId, sessionId: Int): ChatSession? = db.write {
+        deactivateAll(findActive(isActive(userId, sessionId))).singleOrNull()
+    }
+
+    override fun deleteActiveIdleSince(beforeInclusive: Long): List<ChatSession> = db.write {
+        deactivateAll(findActive(ChatSessionTable.lastActiveAt lessEq beforeInclusive))
+    }
+
+    /** Takes each of [sessions] out of the active sessions and returns them. */
+    private fun deactivateAll(sessions: List<ChatSession>): List<ChatSession> =
+        sessions.onEach { session ->
             ActiveChatSessionTable.deleteWhere { isActive(session.userId, session.id) }
         }
-        deactivated
-    }
 
     private fun findActive(condition: Op<Boolean>): List<ChatSession> =
         (ActiveChatSessionTable innerJoin ChatSessionTable)

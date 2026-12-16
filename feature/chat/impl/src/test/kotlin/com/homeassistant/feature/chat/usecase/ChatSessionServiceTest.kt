@@ -1,7 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.feature.chat.port.outbound.ChatId
-import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
@@ -13,7 +12,7 @@ import kotlin.test.assertNull
 class ChatSessionServiceTest {
     @Test
     fun `resumes the user's active session within its idle lease`() {
-        val store = RecordingSessionStore().apply { save(ChatSessionStart(USER_ID, ChatId("existing-thread"), NOW - 1)) }
+        val store = RecordingSessionStore().apply { saveActive(USER_ID, ChatId("existing-thread"), NOW - 1) }
         val client = RecordingChatGateway()
 
         val session = ChatSessionService(store, client, CLOCK).resumeOrStart(USER_ID)
@@ -26,7 +25,7 @@ class ChatSessionServiceTest {
     @Test
     fun `starts a new chat when the active session expires before it is renewed`() {
         val store = RecordingSessionStore(expireOnRenewal = true).apply {
-            save(ChatSessionStart(USER_ID, ChatId("existing-thread"), NOW - 1))
+            saveActive(USER_ID, ChatId("existing-thread"), NOW - 1)
         }
         val client = RecordingChatGateway()
 
@@ -38,7 +37,7 @@ class ChatSessionServiceTest {
     @Test
     fun `ends an idle session's chat before starting a replacement`() {
         val store = RecordingSessionStore().apply {
-            save(ChatSessionStart(USER_ID, ChatId("expired-thread"), NOW - ChatSessionService.IDLE_TIMEOUT_MILLIS))
+            saveActive(USER_ID, ChatId("expired-thread"), NOW - ChatSessionService.IDLE_TIMEOUT_MILLIS)
         }
         val client = RecordingChatGateway()
 
@@ -62,9 +61,9 @@ class ChatSessionServiceTest {
     @Test
     fun `expires every session idle for ten minutes and ends its chat`() {
         val store = RecordingSessionStore().apply {
-            save(ChatSessionStart(UserId("user-a"), ChatId("thread-a"), NOW - TIMEOUT))
-            save(ChatSessionStart(UserId("user-b"), ChatId("thread-b"), NOW - TIMEOUT - 1))
-            save(ChatSessionStart(UserId("user-c"), ChatId("thread-c"), NOW - TIMEOUT + 1))
+            saveActive(UserId("user-a"), ChatId("thread-a"), NOW - TIMEOUT)
+            saveActive(UserId("user-b"), ChatId("thread-b"), NOW - TIMEOUT - 1)
+            saveActive(UserId("user-c"), ChatId("thread-c"), NOW - TIMEOUT + 1)
         }
         val client = RecordingChatGateway()
 

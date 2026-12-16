@@ -4,7 +4,6 @@ import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
-import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.feature.chat.port.outbound.HouseholdMembership
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
@@ -79,7 +78,7 @@ class ChatServiceTest {
     @Test
     fun `ends an active thread when its turn fails`() {
         val store = RecordingSessionStore().apply {
-            save(ChatSessionStart(USER_ID, ChatId("existing-thread"), NOW - 1))
+            saveActive(USER_ID, ChatId("existing-thread"), NOW - 1)
         }
         val client = RecordingChatGateway(turnResult = ChatGatewayResult.Failure)
         val handler = handler(store, client)

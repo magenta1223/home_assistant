@@ -5,10 +5,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
-import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
-import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
-import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
 import com.homeassistant.sharedkernel.UserId
 
@@ -61,32 +58,28 @@ internal class RecordingSessionStore(
 
     override fun findActiveByUser(userId: UserId): ChatSession? = activeSessions[userId]
 
-    override fun save(start: ChatSessionStart): ChatSession = if (failStart) error("start failed") else ChatSession(
-        id = nextSessionId++,
-        userId = start.userId,
-        chatId = start.chatId,
-        createdAt = start.now,
-        lastActiveAt = start.now,
-    ).also {
-        events?.add("start")
-        activeSessions[start.userId] = it
-    }
-
-    override fun save(renewal: ChatSessionRenewal): ChatSession {
-        if (expireOnRenewal) activeSessions.remove(renewal.userId)
-        val active = activeSessions[renewal.userId]?.takeIf { it.id == renewal.sessionId }
-            ?: throw ChatSessionConflict(renewal.sessionId)
-        return active.copy(lastActiveAt = renewal.now).also { activeSessions[renewal.userId] = it }
-    }
-
-    override fun save(deactivation: ChatSessionDeactivation): List<ChatSession> {
-        val deactivated = when (deactivation) {
-            is ChatSessionDeactivation.OfSession ->
-                listOfNotNull(activeSessions[deactivation.userId]?.takeIf { it.id == deactivation.sessionId })
-            is ChatSessionDeactivation.IdleSince ->
-                activeSessions.values.filter { it.lastActiveAt <= deactivation.beforeInclusive }
+    override fun saveActive(userId: UserId, chatId: ChatId, now: Long): ChatSession =
+        if (failStart) error("start failed") else ChatSession(
+            id = nextSessionId++,
+            userId = userId,
+            chatId = chatId,
+            createdAt = now,
+            lastActiveAt = now,
+        ).also {
+            events?.add("start")
+            activeSessions[userId] = it
         }
-        deactivated.forEach { activeSessions.remove(it.userId) }
-        return deactivated
+
+    override fun saveActivity(userId: UserId, sessionId: Int, now: Long): ChatSession {
+        if (expireOnRenewal) activeSessions.remove(userId)
+        val active = activeSessions[userId]?.takeIf { it.id == sessionId } ?: throw ChatSessionConflict(sessionId)
+        return active.copy(lastActiveAt = now).also { activeSessions[userId] = it }
     }
+
+    override fun deleteActive(userId: UserId, sessionId: Int): ChatSession? =
+        activeSessions[userId]?.takeIf { it.id == sessionId }?.also { activeSessions.remove(userId) }
+
+    override fun deleteActiveIdleSince(beforeInclusive: Long): List<ChatSession> =
+        activeSessions.values.filter { it.lastActiveAt <= beforeInclusive }
+            .onEach { activeSessions.remove(it.userId) }
 }

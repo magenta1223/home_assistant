@@ -5,10 +5,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
-import com.homeassistant.feature.chat.port.outbound.ChatSessionDeactivation
-import com.homeassistant.feature.chat.port.outbound.ChatSessionRenewal
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
-import com.homeassistant.feature.chat.port.outbound.ChatSessionStart
 import com.homeassistant.sharedkernel.UserId
 import org.slf4j.LoggerFactory
 import java.time.Clock
@@ -29,7 +26,7 @@ class ChatSessionService(
 
     /** [session] renewed now, or null when it stopped being active meanwhile. */
     fun renew(session: ChatSession): ChatSession? =
-        runCatching { sessions.save(ChatSessionRenewal(session.userId, session.id, clock.millis())) }.fold(
+        runCatching { sessions.saveActivity(session.userId, session.id, clock.millis()) }.fold(
             onSuccess = { it },
             onFailure = { error ->
                 if (error !is ChatSessionConflict) throw error
@@ -39,12 +36,12 @@ class ChatSessionService(
 
     /** Deactivates [session] and ends its provider chat, unless the idle expiry already did both. */
     fun release(session: ChatSession) {
-        endChats(sessions.save(ChatSessionDeactivation.OfSession(session.userId, session.id)))
+        endChats(listOfNotNull(sessions.deleteActive(session.userId, session.id)))
     }
 
     /** Expires sessions idle for [IDLE_TIMEOUT_MILLIS], ends their provider chats and returns how many expired. */
     override fun execute(): Int {
-        val expired = sessions.save(ChatSessionDeactivation.IdleSince(clock.millis() - IDLE_TIMEOUT_MILLIS))
+        val expired = sessions.deleteActiveIdleSince(clock.millis() - IDLE_TIMEOUT_MILLIS)
         endChats(expired)
         if (expired.isNotEmpty()) log.info("Expired idle episode conversations count={}", expired.size)
         return expired.size
@@ -68,7 +65,7 @@ class ChatSessionService(
         )
 
     private fun activate(userId: UserId, chatId: ChatId): ChatSession? =
-        runCatching { sessions.save(ChatSessionStart(userId, chatId, clock.millis())) }.fold(
+        runCatching { sessions.saveActive(userId, chatId, clock.millis()) }.fold(
             onSuccess = { session -> session.also { log.info("Episode conversation sessionMode=start") } },
             onFailure = { error ->
                 chatGateway.end(chatId)

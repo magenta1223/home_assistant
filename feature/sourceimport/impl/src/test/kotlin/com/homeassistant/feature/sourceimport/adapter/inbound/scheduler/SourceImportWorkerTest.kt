@@ -1,8 +1,8 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.scheduler
 
 import com.homeassistant.feature.sourceimport.adapter.inbound.SourceImportWorker
-import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
+import com.homeassistant.feature.sourceimport.port.inbound.AnalyzeSubmittedSources
+import com.homeassistant.feature.sourceimport.port.inbound.SourceAnalysisResult
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test

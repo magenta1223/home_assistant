@@ -4,9 +4,9 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
-import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
 import com.homeassistant.feature.sourceimport.domain.SourceRecord
+import com.homeassistant.feature.sourceimport.port.inbound.AnalyzeSubmittedSources
+import com.homeassistant.feature.sourceimport.port.inbound.SourceAnalysisResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission

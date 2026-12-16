@@ -1,4 +1,4 @@
-package com.homeassistant.feature.sourceimport.api.port.inbound
+package com.homeassistant.feature.sourceimport.port.inbound
 
 /** Completes submitted source analyses one job at a time, so every record they cover is stored for memory updates. */
 fun interface AnalyzeSubmittedSources {

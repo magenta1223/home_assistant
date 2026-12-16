@@ -1,6 +1,6 @@
 package com.homeassistant.feature.todo.usecase
 
-import com.homeassistant.feature.todo.api.port.inbound.RemindDueTodos
+import com.homeassistant.feature.todo.port.inbound.RemindDueTodos
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import java.time.Clock
 import java.time.LocalTime

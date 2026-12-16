@@ -1,7 +1,7 @@
 package com.homeassistant.app.services
 
 import com.homeassistant.feature.chat.api.port.inbound.Chat
-import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.chat.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions

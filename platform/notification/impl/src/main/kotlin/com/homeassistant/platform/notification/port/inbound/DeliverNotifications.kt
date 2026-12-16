@@ -1,4 +1,4 @@
-package com.homeassistant.platform.notification.api.port.inbound
+package com.homeassistant.platform.notification.port.inbound
 
 /** Pushes the notifications waiting to be delivered. */
 fun interface DeliverNotifications {

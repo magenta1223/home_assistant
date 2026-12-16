@@ -1,10 +1,10 @@
 package com.homeassistant.feature.chat.adapter.inbound
 
-import com.homeassistant.feature.chat.api.port.inbound.ExpireIdleChats
+import com.homeassistant.feature.chat.port.inbound.ExpireIdleChats
 import com.homeassistant.platform.runtime.ScheduledWorker
 
 /**
- * Runs [com.homeassistant.feature.chat.api.port.inbound.ExpireIdleChats] every [EXPIRY_CHECK_SECONDS].
+ * Runs [com.homeassistant.feature.chat.port.inbound.ExpireIdleChats] every [EXPIRY_CHECK_SECONDS].
  */
 class IdleChatExpiryWorker(
     private val expireIdle: ExpireIdleChats,

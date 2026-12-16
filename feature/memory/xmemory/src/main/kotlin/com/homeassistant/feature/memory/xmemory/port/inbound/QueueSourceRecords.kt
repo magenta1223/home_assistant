@@ -1,4 +1,4 @@
-package com.homeassistant.feature.memory.api.port.inbound
+package com.homeassistant.feature.memory.xmemory.port.inbound
 
 /** Queues newly stored source records for Episode extraction. */
 fun interface QueueSourceRecords {

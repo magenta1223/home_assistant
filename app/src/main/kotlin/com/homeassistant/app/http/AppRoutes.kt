@@ -1,15 +1,15 @@
 package com.homeassistant.app.http
 
-import com.homeassistant.feature.chat.adapter.inbound.chatRoutes
 import com.homeassistant.feature.chat.adapter.inbound.ChatContextToolAccess
+import com.homeassistant.feature.chat.adapter.inbound.chatRoutes
 import com.homeassistant.feature.chat.api.port.inbound.Chat
-import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.chat.port.inbound.ContextAccess
+import com.homeassistant.feature.finance.adapter.inbound.FinanceMcpTools
 import com.homeassistant.feature.finance.adapter.inbound.financeImportRoutes
 import com.homeassistant.feature.finance.adapter.inbound.financeRoutingFlowRoutes
 import com.homeassistant.feature.finance.adapter.inbound.financeSpendingRoutes
 import com.homeassistant.feature.finance.adapter.inbound.paymentMethodSettingRoutes
 import com.homeassistant.feature.finance.adapter.inbound.routingAccountRoutes
-import com.homeassistant.feature.finance.adapter.inbound.FinanceMcpTools
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
@@ -29,8 +29,8 @@ import com.homeassistant.feature.sourceimport.adapter.inbound.importBacklogRoute
 import com.homeassistant.feature.sourceimport.adapter.inbound.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
-import com.homeassistant.feature.todo.adapter.inbound.todoRoutes
 import com.homeassistant.feature.todo.adapter.inbound.TodoMcpTools
+import com.homeassistant.feature.todo.adapter.inbound.todoRoutes
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.llm.mcp.contextToolServer

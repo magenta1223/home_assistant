@@ -12,8 +12,8 @@ import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.api.port.inbound.InvalidAllowedUsersException
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAccessConflictException
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
+import com.homeassistant.feature.sourceimport.port.inbound.SourceAnalysisResult
 import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult

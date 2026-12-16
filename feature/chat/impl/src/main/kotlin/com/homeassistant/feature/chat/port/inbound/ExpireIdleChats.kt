@@ -1,4 +1,4 @@
-package com.homeassistant.feature.chat.api.port.inbound
+package com.homeassistant.feature.chat.port.inbound
 
 /** Ends the chats of users who have been idle too long. */
 fun interface ExpireIdleChats {

@@ -3,7 +3,7 @@ package com.homeassistant.app.http
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
-import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.chat.port.inbound.ContextAccess
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow

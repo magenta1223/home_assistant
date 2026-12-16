@@ -1,6 +1,6 @@
 package com.homeassistant.feature.chat.adapter.inbound
 
-import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.chat.port.inbound.ContextAccess
 import com.homeassistant.platform.llm.mcp.ContextToolAccess
 import com.homeassistant.sharedkernel.UserId
 

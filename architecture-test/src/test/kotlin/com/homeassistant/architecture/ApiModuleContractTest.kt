@@ -7,9 +7,9 @@ import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
 
 /**
- * The api module of a feature or platform module holds only its inbound ports, the domain types they expose, and the
- * domain events it publishes with their listener interfaces; the module itself implements its inbound ports, and its
- * subscribers implement the listeners.
+ * The api module of a feature or platform module holds only the inbound ports other modules call, the domain types they
+ * expose, and the domain events it publishes with their listener interfaces; the module itself implements its inbound
+ * ports, and its subscribers implement the listeners.
  */
 class ApiModuleContractTest {
     /**

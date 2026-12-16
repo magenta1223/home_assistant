@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.inbound.event
 
-import com.homeassistant.feature.memory.api.port.inbound.QueueSourceRecords
+import com.homeassistant.feature.memory.xmemory.port.inbound.QueueSourceRecords
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 

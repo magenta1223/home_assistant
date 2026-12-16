@@ -1,6 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
-import com.homeassistant.feature.chat.api.port.inbound.ExpireIdleChats
+import com.homeassistant.feature.chat.port.inbound.ExpireIdleChats
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSession

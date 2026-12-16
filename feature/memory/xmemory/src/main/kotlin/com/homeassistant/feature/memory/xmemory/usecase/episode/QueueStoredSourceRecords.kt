@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase.episode
 
-import com.homeassistant.feature.memory.api.port.inbound.QueueSourceRecords
+import com.homeassistant.feature.memory.xmemory.port.inbound.QueueSourceRecords
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionQueue
 import com.homeassistant.feature.memory.xmemory.port.outbound.source.SourceRecordContents
 import java.time.Clock

@@ -1,7 +1,7 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound
 
-import com.homeassistant.feature.sourceimport.api.port.inbound.AnalyzeSubmittedSources
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceAnalysisResult
+import com.homeassistant.feature.sourceimport.port.inbound.AnalyzeSubmittedSources
+import com.homeassistant.feature.sourceimport.port.inbound.SourceAnalysisResult
 import com.homeassistant.platform.runtime.ScheduledWorker
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory

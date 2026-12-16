@@ -1,6 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
-import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.chat.port.inbound.ContextAccess
 import com.homeassistant.feature.chat.port.outbound.HouseholdMembership
 import com.homeassistant.sharedkernel.UserId
 import java.security.SecureRandom

@@ -5,7 +5,7 @@ import com.homeassistant.feature.chat.adapter.outbound.IdentityHouseholdMembersh
 import com.homeassistant.feature.chat.adapter.outbound.AgentChatGateway
 import com.homeassistant.feature.chat.adapter.outbound.ChatSessionRepositoryImpl
 import com.homeassistant.feature.chat.api.port.inbound.Chat
-import com.homeassistant.feature.chat.api.port.inbound.ContextAccess
+import com.homeassistant.feature.chat.port.inbound.ContextAccess
 import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants

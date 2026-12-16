@@ -15,6 +15,9 @@ data class ComponentAssignmentTask(
 
 /** Durable queue of episodes awaiting Component assignment, written in the same transaction as the episode. */
 interface ComponentAssignmentQueue {
+    /** Queues the Episodes [episodeIds] as never claimed, as of [now]; an Episode queued before is kept as it is. */
+    fun addNew(episodeIds: List<Int>, now: Long)
+
     /**
      * Claims up to [limit] episodes that may be claimed in [window] and increments their attempt count. An episode that already belongs to a Component is
      * completed instead of returned, so a crash after the Component write never assigns it twice.

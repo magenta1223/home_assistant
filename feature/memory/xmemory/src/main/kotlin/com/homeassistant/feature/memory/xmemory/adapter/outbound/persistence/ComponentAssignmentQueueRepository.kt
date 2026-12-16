@@ -16,6 +16,18 @@ import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps in [db] the Episodes waiting to be assigned to Components. */
 class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : ComponentAssignmentQueue {
+    override fun addNew(episodeIds: List<Int>, now: Long) {
+        db.write {
+            ComponentAssignmentQueueTable.batchInsert(episodeIds, ignore = true) { episodeId ->
+                this[ComponentAssignmentQueueTable.episodeId] = episodeId
+                this[ComponentAssignmentQueueTable.status] = PENDING
+                this[ComponentAssignmentQueueTable.attempts] = 0
+                this[ComponentAssignmentQueueTable.lastError] = null
+                this[ComponentAssignmentQueueTable.updatedAt] = now
+            }
+        }
+    }
+
     override fun claimReady(limit: Int, now: Long, window: ClaimWindow): List<ComponentAssignmentTask> = db.write {
         require(limit > 0)
         val ready = claimable(ComponentAssignmentQueueTable.status, ComponentAssignmentQueueTable.updatedAt, ComponentAssignmentQueueTable.attempts, window)
@@ -68,17 +80,4 @@ class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : Comp
 
     private fun isExtracted(episodeId: Int): Boolean =
         ComponentExtractionTable.select(ComponentExtractionTable.episodeId).where { ComponentExtractionTable.episodeId eq episodeId }.any()
-
-    companion object {
-        /** Adds the queue row for an episode inside the caller's transaction; an existing row is kept. */
-        internal fun enqueue(episodeId: Int, now: Long) {
-            ComponentAssignmentQueueTable.insertIgnore {
-                it[ComponentAssignmentQueueTable.episodeId] = episodeId
-                it[status] = PENDING
-                it[attempts] = 0
-                it[lastError] = null
-                it[updatedAt] = now
-            }
-        }
-    }
 }

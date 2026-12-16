@@ -15,6 +15,7 @@ import com.homeassistant.feature.identity.port.outbound.StoredInvitation
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UnitOfWork
 import com.homeassistant.sharedkernel.UserId
 import java.time.Duration
 import java.time.Instant
@@ -29,7 +30,7 @@ import kotlin.test.assertTrue
 class HouseholdServiceTest {
     private var now = 1_000L
     private val memberships = InMemoryMemberships()
-    private val service = HouseholdService(memberships, InMemoryInvitations()) { now }
+    private val service = HouseholdService(memberships, InMemoryInvitations(), RunAtOnce) { now }
 
     @Test
     fun `someone who creates a household is its admin and invites people who join as members once`() {
@@ -261,4 +262,9 @@ class HouseholdServiceTest {
         val GUEST = RegisteredUser(UserId("member-3"), "Guest")
         val USERS = listOf(DONGHOON, SEUNGMIN, GUEST).associateBy { it.userId }
     }
+}
+
+/** Runs each unit of work as it comes; the in-memory repositories have no transaction to join. */
+private object RunAtOnce : UnitOfWork {
+    override fun <T> execute(work: () -> T): T = work()
 }

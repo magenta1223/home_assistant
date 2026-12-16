@@ -38,6 +38,8 @@ class QueueStoredSourceRecordsTest {
         override fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim? =
             error("queuing never claims")
 
+        override fun markExtracted(recordIds: List<Int>, now: Long) = error("queuing never marks records extracted")
+
         override fun markFailed(claimId: String, error: String, now: Long): Boolean = error("queuing never fails a claim")
     }
 

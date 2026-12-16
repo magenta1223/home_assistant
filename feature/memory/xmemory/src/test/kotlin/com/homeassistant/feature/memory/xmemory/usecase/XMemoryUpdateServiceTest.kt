@@ -51,6 +51,7 @@ import com.homeassistant.feature.memory.xmemory.usecase.group.PlaceUnplacedCompo
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UnitOfWork
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
@@ -191,31 +192,25 @@ class XMemoryUpdateServiceTest {
                 return EpisodeExtractionClaim("claim-$id", UserId("member"), source(id), listOf(id))
             }
 
+            override fun markExtracted(recordIds: List<Int>, now: Long) = Unit
+
             override fun markFailed(claimId: String, error: String, now: Long): Boolean = extractionCalls.add("failed:$claimId")
         }
 
-        /** Stores each extracted Episode as id 100 + its record id and queues it for assignment like the real queue. */
+        /** Stores each extracted Episode as id 100 + its record id. */
         private val episodes = object : EpisodeRepository {
             override fun findVisibleTo(viewer: Viewer) = error("extraction never searches Episodes")
             override fun save(batch: EpisodeBatch) = batch.proposals.map { proposal ->
                 val id = 100 + proposal.evidenceIds.single()
-                pending += id
                 Episode(id, batch.createdBy.value, proposal.title, proposal.content, AccessControl.HOUSEHOLD, proposal.evidenceIds, NOW)
             }
         }
 
-        private val extractEpisodes = ExtractEpisodes(
-            object : EpisodeExtractor {
-                override suspend fun analyze(document: MemorySource): List<EpisodeProposal> {
-                    val id = document.records.single().id
-                    if (id in failingSources) error("model unavailable")
-                    return listOf(EpisodeProposal("title $id", "$id", listOf(id)))
-                }
-            },
-            episodes,
-        )
-
         private val assignmentQueue = object : ComponentAssignmentQueue {
+            override fun addNew(episodeIds: List<Int>, now: Long) {
+                pending += episodeIds
+            }
+
             override fun claimReady(limit: Int, now: Long, window: ClaimWindow): List<ComponentAssignmentTask> {
                 queueCalls += "claim:$limit:${window.retryBefore}:${window.staleProcessingBefore}:${window.maxAttempts}"
                 val retryable = failedAt.filterValues { it <= window.retryBefore }.keys
@@ -233,6 +228,21 @@ class XMemoryUpdateServiceTest {
                 return queueCalls.add("failed:$taskId:$expectedAttempt")
             }
         }
+
+        private val extractEpisodes = ExtractEpisodes(
+            object : EpisodeExtractor {
+                override suspend fun analyze(document: MemorySource): List<EpisodeProposal> {
+                    val id = document.records.single().id
+                    if (id in failingSources) error("model unavailable")
+                    return listOf(EpisodeProposal("title $id", "$id", listOf(id)))
+                }
+            },
+            episodes,
+            assignmentQueue,
+            extractionQueue,
+            RunAtOnce,
+            clock,
+        )
 
         private val texts = object : EmbeddingGenerator {
             override val space = SPACE
@@ -334,4 +344,9 @@ class XMemoryUpdateServiceTest {
         val SPACE = EmbeddingSpace("test", "v1")
         val VECTOR = EmbeddingVector.normalized(listOf(1.0, 0.0))
     }
+}
+
+/** Runs each unit of work as it comes; the fakes have no transaction to join. */
+private object RunAtOnce : UnitOfWork {
+    override fun <T> execute(work: () -> T): T = work()
 }

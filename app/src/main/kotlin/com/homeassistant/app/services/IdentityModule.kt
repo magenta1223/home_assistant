@@ -19,5 +19,5 @@ internal class IdentityModule(db: SqliteDatabases) {
     )
 
     /** Forms households by invitation and tells whether someone is in one. */
-    val households = HouseholdService(HouseholdMembershipRepositoryImpl(db), HouseholdInvitationRepositoryImpl(db))
+    val households = HouseholdService(HouseholdMembershipRepositoryImpl(db), HouseholdInvitationRepositoryImpl(db), db)
 }

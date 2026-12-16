@@ -55,6 +55,7 @@ internal class XMemoryModule(
 ) {
     private val episodes = EpisodeRepositoryImpl(db)
     private val episodeExtractionQueue = EpisodeExtractionQueueRepository(db)
+    private val componentAssignmentQueue = ComponentAssignmentQueueRepository(db)
     private val sourceRecordContents = SourceImportRecordContents(sourceRecords)
     private val components = ComponentRepositoryImpl(db)
     private val groups = GroupRepositoryImpl(db)
@@ -66,11 +67,17 @@ internal class XMemoryModule(
         ExtractWaitingSources(
             sourceRecordContents,
             episodeExtractionQueue,
-            ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
+            ExtractEpisodes(
+                EpisodeExtractorImpl(completionClient),
+                episodes,
+                componentAssignmentQueue,
+                episodeExtractionQueue,
+                db,
+            ),
         ),
         AssignWaitingEpisodes(
             sourceRecordContents,
-            ComponentAssignmentQueueRepository(db),
+            componentAssignmentQueue,
             AssignEpisodeToComponents(
                 components,
                 episodeEmbeddings,

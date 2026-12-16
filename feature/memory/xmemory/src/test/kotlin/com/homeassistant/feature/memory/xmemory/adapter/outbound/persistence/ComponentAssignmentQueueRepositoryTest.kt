@@ -19,7 +19,7 @@ class ComponentAssignmentQueueRepositoryTest {
 
     private val user = UserId("owner")
 
-    @Test fun `saving an episode queues it for assignment`() = withDatabase { db ->
+    @Test fun `a queued episode is claimed with its content, readers and household`() = withDatabase { db ->
         val (episode) = seedEpisodes(db, "first", "화분 물주기")
         val task = ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, window = ClaimWindow(0, -1, 5)).single()
         assertEquals(episode, task.episode.id)
@@ -68,9 +68,11 @@ class ComponentAssignmentQueueRepositoryTest {
 
     private fun seedEpisodes(db: SqliteDatabases, key: String, vararg contents: String): List<Int> {
         val record = sources.store(contents.joinToString(), SUBMITTER, AccessControl.restricted(listOf(user)), source = MemorySourceDescriptor("test", key))
-        return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
-           EpisodeProposal("title", content, listOf(record.id))
+        val episodeIds = EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
+            EpisodeProposal("title", content, listOf(record.id))
         }, sources.memoryRecordsOf(listOf(record.id)))).map { it.id }
+        ComponentAssignmentQueueRepository(db).addNew(episodeIds, now = 0)
+        return episodeIds
     }
 
     private fun withDatabase(block: (SqliteDatabases) -> Unit) {

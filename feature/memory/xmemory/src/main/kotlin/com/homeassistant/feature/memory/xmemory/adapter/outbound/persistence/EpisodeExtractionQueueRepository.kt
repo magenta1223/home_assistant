@@ -36,6 +36,17 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
         }
     }
 
+    override fun markExtracted(recordIds: List<Int>, now: Long) {
+        db.write {
+            SourceRecordExtractionTable.update({ SourceRecordExtractionTable.sourceRecordId inList recordIds }) {
+                it[status] = EXTRACTED
+                it[claimId] = null
+                it[lastError] = null
+                it[updatedAt] = now
+            }
+        }
+    }
+
     override fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim? = db.write {
         val ready = claimable(SourceRecordExtractionTable.status, SourceRecordExtractionTable.updatedAt, SourceRecordExtractionTable.attempts, window)
         val first = readyRecords(ready).limit(1).singleOrNull() ?: return@write null
@@ -82,21 +93,6 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
             it[attempts] = attempts + 1
             it[SourceRecordExtractionTable.claimId] = claimId
             it[updatedAt] = now
-        }
-    }
-
-    companion object {
-        /**
-         * Takes [recordIds] off the queue inside the caller's transaction, since the Episodes extracted from them are
-         * being stored in it.
-         */
-        internal fun markExtracted(recordIds: Collection<Int>, now: Long) {
-            SourceRecordExtractionTable.update({ SourceRecordExtractionTable.sourceRecordId inList recordIds }) {
-                it[status] = EXTRACTED
-                it[claimId] = null
-                it[lastError] = null
-                it[updatedAt] = now
-            }
         }
     }
 }

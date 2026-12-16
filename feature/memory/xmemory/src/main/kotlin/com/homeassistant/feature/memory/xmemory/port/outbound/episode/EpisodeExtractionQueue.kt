@@ -18,7 +18,7 @@ data class EpisodeExtractionClaim(
 
 /**
  * Source records waiting for xMemory to extract Episodes from them, kept with their source, submitter and recorded
- * time. A record leaves the queue when [EpisodeRepository.save] stores the Episodes extracted from it. Every condition
+ * time. A record leaves the queue when [markExtracted] records that its Episodes were stored. Every condition
  * is applied by the storage, so no caller filters what it has already read.
  */
 interface EpisodeExtractionQueue {
@@ -30,6 +30,9 @@ interface EpisodeExtractionQueue {
      * record's attempt count; returns null when no record is ready. A record is ready when it may be claimed in [window].
      */
     fun claimNext(now: Long, window: ClaimWindow): EpisodeExtractionClaim?
+
+    /** Takes [recordIds] off the queue as of [now], since the Episodes extracted from them were stored. */
+    fun markExtracted(recordIds: List<Int>, now: Long)
 
     /** Records [error] on the records of claim [claimId]; returns true only when that claim still held them. */
     fun markFailed(claimId: String, error: String, now: Long): Boolean

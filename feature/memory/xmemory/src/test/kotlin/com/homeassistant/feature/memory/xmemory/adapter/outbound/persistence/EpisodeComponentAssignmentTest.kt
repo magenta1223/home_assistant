@@ -103,9 +103,11 @@ class EpisodeComponentAssignmentTest {
 
     private fun seedEpisodes(db: SqliteDatabases, key: String, vararg contents: String): List<Int> {
         val record = sources.store(contents.joinToString(), SUBMITTER, access, source = MemorySourceDescriptor("test", key))
-        return EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
+        val episodeIds = EpisodeRepositoryImpl(db).save(EpisodeBatch(user, contents.map { content ->
             EpisodeProposal("title", content, listOf(record.id))
         }, sources.memoryRecordsOf(listOf(record.id)))).map { it.id }
+        ComponentAssignmentQueueRepository(db).addNew(episodeIds, now = 0)
+        return episodeIds
     }
 
     /** Assigns every claimable episode, completing its queue task, then places the new Components in Groups. */

@@ -22,10 +22,8 @@ interface EpisodeRepository {
     fun findVisibleTo(viewer: Viewer): List<Episode>
 
     /**
-     * Atomically commits [batch] and returns its canonical episodes.
-     *
-     * Implementations must persist episodes, evidence, indexing and Component-assignment outbox entries, and the
-     * removal of the analyzed records from the [EpisodeExtractionQueue] in one transaction. External indexing must not happen inside this call.
+     * Stores [batch]'s Episodes with their evidence and readers and returns them; an Episode stored before from the same
+     * proposal is returned as it is. External indexing must not happen inside this call.
      */
     fun save(batch: EpisodeBatch): List<Episode>
 }

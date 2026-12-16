@@ -18,6 +18,7 @@ import com.homeassistant.feature.identity.port.outbound.StoredInvitation
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.UnitOfWork
 import com.homeassistant.sharedkernel.UserId
 import java.security.SecureRandom
 import java.time.Duration
@@ -27,11 +28,13 @@ import java.util.UUID
 /**
  * Lets a person create a household as its admin, its admins invite people with one-time codes kept in [invitations],
  * and people join with them; tells from [memberships] whether someone is in a household, which one, and what their
- * role there grants.
+ * role there grants. Each change that checks the household before writing runs as one [unitOfWork], so a concurrent
+ * change can neither reuse a one-time code nor leave a household without an admin.
  */
 class HouseholdService(
     private val memberships: HouseholdMembershipRepository,
     private val invitations: HouseholdInvitationRepository,
+    private val unitOfWork: UnitOfWork,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Households, HouseholdMemberships {
 
@@ -42,11 +45,11 @@ class HouseholdService(
     override fun isGranted(userId: UserId, permission: Permission): Boolean =
         memberships.findMembershipOf(userId)?.role?.grants(permission) == true
 
-    override fun create(userId: UserId): List<HouseholdMember> {
+    override fun create(userId: UserId): List<HouseholdMember> = unitOfWork.execute {
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()
         val household = HouseholdId("household-${UUID.randomUUID()}")
         memberships.save(HouseholdMembership(household, userId, clock(), HouseholdRole.ADMIN))
-        return memberships.findHouseholdMembersOf(userId)
+        memberships.findHouseholdMembersOf(userId)
     }
 
     override fun invite(userId: UserId): HouseholdInvitation {
@@ -77,23 +80,24 @@ class HouseholdService(
         invitations.delete(household, invitationId)
     }
 
-    override fun join(userId: UserId, code: String): List<HouseholdMember> {
+    override fun join(userId: UserId, code: String): List<HouseholdMember> = unitOfWork.execute {
         val codeHash = secretHash(code.trim().uppercase())
         val invitation = invitations.findUnexpired(codeHash, clock()) ?: throw InvalidInvitationException()
         if (sharesHouseholdWithOthers(userId)) throw AlreadyInHouseholdException()
         memberships.save(HouseholdMembership(invitation.householdId, userId, clock(), HouseholdRole.MEMBER))
         invitations.deleteByCodeHash(codeHash)
-        return memberships.findHouseholdMembersOf(userId)
+        memberships.findHouseholdMembersOf(userId)
     }
 
-    override fun removeMember(userId: UserId, memberId: UserId) {
+    override fun removeMember(userId: UserId, memberId: UserId): Unit = unitOfWork.execute {
         val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
-        val member = memberships.findMembershipOf(memberId)?.takeIf { it.householdId == household } ?: return
+        val member = memberships.findMembershipOf(memberId)?.takeIf { it.householdId == household }
+            ?: return@execute
         requireAnotherAdmin(member)
         memberships.delete(household, memberId)
     }
 
-    override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) {
+    override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole): Unit = unitOfWork.execute {
         val household = requirePermission(userId, Permission.MANAGE_MEMBERS).householdId
         val member = memberships.findMembershipOf(memberId)?.takeIf { it.householdId == household }
             ?: throw NotAHouseholdMemberException()

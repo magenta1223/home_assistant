@@ -1,8 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
-import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
-import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractionClaim
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -34,14 +32,12 @@ class EpisodeExtractionQueueRepositoryTest {
         assertNull(claimNext(queue))
     }
 
-    @Test fun `stored Episodes take every claimed record off the queue, cited or not`() = withDatabase { db ->
-        val records = store(db, CHAT, OWNER, draft("cited"), draft("uncited"))
+    @Test fun `extracted records leave the queue and their claim can no longer fail them`() = withDatabase { db ->
+        store(db, CHAT, OWNER, draft("cited"), draft("uncited"))
         val queue = EpisodeExtractionQueueRepository(db)
         val claimed = claim(queue)
 
-        EpisodeRepositoryImpl(db).save(
-            EpisodeBatch(OWNER, listOf(EpisodeProposal("title", "content", listOf(records.first()))), sources.memoryRecordsOf(claimed.recordIds)),
-        )
+        queue.markExtracted(claimed.recordIds, now = 0)
 
         assertNull(claimNext(queue, staleProcessingBefore = Long.MAX_VALUE))
         assertFalse(queue.markFailed(claimed.claimId, "too late", now = 0))
@@ -50,7 +46,7 @@ class EpisodeExtractionQueueRepositoryTest {
     @Test fun `records stored after a source was extracted form the next claim`() = withDatabase { db ->
         store(db, CHAT, OWNER, draft("first"))
         val queue = EpisodeExtractionQueueRepository(db)
-        EpisodeRepositoryImpl(db).save(EpisodeBatch(OWNER, emptyList(), sources.memoryRecordsOf(claim(queue).recordIds)))
+        queue.markExtracted(claim(queue).recordIds, now = 0)
 
         store(db, CHAT, OWNER, draft("second"))
 

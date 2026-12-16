@@ -1,5 +1,6 @@
 package com.homeassistant.platform.persistence
 
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import java.nio.file.Files
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -40,6 +41,34 @@ class SqliteDatabasesTest {
     @Test fun `the read side refuses to write`() = withDatabase { db ->
         assertFails { db.read { exec("CREATE TABLE probe(x INTEGER)") } }
     }
+
+    @Test fun `a unit of work reads what it has written before it commits`() = withDatabase { db ->
+        db.write { exec("CREATE TABLE probe(key TEXT NOT NULL)") }
+
+        val seen = db.execute {
+            db.write { exec("INSERT INTO probe VALUES ('written')") }
+            db.read { keysIn() }
+        }
+
+        assertEquals(listOf("written"), seen)
+    }
+
+    @Test fun `a failed unit of work commits none of its writes`() = withDatabase { db ->
+        db.write { exec("CREATE TABLE probe(key TEXT NOT NULL)") }
+
+        assertFails {
+            db.execute {
+                db.write { exec("INSERT INTO probe VALUES ('first')") }
+                db.write { exec("INSERT INTO probe VALUES ('second')") }
+                error("the use case failed")
+            }
+        }
+
+        assertEquals(emptyList(), db.read { keysIn() })
+    }
+
+    private fun JdbcTransaction.keysIn(): List<String> =
+        exec("SELECT key FROM probe") { rows -> generateSequence { rows.takeIf { it.next() }?.getString(1) }.toList() }.orEmpty()
 
     private fun withDatabase(block: (SqliteDatabases) -> Unit) {
         val path = Files.createTempFile("sqlite-databases", ".db")

@@ -41,12 +41,11 @@ class EpisodeRepositoryImpl(
         }
 
         val now = clock.millis()
-        val episodes = proposals.map { item ->
+        proposals.map { item ->
             val existing = EpisodeTable.selectAll()
                 .where { EpisodeTable.idempotencyKey eq item.toIdempotencyKey(createdBy) }
                 .singleOrNull()
             if (existing != null) {
-                enqueueAssignment(existing[EpisodeTable.id], now)
                 existing.toEpisode()
             } else {
                 val evidence = item.evidenceIds.distinct().map(recordsById::getValue)
@@ -73,22 +72,15 @@ class EpisodeRepositoryImpl(
                         it[userId] = allowedUserId
                     }
                 }
-                enqueueAssignment(episodeId, now)
                 item.toEpisode(createdBy, episodeId, now, access)
             }
         }
-        EpisodeExtractionQueueRepository.markExtracted(recordsById.keys, now)
-        episodes
     }
 
     /** The household [evidence] belongs to; an episode belongs to the household of its evidence. */
     private fun householdOf(evidence: List<MemorySourceRecord>): String =
         evidence.map { it.household.value }.distinct().singleOrNull()
             ?: throw IllegalArgumentException("episode evidence must belong to one household")
-
-    private fun enqueueAssignment(episodeId: Int, now: Long) {
-        ComponentAssignmentQueueRepository.enqueue(episodeId, now)
-    }
 
     internal fun ResultRow.toEpisode(): Episode {
         val episodeId = this[EpisodeTable.id]

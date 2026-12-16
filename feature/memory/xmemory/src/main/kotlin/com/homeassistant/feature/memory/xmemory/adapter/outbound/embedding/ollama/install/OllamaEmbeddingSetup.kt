@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
 
 object OllamaEmbeddingSetup {
     fun prepare(
+        model: String,
         runtimeRoot: Path = Path.of(ManagedOllamaEmbeddingFactory.DEFAULT_RUNTIME_DIR),
         host: String = ManagedOllamaEmbeddingFactory.DEFAULT_HOST,
-        model: String = ManagedOllamaEmbeddingFactory.DEFAULT_MODEL,
     ) {
         val normalizedRoot = runtimeRoot.toAbsolutePath().normalize()
         val executable = OllamaDistributionInstaller().install(normalizedRoot)

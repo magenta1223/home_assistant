@@ -3,6 +3,7 @@ package com.homeassistant.app
 import com.homeassistant.app.http.ROUTE_CONTEXT_TOOLS
 import com.homeassistant.app.http.configureRoutes
 import com.homeassistant.app.services.ApplicationServicesFactory
+import com.homeassistant.app.services.MemoryMethod
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HttpApiKeyConfig
 import io.ktor.serialization.kotlinx.json.json
@@ -19,6 +20,7 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
 import java.io.PrintStream
+import java.time.Duration
 
 private val log = LoggerFactory.getLogger("Application")
 
@@ -53,10 +55,17 @@ fun Application.module() {
     val dbPath = config.property("homeassistant.dbPath").getString()
     log.info("Database: $dbPath")
 
-    val httpApiKeys = HttpApiKeyConfig.fromEnv()
+    val httpApiKeys = config.propertyOrNull("homeassistant.httpMemberApiKeysJson")
+        ?.getString()
+        ?.takeIf(String::isNotBlank)
+        ?.let(HttpApiKeyConfig::fromJson)
+        .orEmpty()
     val services = ApplicationServicesFactory.create(
         dbPath = dbPath,
+        memoryMethod = MemoryMethod.named(config.property("homeassistant.memoryMethod").getString()),
+        embeddingModel = config.property("homeassistant.embeddingModel").getString(),
         contextToolUrl = contextToolUrl(config),
+        agentTimeout = Duration.ofSeconds(config.property("homeassistant.agentTimeoutSeconds").getString().toLong()),
         webPushSubject = config.property("homeassistant.webPushSubject").getString(),
     )
     try {
@@ -95,4 +104,5 @@ private fun contextToolUrl(config: ApplicationConfig): String {
     return "http://$host:$port$ROUTE_CONTEXT_TOOLS"
 }
 
-private const val CONFIG_FILE = "application.yaml"
+/** The settings of this server, each of which an environment variable of the same meaning may override. */
+internal const val CONFIG_FILE = "application.yaml"

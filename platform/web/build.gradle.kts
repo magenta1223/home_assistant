@@ -5,7 +5,6 @@ plugins {
 
 dependencies {
     api(project(":shared-kernel"))
-    implementation(project(":platform:config"))
     implementation(project(":platform:runtime"))
 
     api(libs.ktor.server.core)

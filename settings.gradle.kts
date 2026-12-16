@@ -6,7 +6,7 @@ rootProject.name = "homeAssistant-backend"
 
 include(":app", ":shared-kernel", ":architecture-test")
 
-include(":platform:config", ":platform:runtime", ":platform:llm", ":platform:persistence", ":platform:web")
+include(":platform:runtime", ":platform:llm", ":platform:persistence", ":platform:web")
 include(":platform:notification:api", ":platform:notification:impl")
 
 include(":feature:identity:api", ":feature:identity:impl")

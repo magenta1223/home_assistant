@@ -54,7 +54,7 @@ class KakaoChat:
 
 
 def read_setting(name):
-    """Process environment first, then the repository .env, the same order the app's dotenv uses."""
+    """Process environment first, then the repository .env."""
     if os.environ.get(name):
         return os.environ[name]
     env_file = REPO_ROOT / ".env"

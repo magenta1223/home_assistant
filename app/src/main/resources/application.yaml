@@ -7,3 +7,11 @@ homeassistant:
   dbPath: "$DB_PATH:db/homeAssistant.sqlite"
   # Who push services may contact about the pushes this server signs (the VAPID subject).
   webPushSubject: "$WEB_PUSH_SUBJECT:https://github.com/magenta1223/home_assistant"
+  # How stored source records are memorized and searched.
+  memoryMethod: "$MEMORY_METHOD:xmemory"
+  # How long the chat agent may take for one turn.
+  agentTimeoutSeconds: "$AGENT_TIMEOUT_SECONDS:600"
+  # The embedding model the managed Ollama serves.
+  embeddingModel: "$EMBEDDING_MODEL:hf.co/mradermacher/KURE-v3-GGUF:Q8_0"
+  # The machine clients that may call the API with a Bearer key; a secret, so only ever set in the environment.
+  httpMemberApiKeysJson: "$?HTTP_MEMBER_API_KEYS_JSON"

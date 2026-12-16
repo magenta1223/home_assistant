@@ -26,9 +26,9 @@ import java.util.concurrent.TimeUnit
 object ManagedOllamaEmbeddingFactory {
     /** The runtime that serves [model] from [runtimeRoot] at [host]. */
     fun create(
+        model: String,
         runtimeRoot: Path = Path.of(DEFAULT_RUNTIME_DIR),
         host: String = DEFAULT_HOST,
-        model: String = DEFAULT_MODEL,
     ): OllamaServerRuntime {
         val endpoint = OllamaEndpoint.parse(host)
         val normalizedRoot = runtimeRoot.toAbsolutePath().normalize()
@@ -56,9 +56,6 @@ object ManagedOllamaEmbeddingFactory {
 
     /** The loopback host:port the managed Ollama server listens on. */
     const val DEFAULT_HOST = "127.0.0.1:11435"
-
-    /** The embedding model served when none is chosen. */
-    const val DEFAULT_MODEL = "hf.co/mradermacher/KURE-v3-GGUF:Q8_0"
 }
 
 internal fun interface OllamaProcessStarter {

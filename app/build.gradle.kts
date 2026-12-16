@@ -22,7 +22,6 @@ tasks.register<JavaExec>("setupEmbedding") {
 }
 
 dependencies {
-    implementation(project(":platform:config"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))

@@ -7,7 +7,7 @@ import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
-import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

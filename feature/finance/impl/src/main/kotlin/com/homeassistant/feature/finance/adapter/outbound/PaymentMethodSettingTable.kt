@@ -1,6 +1,6 @@
 package com.homeassistant.feature.finance.adapter.outbound
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object PaymentMethodSettingTable : Table("finance_payment_method_settings") {
     val userId = text("user_id")

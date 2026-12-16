@@ -4,7 +4,7 @@ import com.homeassistant.feature.finance.adapter.outbound.FinanceTransactionTabl
 import com.homeassistant.feature.finance.adapter.outbound.PaymentMethodSettingTable
 import com.homeassistant.feature.finance.adapter.outbound.RoutingAccountTable
 import com.homeassistant.platform.persistence.DatabaseFactory
-import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +16,7 @@ class FinanceSchemaTest {
         try {
             val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*FINANCE_TABLES) })
+            assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*FINANCE_TABLES) })
         } finally {
             dir.deleteRecursively()
         }

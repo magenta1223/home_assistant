@@ -13,5 +13,6 @@ dependencies {
     implementation(libs.webpush)
     implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(libs.exposed.migration.jdbc)
     testImplementation(libs.kotlin.test)
 }

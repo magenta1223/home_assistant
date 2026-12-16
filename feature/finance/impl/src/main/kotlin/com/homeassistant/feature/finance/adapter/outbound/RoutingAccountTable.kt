@@ -1,6 +1,6 @@
 package com.homeassistant.feature.finance.adapter.outbound
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object RoutingAccountTable : Table("finance_routing_accounts") {
     val userId = text("user_id")

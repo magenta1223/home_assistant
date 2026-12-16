@@ -1,7 +1,7 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.platform.persistence.DatabaseFactory
-import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +13,7 @@ class XMemorySchemaTest {
         try {
             val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*XMEMORY_TABLES) })
+            assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*XMEMORY_TABLES) })
         } finally {
             dir.deleteRecursively()
         }

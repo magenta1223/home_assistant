@@ -10,7 +10,8 @@ import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
-import org.jetbrains.exposed.sql.*
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest

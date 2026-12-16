@@ -1,6 +1,6 @@
 package com.homeassistant.feature.identity.adapter.outbound
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object UserTable : Table("registered_users") {
     val userId = text("user_id")

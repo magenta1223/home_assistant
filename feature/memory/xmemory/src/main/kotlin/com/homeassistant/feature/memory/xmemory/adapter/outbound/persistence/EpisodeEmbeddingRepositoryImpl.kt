@@ -8,7 +8,8 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.contentF
 import com.homeassistant.platform.persistence.SqliteDatabases
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
-import org.jetbrains.exposed.sql.*
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps the embeddings of Episodes in [db]. */
 class EpisodeEmbeddingRepositoryImpl(private val db: SqliteDatabases) : EpisodeEmbeddingRepository {

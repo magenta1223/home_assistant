@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object ComponentEmbeddingTable : Table("component_embeddings") {
     val key = text("cache_key")

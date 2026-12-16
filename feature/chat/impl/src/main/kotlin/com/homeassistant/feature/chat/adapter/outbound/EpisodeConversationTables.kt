@@ -1,6 +1,6 @@
 package com.homeassistant.feature.chat.adapter.outbound
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object ChatSessionTable : Table("chat_sessions") {
     val id = integer("id").autoIncrement()

@@ -1,8 +1,9 @@
 package com.homeassistant.feature.finance.adapter.outbound
 
-import org.jetbrains.exposed.sql.Join
-import org.jetbrains.exposed.sql.JoinType
-import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.v1.core.Join
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
 
 /** The transactions, each with its owner's setting of its payment method when there is one. */
 internal fun transactionsWithPaymentMethodSettings(): Join =

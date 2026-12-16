@@ -14,9 +14,9 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.HouseholdId
-import org.jetbrains.exposed.exceptions.ExposedSQLException
-import org.jetbrains.exposed.sql.*
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
+import org.jetbrains.exposed.v1.jdbc.*
 import org.sqlite.SQLiteErrorCode
 import org.sqlite.SQLiteException
 

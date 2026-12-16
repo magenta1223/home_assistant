@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 /** One long-term statement extracted from [sourceEpisodeId]; never updated. */
 internal object ComponentTable : Table("components") {

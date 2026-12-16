@@ -4,9 +4,12 @@ import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.UserId
-import org.jetbrains.exposed.sql.ResultRow
-import org.jetbrains.exposed.sql.batchUpsert
-import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.batchUpsert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** Keeps in [db] which payment methods each user shares with their household and what they call them. */
 class PaymentMethodSettingRepositoryImpl(private val db: SqliteDatabases) : PaymentMethodSettingRepository {

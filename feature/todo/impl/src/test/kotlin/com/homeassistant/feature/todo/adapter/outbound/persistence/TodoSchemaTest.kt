@@ -3,7 +3,7 @@ package com.homeassistant.feature.todo.adapter.outbound.persistence
 import com.homeassistant.feature.todo.adapter.outbound.TodoAllowedUserTable
 import com.homeassistant.feature.todo.adapter.outbound.TodoTable
 import com.homeassistant.platform.persistence.DatabaseFactory
-import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +15,7 @@ class TodoSchemaTest {
         try {
             val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*TODO_TABLES) })
+            assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*TODO_TABLES) })
         } finally {
             dir.deleteRecursively()
         }

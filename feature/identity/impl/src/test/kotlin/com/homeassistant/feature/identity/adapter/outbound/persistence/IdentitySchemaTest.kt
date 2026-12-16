@@ -7,7 +7,7 @@ import com.homeassistant.feature.identity.adapter.outbound.UserCredentialTable
 import com.homeassistant.feature.identity.adapter.outbound.UserSessionTable
 import com.homeassistant.feature.identity.adapter.outbound.UserTable
 import com.homeassistant.platform.persistence.DatabaseFactory
-import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +19,7 @@ class IdentitySchemaTest {
         try {
             val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*IDENTITY_TABLES) })
+            assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*IDENTITY_TABLES) })
         } finally {
             dir.deleteRecursively()
         }

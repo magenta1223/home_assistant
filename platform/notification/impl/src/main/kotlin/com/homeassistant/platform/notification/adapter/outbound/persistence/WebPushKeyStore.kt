@@ -2,8 +2,8 @@ package com.homeassistant.platform.notification.adapter.outbound.persistence
 
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.interaso.webpush.VapidKeys
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** Keeps the application's one VAPID key pair in the database. */
 class WebPushKeyStore(private val db: SqliteDatabases) {

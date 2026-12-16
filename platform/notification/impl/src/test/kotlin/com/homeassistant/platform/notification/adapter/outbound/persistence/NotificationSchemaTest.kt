@@ -1,7 +1,7 @@
 package com.homeassistant.platform.notification.adapter.outbound.persistence
 
 import com.homeassistant.platform.persistence.DatabaseFactory
-import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +13,7 @@ class NotificationSchemaTest {
         try {
             val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*NOTIFICATION_TABLES) })
+            assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*NOTIFICATION_TABLES) })
         } finally {
             dir.deleteRecursively()
         }

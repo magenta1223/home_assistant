@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object EpisodeTable : Table("episodes") {
     val id = integer("id").autoIncrement()

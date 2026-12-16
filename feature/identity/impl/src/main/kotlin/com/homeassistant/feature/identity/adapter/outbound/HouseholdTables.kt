@@ -1,7 +1,7 @@
 package com.homeassistant.feature.identity.adapter.outbound
 
 import com.homeassistant.feature.identity.api.domain.HouseholdRole
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object HouseholdTable : Table("households") {
     val householdId = text("household_id")

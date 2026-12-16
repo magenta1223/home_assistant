@@ -11,7 +11,8 @@ import com.homeassistant.platform.persistence.claimable
 import com.homeassistant.platform.persistence.failureReason
 import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
-import org.jetbrains.exposed.sql.*
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps in [db] the Episodes waiting to be assigned to Components. */
 class ComponentAssignmentQueueRepository(private val db: SqliteDatabases) : ComponentAssignmentQueue {

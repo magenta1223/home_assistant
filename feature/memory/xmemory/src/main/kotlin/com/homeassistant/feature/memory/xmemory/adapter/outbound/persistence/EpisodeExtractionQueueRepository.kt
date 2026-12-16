@@ -13,8 +13,8 @@ import com.homeassistant.platform.persistence.claimable
 import com.homeassistant.platform.persistence.failureReason
 import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.UserId
-import org.jetbrains.exposed.sql.*
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.plus
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 import java.util.UUID
 
 /** Keeps in [db] the stored source records queued for Episode extraction. */
@@ -70,11 +70,10 @@ class EpisodeExtractionQueueRepository(private val db: SqliteDatabases) : Episod
             )
 
     /** The records of [row]'s source that [row]'s submitter submitted. */
-    private fun sameSourceAndSubmitter(row: ResultRow): Op<Boolean> = SqlExpressionBuilder.run {
+    private fun sameSourceAndSubmitter(row: ResultRow): Op<Boolean> =
         (SourceRecordExtractionTable.sourceType eq row[SourceRecordExtractionTable.sourceType]) and
             (SourceRecordExtractionTable.sourceName eq row[SourceRecordExtractionTable.sourceName]) and
             (SourceRecordExtractionTable.submittedBy eq row[SourceRecordExtractionTable.submittedBy])
-    }
 
     /** Hands [recordIds] to claim [claimId] and counts the attempt. */
     private fun claim(recordIds: List<Int>, claimId: String, now: Long) {

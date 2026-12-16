@@ -19,5 +19,6 @@ dependencies {
     testImplementation(libs.ktor.serialization.kotlinx.json)
     testImplementation(libs.ktor.server.test.host)
     testImplementation(testFixtures(project(":platform:llm")))
+    testImplementation(libs.exposed.migration.jdbc)
     testImplementation(libs.kotlin.test)
 }

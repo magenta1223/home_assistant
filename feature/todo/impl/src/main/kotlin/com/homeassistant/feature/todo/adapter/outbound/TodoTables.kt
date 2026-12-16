@@ -1,6 +1,6 @@
 package com.homeassistant.feature.todo.adapter.outbound
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object TodoTable : Table("todos") {
     val id = text("id")
@@ -21,6 +21,13 @@ internal object TodoTable : Table("todos") {
     val visibility = text("visibility").nullable()
     val version = long("version")
     override val primaryKey = PrimaryKey(id)
+
+    init {
+        index(false, householdId, status)
+        index(false, rootId)
+        index(false, path)
+        index(false, dueDate)
+    }
 }
 
 internal object TodoAllowedUserTable : Table("todo_allowed_users") {

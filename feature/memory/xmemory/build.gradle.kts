@@ -19,5 +19,6 @@ dependencies {
     implementation(libs.logback.classic)
 
     testImplementation(testFixtures(project(":platform:llm")))
+    testImplementation(libs.exposed.migration.jdbc)
     testImplementation(libs.kotlin.test)
 }

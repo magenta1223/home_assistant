@@ -13,8 +13,9 @@ import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
-import org.jetbrains.exposed.sql.*
-import org.jetbrains.exposed.sql.statements.api.ExposedBlob
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.statements.api.ExposedBlob
+import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps the source records, their references and who may read them in [db]. */
 class SourceRecordRepositoryImpl(private val db: SqliteDatabases) : SourceRecordRepository {

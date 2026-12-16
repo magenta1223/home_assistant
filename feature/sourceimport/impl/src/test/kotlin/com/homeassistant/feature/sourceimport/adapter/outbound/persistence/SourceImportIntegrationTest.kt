@@ -33,7 +33,7 @@ import com.homeassistant.sharedkernel.RetryPolicy
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

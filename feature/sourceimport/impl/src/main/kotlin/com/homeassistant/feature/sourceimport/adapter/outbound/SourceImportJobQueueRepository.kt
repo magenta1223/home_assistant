@@ -18,8 +18,8 @@ import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
-import org.jetbrains.exposed.sql.*
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps the queue of submitted import jobs in [db]. */
 class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceImportJobQueue {

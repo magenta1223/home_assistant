@@ -1,6 +1,6 @@
 package com.homeassistant.feature.sourceimport.adapter.outbound
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object SourceReferenceTable : Table("source_references") {
     val id = integer("id").autoIncrement()

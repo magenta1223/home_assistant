@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 internal object ComponentAssignmentQueueTable : Table("component_assignment_queue") {
     val id = integer("id").autoIncrement()

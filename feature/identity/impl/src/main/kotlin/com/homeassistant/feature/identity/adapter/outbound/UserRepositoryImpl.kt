@@ -8,9 +8,10 @@ import com.homeassistant.feature.identity.port.outbound.UserRepository
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
-import org.jetbrains.exposed.sql.JoinType
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 class UserRepositoryImpl(
     private val db: SqliteDatabases,

@@ -7,7 +7,7 @@ import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordTable
 import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordViewerTable
 import com.homeassistant.feature.sourceimport.adapter.outbound.SourceReferenceTable
 import com.homeassistant.platform.persistence.DatabaseFactory
-import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +19,7 @@ class SourceImportSchemaTest {
         try {
             val db = DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-            assertEquals(emptyList(), db.write { SchemaUtils.statementsRequiredToActualizeScheme(*SOURCE_IMPORT_TABLES) })
+            assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*SOURCE_IMPORT_TABLES) })
         } finally {
             dir.deleteRecursively()
         }

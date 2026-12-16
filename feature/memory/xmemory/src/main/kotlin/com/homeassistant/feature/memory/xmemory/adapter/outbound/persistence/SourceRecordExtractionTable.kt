@@ -1,6 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.Table
 
 /** How far xMemory's Episode extraction of each queued source record has come, with the source, submitter and recorded time it claims by. */
 internal object SourceRecordExtractionTable : Table("xmemory_source_record_extractions") {

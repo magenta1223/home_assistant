@@ -32,7 +32,6 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.adapter.inbound.TodoMcpTools
 import com.homeassistant.feature.todo.adapter.inbound.todoRoutes
 import com.homeassistant.feature.todo.api.port.inbound.Todos
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.llm.mcp.contextToolServer
 import com.homeassistant.platform.notification.adapter.inbound.http.pushSubscriptionRoutes
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
@@ -43,6 +42,8 @@ import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.routing.routing
+
+internal const val ROUTE_CONTEXT_TOOLS = "/mcp"
 
 /**
  * Serves the pages, sign-in, and the protected API. Every protected route except the session check and the household
@@ -94,7 +95,7 @@ fun Application.configureRoutes(
     }
     // Context tools authenticate with the per-turn context token instead of a user login.
     contextToolServer(
-        AppConfig.ROUTE_CONTEXT_TOOLS,
+        ROUTE_CONTEXT_TOOLS,
         ChatContextToolAccess(contextAccess),
         listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos)),
     )

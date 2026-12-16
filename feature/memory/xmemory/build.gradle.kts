@@ -7,7 +7,6 @@ dependencies {
     api(project(":feature:memory:api"))
     implementation(project(":feature:identity:api"))
     implementation(project(":feature:sourceimport:api"))
-    implementation(project(":platform:config"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))

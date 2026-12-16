@@ -4,7 +4,6 @@ import com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollam
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.AbstractRuntime
 import com.homeassistant.platform.runtime.RuntimeState
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
@@ -27,9 +26,9 @@ import java.util.concurrent.TimeUnit
 object ManagedOllamaEmbeddingFactory {
     /** The runtime that serves [model] from [runtimeRoot] at [host]. */
     fun create(
-        runtimeRoot: Path = Path.of(AppConfig.DEFAULT_OLLAMA_RUNTIME_DIR),
-        host: String = AppConfig.DEFAULT_OLLAMA_HOST,
-        model: String = AppConfig.DEFAULT_EMBEDDING_MODEL_NAME,
+        runtimeRoot: Path = Path.of(DEFAULT_RUNTIME_DIR),
+        host: String = DEFAULT_HOST,
+        model: String = DEFAULT_MODEL,
     ): OllamaServerRuntime {
         val endpoint = OllamaEndpoint.parse(host)
         val normalizedRoot = runtimeRoot.toAbsolutePath().normalize()
@@ -51,6 +50,15 @@ object ManagedOllamaEmbeddingFactory {
         "OLLAMA_DEBUG" to "false",
         "OLLAMA_KEEP_ALIVE" to "-1",
     )
+
+    /** Where the managed Ollama installation is kept, relative to the working directory. */
+    const val DEFAULT_RUNTIME_DIR = "runtime/ollama"
+
+    /** The loopback host:port the managed Ollama server listens on. */
+    const val DEFAULT_HOST = "127.0.0.1:11435"
+
+    /** The embedding model served when none is chosen. */
+    const val DEFAULT_MODEL = "hf.co/mradermacher/KURE-v3-GGUF:Q8_0"
 }
 
 internal fun interface OllamaProcessStarter {
@@ -68,7 +76,7 @@ class OllamaServerRuntime internal constructor(
     private val environment: Map<String, String>,
     private val endpoint: OllamaEndpoint,
     private val model: String,
-    private val vectorSize: Int = AppConfig.DEFAULT_EMBEDDING_VECTOR_SIZE,
+    private val vectorSize: Int = DEFAULT_VECTOR_SIZE,
     private val requiredExecutable: Path? = null,
     private val requiredModelsDirectory: Path? = null,
     private val startTimeout: Duration = Duration.ofSeconds(90),
@@ -272,6 +280,7 @@ class OllamaServerRuntime internal constructor(
     }
 
     private companion object {
+        const val DEFAULT_VECTOR_SIZE = 1024
         const val PORT_CHECK_TIMEOUT_MILLIS = 250
         const val READINESS_POLL_MILLIS = 200L
         const val STOP_TIMEOUT_SECONDS = 5L

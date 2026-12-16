@@ -14,7 +14,6 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
@@ -40,12 +39,16 @@ import kotlinx.serialization.Serializable
 import java.time.DateTimeException
 import java.time.LocalDate
 
+internal const val ROUTE_TODOS = "/api/todos"
+internal const val ROUTE_TODO = "/api/todos/{todoId}"
+internal const val ROUTE_TODO_ACCESS = "/api/todos/{todoId}/access"
+
 /**
  * Lets the authenticated user list, create, change and delete the todos of their household they can see, change who
  * can see a top-level todo, and open a todo with its subtasks.
  */
 fun Route.todoRoutes(todos: Todos) {
-    get(AppConfig.ROUTE_TODOS) {
+    get(ROUTE_TODOS) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val search = call.request.queryParameters.toTodoSearch(userId)
@@ -53,7 +56,7 @@ fun Route.todoRoutes(todos: Todos) {
             call.respond(HttpStatusCode.OK, TodosResponse(found.map { it.toResponse() }))
         }
     }
-    post(AppConfig.ROUTE_TODOS) {
+    post(ROUTE_TODOS) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val draft = call.receive<NewTodoRequest>().toDraft()
@@ -61,14 +64,14 @@ fun Route.todoRoutes(todos: Todos) {
             call.respond(HttpStatusCode.Created, created.toResponse())
         }
     }
-    get(AppConfig.ROUTE_TODO) {
+    get(ROUTE_TODO) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val tree = withContext(Dispatchers.IO) { todos.findWithSubtasks(userId, call.todoId()) }
             call.respond(HttpStatusCode.OK, TodosResponse(tree.map { it.toResponse() }))
         }
     }
-    patch(AppConfig.ROUTE_TODO) {
+    patch(ROUTE_TODO) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val changes = call.receive<TodoChangesRequest>().changes.map { it.toChange() }
@@ -76,7 +79,7 @@ fun Route.todoRoutes(todos: Todos) {
             call.respond(HttpStatusCode.OK, changed.toResponse())
         }
     }
-    put(AppConfig.ROUTE_TODO_ACCESS) {
+    put(ROUTE_TODO_ACCESS) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val access = call.receive<TodoAccessMessage>().toAccess()
@@ -84,7 +87,7 @@ fun Route.todoRoutes(todos: Todos) {
             call.respond(HttpStatusCode.OK, changed.toResponse())
         }
     }
-    delete(AppConfig.ROUTE_TODO) {
+    delete(ROUTE_TODO) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             withContext(Dispatchers.IO) { todos.delete(userId, call.todoId()) }

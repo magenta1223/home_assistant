@@ -5,7 +5,6 @@ plugins {
 
 dependencies {
     api(project(":platform:notification:api"))
-    implementation(project(":platform:config"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))
     implementation(project(":platform:web"))

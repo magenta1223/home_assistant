@@ -8,7 +8,6 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.sharedkernel.RegisteredUser
@@ -39,7 +38,7 @@ class HouseholdMembershipGuardTest {
         assertEquals(HttpStatusCode.Forbidden, ask().status)
         assertEquals(
             HttpStatusCode.Forbidden,
-            client.get("${AppConfig.ROUTE_FINANCE_SPENDING}?month=2026-11") { bearerAuth(API_TOKEN) }.status,
+            client.get("/api/finance/spending?month=2026-11") { bearerAuth(API_TOKEN) }.status,
         )
     }
 
@@ -66,7 +65,7 @@ class HouseholdMembershipGuardTest {
         assertEquals(HttpStatusCode.Unauthorized, client.get(IMPORT_JOB_ROUTE).status)
     }
 
-    private suspend fun ApplicationTestBuilder.ask() = client.post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
+    private suspend fun ApplicationTestBuilder.ask() = client.post("/api/episode/conversation") {
         bearerAuth(API_TOKEN)
         contentType(ContentType.Application.Json)
         setBody("""{"question":"현관 비밀번호는?"}""")
@@ -107,6 +106,6 @@ class HouseholdMembershipGuardTest {
     private companion object {
         val OPERATOR = UserId("operator")
         const val API_TOKEN = "test-token"
-        val IMPORT_JOB_ROUTE = AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", "7")
+        val IMPORT_JOB_ROUTE = "/api/knowledge/import/jobs/7"
     }
 }

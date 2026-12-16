@@ -4,7 +4,7 @@ import com.homeassistant.feature.chat.adapter.inbound.chatRoutes
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.chat.adapter.inbound.ROUTE_EPISODE_CONVERSATION
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -35,7 +35,7 @@ class ChatRoutesTest {
             configureTestRoutes(conversation)
         }
 
-        val response = client.post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
+        val response = client.post(ROUTE_EPISODE_CONVERSATION) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(
@@ -81,7 +81,7 @@ class ChatRoutesTest {
 
         assertEquals(
             HttpStatusCode.Unauthorized,
-            client.post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
+            client.post(ROUTE_EPISODE_CONVERSATION) {
                 contentType(ContentType.Application.Json)
                 setBody("""{"question":"질문"}""")
             }.status,
@@ -104,7 +104,7 @@ class ChatRoutesTest {
             configureTestRoutes(conversation)
         }
 
-        val response = client.post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
+        val response = client.post(ROUTE_EPISODE_CONVERSATION) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody("""{"question":"  "}""")
@@ -125,7 +125,7 @@ class ChatRoutesTest {
     private suspend fun io.ktor.server.testing.ApplicationTestBuilder.postConversation(
         token: String,
     ) =
-        client.post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
+        client.post(ROUTE_EPISODE_CONVERSATION) {
             bearerAuth(token)
             contentType(ContentType.Application.Json)
             setBody("""{"question":"질문"}""")

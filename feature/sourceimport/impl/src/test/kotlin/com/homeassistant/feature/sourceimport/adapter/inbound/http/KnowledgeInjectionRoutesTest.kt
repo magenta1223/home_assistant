@@ -18,7 +18,8 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmissi
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.sourceimport.adapter.inbound.ROUTE_KNOWLEDGE_IMPORT_ANALYZE
+import com.homeassistant.feature.sourceimport.adapter.inbound.ROUTE_KNOWLEDGE_IMPORT_JOB
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -55,7 +56,7 @@ class KnowledgeInjectionRoutesTest {
         val analysis = RecordingSourceImport()
         serveRoutes(analysis)
 
-        val response = client.post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
+        val response = client.post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(
@@ -81,7 +82,7 @@ class KnowledgeInjectionRoutesTest {
     fun `import response returns the queued job and record counts`() = testApplication {
         serveRoutes(RecordingSourceImport())
 
-        val response = client.post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
+        val response = client.post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(
@@ -113,7 +114,7 @@ class KnowledgeInjectionRoutesTest {
     fun `importing records that were all stored before answers conflict with the stored count`() = testApplication {
         serveRoutes(SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), OperatorHousehold))
 
-        val response = client.post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
+        val response = client.post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(
@@ -142,7 +143,7 @@ class KnowledgeInjectionRoutesTest {
     fun `household import cannot smuggle a restricted allow list`() = testApplication {
         serveRoutes(RecordingSourceImport())
 
-        val response = client.post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
+        val response = client.post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(
@@ -166,7 +167,7 @@ class KnowledgeInjectionRoutesTest {
         val original = "%PDF-reference".toByteArray()
         val encoded = java.util.Base64.getEncoder().encodeToString(original)
 
-        val response = client.post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
+        val response = client.post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(
@@ -282,7 +283,7 @@ class KnowledgeInjectionRoutesTest {
     }
 
 
-    private fun jobRoute(jobId: String) = AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", jobId)
+    private fun jobRoute(jobId: String) = ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", jobId)
 
     private companion object {
         const val API_TOKEN = "test-token"

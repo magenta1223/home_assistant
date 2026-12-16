@@ -37,7 +37,7 @@ app만 `AgentBackend`를 알고, adapter-outbound는 `CompletionClient` 타입�
 ## 구현 순서
 
 1. 설정
-   - `AppConfig`에 `ENV_VAR_AGENT_BACKEND = "AGENT_BACKEND"`(값 `codex`|`claude`, 기본 `codex`)를 추가한다.
+   - app composition root(`ApplicationServicesFactory`)에 `ENV_VAR_AGENT_BACKEND = "AGENT_BACKEND"`(값 `codex`|`claude`, 기본 `codex`)를 추가한다.
    - `CODEX_TIMEOUT_SECONDS`/`DEFAULT_CODEX_TIMEOUT_SECONDS`를 `AGENT_TIMEOUT_SECONDS`/
      `DEFAULT_AGENT_TIMEOUT_SECONDS`로 바꾼다. 로컬 `.env`도 함께 바꾼다(저장소의 배포 스크립트·문서에는
      이 변수가 없다).

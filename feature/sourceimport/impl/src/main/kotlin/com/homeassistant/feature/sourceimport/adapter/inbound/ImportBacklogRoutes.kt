@@ -4,7 +4,6 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.port.inbound.FailedImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.ImportBacklog
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import io.ktor.http.HttpStatusCode
@@ -15,9 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
+internal const val ROUTE_ADMIN_IMPORT_JOBS = "/api/admin/import-jobs"
+
 /** Shows a household's admins how the imports its members submitted are going. */
 fun Route.importBacklogRoutes(importBacklog: HouseholdImportBacklog) {
-    get(AppConfig.ROUTE_ADMIN_IMPORT_JOBS) {
+    get(ROUTE_ADMIN_IMPORT_JOBS) {
         val userId = call.authenticatedUserId()
         try {
             val backlog = withContext(Dispatchers.IO) { importBacklog.backlogOf(userId) }

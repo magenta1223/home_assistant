@@ -1,6 +1,5 @@
 package com.homeassistant.platform.notification.adapter.outbound.persistence
 
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.notification.adapter.outbound.push.WebPushSender
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.port.outbound.PushSubscriptionRepository
@@ -47,7 +46,7 @@ class PushSubscriptionRepositoryTest {
 
     /** The application server key a sender signing with the key pair kept in [db] hands to browsers. */
     private fun serverKeyStoredIn(db: SqliteDatabases): String =
-        WebPushSender(AppConfig.WEB_PUSH_SUBJECT, WebPushKeyStore(db)).applicationServerKey()
+        WebPushSender("https://example.com", WebPushKeyStore(db)).applicationServerKey()
 
     private fun withSubscriptions(test: (PushSubscriptionRepository) -> Unit) {
         val path = Files.createTempFile("push-subscriptions", ".db")

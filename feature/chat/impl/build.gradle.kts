@@ -6,7 +6,6 @@ plugins {
 dependencies {
     api(project(":feature:chat:api"))
     implementation(project(":feature:identity:api"))
-    implementation(project(":platform:config"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:web"))

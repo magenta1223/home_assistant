@@ -2,7 +2,6 @@ package com.homeassistant.app.http
 
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -173,7 +172,7 @@ class StaticPagesTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(html.contains("<title>Home Second Brain · 대화</title>"))
-        assertTrue(html.contains(AppConfig.ROUTE_EPISODE_CONVERSATION))
+        assertTrue(html.contains("/api/episode/conversation"))
         assertTrue(html.contains("/assets/http-auth-session.js"))
         assertTrue(!html.contains("localStorage"))
         assertTrue(!html.contains("sessionStorage"))

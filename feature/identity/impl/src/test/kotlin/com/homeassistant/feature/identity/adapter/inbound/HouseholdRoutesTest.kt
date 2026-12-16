@@ -9,7 +9,6 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationExce
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -44,8 +43,8 @@ class HouseholdRoutesTest {
     fun `household routes need an authenticated user`() = testApplication {
         configure(ScriptedHouseholds())
 
-        assertEquals(HttpStatusCode.Unauthorized, client.get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS).status)
-        assertEquals(HttpStatusCode.Unauthorized, client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get(ROUTE_HOUSEHOLD_MEMBERS).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.post(ROUTE_HOUSEHOLD_INVITATIONS).status)
     }
 
     @Test
@@ -53,7 +52,7 @@ class HouseholdRoutesTest {
         val households = ScriptedHouseholds()
         configure(households)
 
-        val response = client.get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) { bearerAuth(API_TOKEN) }
+        val response = client.get(ROUTE_HOUSEHOLD_MEMBERS) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", response)
@@ -65,19 +64,19 @@ class HouseholdRoutesTest {
         val households = ScriptedHouseholds()
         configure(households)
 
-        val created = client.post(AppConfig.ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }
+        val created = client.post(ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }
         households.sharing = true
 
         assertEquals(HttpStatusCode.Created, created.status)
         assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", created)
-        assertEquals(HttpStatusCode.Conflict, client.post(AppConfig.ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Conflict, client.post(ROUTE_HOUSEHOLD) { bearerAuth(API_TOKEN) }.status)
     }
 
     @Test
     fun `someone who is not an admin is refused issuing invitations`() = testApplication {
         configure(ScriptedHouseholds(admin = false))
 
-        assertEquals(HttpStatusCode.Forbidden, client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.post(ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
     }
 
     @Test
@@ -85,7 +84,7 @@ class HouseholdRoutesTest {
         val households = ScriptedHouseholds()
         configure(households)
 
-        val response = client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }
+        val response = client.post(ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.Created, response.status)
         assertJson("""{"invitationId":"invitation-1","code":"ABCD2345","expiresAt":"2026-11-23T00:00:00Z"}""", response)
@@ -97,7 +96,7 @@ class HouseholdRoutesTest {
         val households = ScriptedHouseholds()
         configure(households)
 
-        val listed = client.get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }
+        val listed = client.get(ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }
         val revoked = client.delete(invitationRoute("invitation-1")) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, listed.status)
@@ -113,8 +112,8 @@ class HouseholdRoutesTest {
     fun `someone who is not an admin is refused managing invitations`() = testApplication {
         configure(ScriptedHouseholds(admin = false))
 
-        assertEquals(HttpStatusCode.Forbidden, client.post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
-        assertEquals(HttpStatusCode.Forbidden, client.get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.post(ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.get(ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)
         assertEquals(HttpStatusCode.Forbidden, client.delete(invitationRoute("invitation-1")) { bearerAuth(API_TOKEN) }.status)
     }
 
@@ -139,17 +138,17 @@ class HouseholdRoutesTest {
         assertEquals(HttpStatusCode.Forbidden, changeRole("member-2", """{"role":"ADMIN"}""").status)
     }
 
-    private fun memberRoute(userId: String) = AppConfig.ROUTE_HOUSEHOLD_MEMBER.replace("{userId}", userId)
+    private fun memberRoute(userId: String) = ROUTE_HOUSEHOLD_MEMBER.replace("{userId}", userId)
 
     private suspend fun ApplicationTestBuilder.changeRole(userId: String, body: String): HttpResponse =
-        client.put(AppConfig.ROUTE_HOUSEHOLD_MEMBER_ROLE.replace("{userId}", userId)) {
+        client.put(ROUTE_HOUSEHOLD_MEMBER_ROLE.replace("{userId}", userId)) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(body)
         }
 
     private fun invitationRoute(invitationId: String) =
-        AppConfig.ROUTE_HOUSEHOLD_INVITATION.replace("{invitationId}", invitationId)
+        ROUTE_HOUSEHOLD_INVITATION.replace("{invitationId}", invitationId)
 
     @Test
     fun `joining answers the members, or why the code was refused`() = testApplication {
@@ -167,7 +166,7 @@ class HouseholdRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.join(body: String): HttpResponse =
-        client.post(AppConfig.ROUTE_HOUSEHOLD_JOIN) {
+        client.post(ROUTE_HOUSEHOLD_JOIN) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(body)

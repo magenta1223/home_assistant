@@ -8,7 +8,7 @@ import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.MonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.SpendingGroup
 import com.homeassistant.feature.finance.api.port.inbound.SpendingTransaction
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_SPENDING
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -39,7 +39,7 @@ class FinanceSpendingRoutesTest {
         val spending = RecordingSpending()
         configure(spending)
 
-        val response = client.get("${AppConfig.ROUTE_FINANCE_SPENDING}?month=2026-11&by=category&scope=mine")
+        val response = client.get("${ROUTE_FINANCE_SPENDING}?month=2026-11&by=category&scope=mine")
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertTrue(spending.requests.isEmpty())
@@ -98,7 +98,7 @@ class FinanceSpendingRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.request(query: String): HttpResponse =
-        client.get("${AppConfig.ROUTE_FINANCE_SPENDING}?$query") { bearerAuth(API_TOKEN) }
+        client.get("${ROUTE_FINANCE_SPENDING}?$query") { bearerAuth(API_TOKEN) }
 
 
     private data class SpendingRequest(

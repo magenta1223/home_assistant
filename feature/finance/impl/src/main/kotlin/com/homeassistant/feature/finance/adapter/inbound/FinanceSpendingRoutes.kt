@@ -6,7 +6,6 @@ import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.MonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.SpendingGroup
 import com.homeassistant.feature.finance.api.port.inbound.SpendingTransaction
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
@@ -20,6 +19,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeParseException
 import kotlin.collections.get
 
+internal const val ROUTE_FINANCE_SPENDING = "/api/finance/spending"
+
 /**
  * Answers the expenses of the `month` query parameter (`yyyy-MM`) of the authenticated user (`scope=mine`) or the
  * shared expenses of their household (`scope=household`), grouped by the `by` query parameter: `category` or
@@ -27,7 +28,7 @@ import kotlin.collections.get
  * its owner.
  */
 fun Route.financeSpendingRoutes(findMonthlySpending: FindMonthlySpending) {
-    get(AppConfig.ROUTE_FINANCE_SPENDING) {
+    get(ROUTE_FINANCE_SPENDING) {
         val userId = call.authenticatedUserId()
         val month = call.request.queryParameters["month"]?.let(::yearMonthOrNull)
         if (month == null) {

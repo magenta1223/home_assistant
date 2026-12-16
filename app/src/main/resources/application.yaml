@@ -1,0 +1,9 @@
+ktor:
+  deployment:
+    host: "$HOST:127.0.0.1"
+    port: "$PORT:8080"
+
+homeassistant:
+  dbPath: "$DB_PATH:db/homeAssistant.sqlite"
+  # Who push services may contact about the pushes this server signs (the VAPID subject).
+  webPushSubject: "$WEB_PUSH_SUBJECT:https://github.com/magenta1223/home_assistant"

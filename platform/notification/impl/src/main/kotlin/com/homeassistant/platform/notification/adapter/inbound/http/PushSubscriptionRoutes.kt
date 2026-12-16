@@ -1,6 +1,5 @@
 package com.homeassistant.platform.notification.adapter.inbound.http
 
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.platform.web.authenticatedUserId
@@ -15,16 +14,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
+internal const val ROUTE_PUSH_KEY = "/api/push/key"
+internal const val ROUTE_PUSH_SUBSCRIPTIONS = "/api/push/subscriptions"
+
 /**
  * Gives browsers the key to subscribe to pushed notifications with, and keeps or forgets the subscription a browser of
  * the authenticated user sends as the Push API's `PushSubscription.toJSON()` gives it.
  */
 fun Route.pushSubscriptionRoutes(pushSubscriptions: PushSubscriptions) {
-    get(AppConfig.ROUTE_PUSH_KEY) {
+    get(ROUTE_PUSH_KEY) {
         val key = withContext(Dispatchers.IO) { pushSubscriptions.applicationServerKey() }
         call.respond(HttpStatusCode.OK, PushKeyResponse(key))
     }
-    post(AppConfig.ROUTE_PUSH_SUBSCRIPTIONS) {
+    post(ROUTE_PUSH_SUBSCRIPTIONS) {
         val userId = call.authenticatedUserId()
         val subscription = try {
             call.receive<BrowserSubscriptionMessage>().let {
@@ -37,7 +39,7 @@ fun Route.pushSubscriptionRoutes(pushSubscriptions: PushSubscriptions) {
         withContext(Dispatchers.IO) { pushSubscriptions.subscribe(subscription) }
         call.respond(HttpStatusCode.Created)
     }
-    delete(AppConfig.ROUTE_PUSH_SUBSCRIPTIONS) {
+    delete(ROUTE_PUSH_SUBSCRIPTIONS) {
         val userId = call.authenticatedUserId()
         val endpoint = try {
             call.receive<BrowserUnsubscriptionMessage>().endpoint

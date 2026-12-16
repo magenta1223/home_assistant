@@ -12,7 +12,7 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.todo.adapter.inbound.ROUTE_TODOS
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -49,7 +49,7 @@ class TodoRoutesTest {
         val todos = RecordingTodos()
         configure(todos)
 
-        val response = client.post(AppConfig.ROUTE_TODOS) {
+        val response = client.post(ROUTE_TODOS) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody("""{"title":"분리수거","access":{"visibility":"HOUSEHOLD"},"priority":"HIGH","due":"2026-12-09"}""")
@@ -76,7 +76,7 @@ class TodoRoutesTest {
         val todos = RecordingTodos()
         configure(todos)
 
-        val response = client.post(AppConfig.ROUTE_TODOS) {
+        val response = client.post(ROUTE_TODOS) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody("""{"title":"분리수거"}""")
@@ -109,7 +109,7 @@ class TodoRoutesTest {
         val todos = RecordingTodos()
         configure(todos)
 
-        val response = client.get("${AppConfig.ROUTE_TODOS}?status=TODO,IN_PROGRESS&assignee=me") { bearerAuth(API_TOKEN) }
+        val response = client.get("${ROUTE_TODOS}?status=TODO,IN_PROGRESS&assignee=me") { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(

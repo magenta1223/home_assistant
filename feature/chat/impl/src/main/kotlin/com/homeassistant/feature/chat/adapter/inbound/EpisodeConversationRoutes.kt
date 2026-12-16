@@ -3,7 +3,6 @@ package com.homeassistant.feature.chat.adapter.inbound
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -14,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
+internal const val ROUTE_EPISODE_CONVERSATION = "/api/episode/conversation"
+
 /**
  * Answers the authenticated user's question with [episodeChat]. An empty or overlong question is rejected with 400,
  * and a chat that cannot answer is reported with 503.
@@ -21,7 +22,7 @@ import kotlinx.serialization.Serializable
 fun Route.chatRoutes(
     episodeChat: Chat,
 ) {
-    post(AppConfig.ROUTE_EPISODE_CONVERSATION) {
+    post(ROUTE_EPISODE_CONVERSATION) {
         val userId = call.authenticatedUserId()
         val request = try {
             call.receive<HttpChatRequest>()

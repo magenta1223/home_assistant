@@ -8,7 +8,6 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationExce
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
@@ -26,17 +25,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
+internal const val ROUTE_HOUSEHOLD = "/api/household"
+internal const val ROUTE_HOUSEHOLD_MEMBERS = "/api/household/members"
+internal const val ROUTE_HOUSEHOLD_MEMBER = "/api/household/members/{userId}"
+internal const val ROUTE_HOUSEHOLD_MEMBER_ROLE = "/api/household/members/{userId}/role"
+internal const val ROUTE_HOUSEHOLD_INVITATIONS = "/api/household/invitations"
+internal const val ROUTE_HOUSEHOLD_INVITATION = "/api/household/invitations/{invitationId}"
+internal const val ROUTE_HOUSEHOLD_JOIN = "/api/household/join"
+
 /**
  * Lets the authenticated user create a household or join one with a code and see its members, and lets its admins
  * invite people with codes they can list and revoke, remove members, and change their roles.
  */
 fun Route.householdRoutes(households: Households) {
-    get(AppConfig.ROUTE_HOUSEHOLD_MEMBERS) {
+    get(ROUTE_HOUSEHOLD_MEMBERS) {
         val userId = call.authenticatedUserId()
         val members = withContext(Dispatchers.IO) { households.membersOf(userId) }
         call.respond(HttpStatusCode.OK, members.toResponse())
     }
-    post(AppConfig.ROUTE_HOUSEHOLD) {
+    post(ROUTE_HOUSEHOLD) {
         val userId = call.authenticatedUserId()
         try {
             val members = withContext(Dispatchers.IO) { households.create(userId) }
@@ -45,7 +52,7 @@ fun Route.householdRoutes(households: Households) {
             call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
-    post(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) {
+    post(ROUTE_HOUSEHOLD_INVITATIONS) {
         val userId = call.authenticatedUserId()
         try {
             val invitation = withContext(Dispatchers.IO) { households.invite(userId) }
@@ -57,7 +64,7 @@ fun Route.householdRoutes(households: Households) {
             call.respondAdminOnly()
         }
     }
-    get(AppConfig.ROUTE_HOUSEHOLD_INVITATIONS) {
+    get(ROUTE_HOUSEHOLD_INVITATIONS) {
         val userId = call.authenticatedUserId()
         try {
             val pending = withContext(Dispatchers.IO) { households.pendingInvitations(userId) }
@@ -66,7 +73,7 @@ fun Route.householdRoutes(households: Households) {
             call.respondAdminOnly()
         }
     }
-    delete(AppConfig.ROUTE_HOUSEHOLD_INVITATION) {
+    delete(ROUTE_HOUSEHOLD_INVITATION) {
         val userId = call.authenticatedUserId()
         val invitationId = call.parameters.getOrFail("invitationId")
         try {
@@ -76,7 +83,7 @@ fun Route.householdRoutes(households: Households) {
             call.respondAdminOnly()
         }
     }
-    delete(AppConfig.ROUTE_HOUSEHOLD_MEMBER) {
+    delete(ROUTE_HOUSEHOLD_MEMBER) {
         val userId = call.authenticatedUserId()
         val memberId = UserId(call.parameters.getOrFail("userId"))
         try {
@@ -88,7 +95,7 @@ fun Route.householdRoutes(households: Households) {
             call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
-    put(AppConfig.ROUTE_HOUSEHOLD_MEMBER_ROLE) {
+    put(ROUTE_HOUSEHOLD_MEMBER_ROLE) {
         val userId = call.authenticatedUserId()
         val memberId = UserId(call.parameters.getOrFail("userId"))
         val request = try {
@@ -108,7 +115,7 @@ fun Route.householdRoutes(households: Households) {
             call.respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
         }
     }
-    post(AppConfig.ROUTE_HOUSEHOLD_JOIN) {
+    post(ROUTE_HOUSEHOLD_JOIN) {
         val userId = call.authenticatedUserId()
         val request = try {
             call.receive<HouseholdJoinRequest>()

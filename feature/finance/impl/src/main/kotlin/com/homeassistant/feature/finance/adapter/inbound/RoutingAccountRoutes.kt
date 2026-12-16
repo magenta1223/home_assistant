@@ -3,7 +3,6 @@ package com.homeassistant.feature.finance.adapter.inbound
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -15,14 +14,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
+internal const val ROUTE_FINANCE_ROUTING_ACCOUNT = "/api/finance/routing-account"
+
 /** Shows the authenticated user's routing account and stores the one they designate. */
 fun Route.routingAccountRoutes(routingAccounts: RoutingAccounts) {
-    get(AppConfig.ROUTE_FINANCE_ROUTING_ACCOUNT) {
+    get(ROUTE_FINANCE_ROUTING_ACCOUNT) {
         val userId = call.authenticatedUserId()
         val account = withContext(Dispatchers.IO) { routingAccounts.findOf(userId) }
         call.respond(HttpStatusCode.OK, DesignatedRoutingAccountMessage(account?.toMessage()))
     }
-    put(AppConfig.ROUTE_FINANCE_ROUTING_ACCOUNT) {
+    put(ROUTE_FINANCE_ROUTING_ACCOUNT) {
         val userId = call.authenticatedUserId()
         val account = try {
             RoutingAccount(userId, call.receive<RoutingAccountMessage>().paymentMethod)

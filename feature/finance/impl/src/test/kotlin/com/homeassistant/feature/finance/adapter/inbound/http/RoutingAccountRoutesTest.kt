@@ -4,7 +4,7 @@ import com.homeassistant.feature.finance.adapter.inbound.routingAccountRoutes
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_ROUTING_ACCOUNT
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -35,14 +35,14 @@ class RoutingAccountRoutesTest {
     fun `the routing account needs an authenticated user`() = testApplication {
         configure(RecordingRoutingAccounts())
 
-        assertEquals(HttpStatusCode.Unauthorized, client.get(AppConfig.ROUTE_FINANCE_ROUTING_ACCOUNT).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get(ROUTE_FINANCE_ROUTING_ACCOUNT).status)
     }
 
     @Test
     fun `a caller who has designated none has no routing account`() = testApplication {
         configure(RecordingRoutingAccounts())
 
-        val response = client.get(AppConfig.ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(API_TOKEN) }
+        val response = client.get(ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertJson("{}", response)
@@ -59,7 +59,7 @@ class RoutingAccountRoutesTest {
         assertJson("""{"paymentMethod":"생활비통장"}""", response)
         assertJson(
             """{"routingAccount":{"paymentMethod":"생활비통장"}}""",
-            client.get(AppConfig.ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(API_TOKEN) },
+            client.get(ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(API_TOKEN) },
         )
         assertEquals(listOf(RoutingAccount(OPERATOR, "생활비통장")), routingAccounts.designated)
     }
@@ -75,7 +75,7 @@ class RoutingAccountRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.designate(body: String): HttpResponse =
-        client.put(AppConfig.ROUTE_FINANCE_ROUTING_ACCOUNT) {
+        client.put(ROUTE_FINANCE_ROUTING_ACCOUNT) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(body)

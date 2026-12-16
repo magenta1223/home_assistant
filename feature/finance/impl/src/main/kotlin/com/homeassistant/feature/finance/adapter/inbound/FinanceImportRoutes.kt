@@ -1,7 +1,6 @@
 package com.homeassistant.feature.finance.adapter.inbound
 
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -13,12 +12,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.util.Base64
 
+internal const val ROUTE_FINANCE_IMPORT = "/api/finance/import"
+
 /**
  * Imports a Banksalad xlsx export as the ledger of the authenticated user and answers how many transactions were
  * saved. Re-importing an export saves the same transactions again with their latest type, categories and memo.
  */
 fun Route.financeImportRoutes(importFinanceTransactions: ImportFinanceTransactions) {
-    post(AppConfig.ROUTE_FINANCE_IMPORT) {
+    post(ROUTE_FINANCE_IMPORT) {
         val userId = call.authenticatedUserId()
         val request = call.receive<FinanceImportRequest>()
         val transactions = try {

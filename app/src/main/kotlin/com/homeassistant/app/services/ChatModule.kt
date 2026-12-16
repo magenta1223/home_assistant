@@ -10,7 +10,6 @@ import com.homeassistant.feature.chat.usecase.ChatService
 import com.homeassistant.feature.chat.usecase.ChatSessionService
 import com.homeassistant.feature.chat.usecase.ContextGrants
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
 import com.homeassistant.platform.llm.AgentClientFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -19,11 +18,12 @@ import java.time.Duration
 
 /**
  * Assembles memory-backed conversations on the Claude Code chat client, in which the agent looks up the memory
- * of the chosen memory method and the user's transactions with the context tools. Its chat sessions are kept in [db].
+ * of the chosen memory method and the user's transactions with the context tools at [contextToolUrl]. Its chat sessions
+ * are kept in [db].
  */
-internal class ChatModule(db: SqliteDatabases, memberships: HouseholdMemberships) {
+internal class ChatModule(db: SqliteDatabases, memberships: HouseholdMemberships, contextToolUrl: String) {
     private val chatClient = AgentClientFactory.conversation(timeout = agentTimeout())
-    private val chatGateway = AgentChatGateway(chatClient, CONTEXT_TOOL_URL)
+    private val chatGateway = AgentChatGateway(chatClient, contextToolUrl)
     private val contextGrants = ContextGrants(agentTimeout(), IdentityHouseholdMembership(memberships))
     private val chatSessions = ChatSessionService(ChatSessionRepositoryImpl(db), chatGateway)
 
@@ -45,11 +45,11 @@ internal class ChatModule(db: SqliteDatabases, memberships: HouseholdMemberships
         )
 
     private fun agentTimeout(): Duration = Duration.ofSeconds(
-        Env[AppConfig.ENV_VAR_AGENT_TIMEOUT_SECONDS]?.toLongOrNull() ?: AppConfig.DEFAULT_AGENT_TIMEOUT_SECONDS,
+        Env[ENV_VAR_AGENT_TIMEOUT_SECONDS]?.toLongOrNull() ?: DEFAULT_AGENT_TIMEOUT_SECONDS,
     )
 
     private companion object {
-        const val CONTEXT_TOOL_URL =
-            "http://${AppConfig.DEFAULT_HOST}:${AppConfig.DEFAULT_PORT}${AppConfig.ROUTE_CONTEXT_TOOLS}"
+        const val ENV_VAR_AGENT_TIMEOUT_SECONDS = "AGENT_TIMEOUT_SECONDS"
+        const val DEFAULT_AGENT_TIMEOUT_SECONDS = 600L
     }
 }

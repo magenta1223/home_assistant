@@ -7,7 +7,7 @@ import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.MemberRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.MonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.RoutingFlowGroup
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_ROUTING_FLOW
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -38,7 +38,7 @@ class FinanceRoutingFlowRoutesTest {
         val routingFlow = RecordingRoutingFlow()
         configure(routingFlow)
 
-        val response = client.get("${AppConfig.ROUTE_FINANCE_ROUTING_FLOW}?month=2026-11&scope=mine")
+        val response = client.get("${ROUTE_FINANCE_ROUTING_FLOW}?month=2026-11&scope=mine")
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertTrue(routingFlow.requests.isEmpty())
@@ -96,7 +96,7 @@ class FinanceRoutingFlowRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.request(query: String): HttpResponse =
-        client.get("${AppConfig.ROUTE_FINANCE_ROUTING_FLOW}?$query") { bearerAuth(API_TOKEN) }
+        client.get("${ROUTE_FINANCE_ROUTING_FLOW}?$query") { bearerAuth(API_TOKEN) }
 
 
     private data class RoutingFlowRequest(val userId: UserId, val month: YearMonth, val scope: SpendingScope)

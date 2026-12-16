@@ -1,6 +1,5 @@
 package com.homeassistant.platform.web
 
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.config.Env
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.sharedkernel.UserId
@@ -20,6 +19,7 @@ import java.security.MessageDigest
 
 private const val HTTP_API_KEY_AUTH_NAME = "http-api-key"
 private const val HTTP_SESSION_AUTH_NAME = "http-session"
+private const val ENV_VAR_HTTP_MEMBER_API_KEYS_JSON = "HTTP_MEMBER_API_KEYS_JSON"
 
 /** The cookie that carries a signed-in person's session id. */
 const val HTTP_SESSION_COOKIE = "__Host-home-second-brain-session"
@@ -47,7 +47,7 @@ object HttpApiKeyConfig {
     fun fromEnv(
         readEnv: (String) -> String? = { Env[it] },
     ): Map<String, UserId> {
-        val raw = readEnv(AppConfig.ENV_VAR_HTTP_MEMBER_API_KEYS_JSON)
+        val raw = readEnv(ENV_VAR_HTTP_MEMBER_API_KEYS_JSON)
             ?.takeIf(String::isNotBlank)
             ?: return emptyMap()
         return fromJson(raw)

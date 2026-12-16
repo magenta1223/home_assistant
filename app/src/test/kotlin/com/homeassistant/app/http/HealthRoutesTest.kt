@@ -1,6 +1,5 @@
 package com.homeassistant.app.http
 
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
@@ -20,7 +19,7 @@ class HealthRoutesTest {
             routing { healthRoutes { true } }
         }
 
-        assertEquals(HttpStatusCode.OK, client.get(AppConfig.ROUTE_HEALTH).status)
+        assertEquals(HttpStatusCode.OK, client.get(ROUTE_HEALTH).status)
     }
 
     @Test
@@ -30,6 +29,6 @@ class HealthRoutesTest {
             routing { healthRoutes { false } }
         }
 
-        assertEquals(HttpStatusCode.ServiceUnavailable, client.get(AppConfig.ROUTE_HEALTH).status)
+        assertEquals(HttpStatusCode.ServiceUnavailable, client.get(ROUTE_HEALTH).status)
     }
 }

@@ -5,7 +5,7 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.port.inbound.FailedImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.ImportBacklog
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.sourceimport.adapter.inbound.ROUTE_ADMIN_IMPORT_JOBS
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -32,7 +32,7 @@ class ImportBacklogRoutesTest {
     fun `an admin reads the counts of unfinished jobs and the latest failures`() = testApplication {
         serveRoutes { ImportBacklog(mapOf(SourceImportJobStatus.FAILED to 2), listOf(FailedImport("홍승민", 3, "timeout", AT))) }
 
-        val response = client.get(AppConfig.ROUTE_ADMIN_IMPORT_JOBS) { bearerAuth(API_TOKEN) }
+        val response = client.get(ROUTE_ADMIN_IMPORT_JOBS) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(
@@ -48,7 +48,7 @@ class ImportBacklogRoutesTest {
     fun `anyone but an admin is refused`() = testApplication {
         serveRoutes { throw PermissionDeniedException() }
 
-        assertEquals(HttpStatusCode.Forbidden, client.get(AppConfig.ROUTE_ADMIN_IMPORT_JOBS) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.get(ROUTE_ADMIN_IMPORT_JOBS) { bearerAuth(API_TOKEN) }.status)
     }
 
     private fun ApplicationTestBuilder.serveRoutes(backlog: HouseholdImportBacklog) {

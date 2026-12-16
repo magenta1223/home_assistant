@@ -12,7 +12,6 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobRe
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserAccessDeniedException
@@ -29,9 +28,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.util.Base64
 
+internal const val ROUTE_KNOWLEDGE_IMPORT_ANALYZE = "/api/knowledge/import/analyze"
+internal const val ROUTE_KNOWLEDGE_IMPORT_JOB = "/api/knowledge/import/jobs/{jobId}"
+
 /** Lets a household member submit what they know for the members they choose, and follow its import job. */
 fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
-    post(AppConfig.ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
+    post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
         val userId = call.authenticatedUserId()
         val request = call.receive<KnowledgeImportRequest>()
         val sourceName = request.sourceName.trim()
@@ -111,7 +113,7 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
         }
     }
 
-    get(AppConfig.ROUTE_KNOWLEDGE_IMPORT_JOB) {
+    get(ROUTE_KNOWLEDGE_IMPORT_JOB) {
         val userId = call.authenticatedUserId()
         val jobId = call.parameters["jobId"]?.toIntOrNull()
         if (jobId == null) {

@@ -3,7 +3,6 @@ package com.homeassistant.feature.finance.adapter.inbound
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.port.inbound.PaymentMethodSettings
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
@@ -16,17 +15,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
+internal const val ROUTE_FINANCE_PAYMENT_METHODS = "/api/finance/payment-methods"
+
 /**
  * Lists the authenticated user's payment methods with whether their household sees each and its alias, and stores
  * the user's choices.
  */
 fun Route.paymentMethodSettingRoutes(paymentMethodSettings: PaymentMethodSettings) {
-    get(AppConfig.ROUTE_FINANCE_PAYMENT_METHODS) {
+    get(ROUTE_FINANCE_PAYMENT_METHODS) {
         val userId = call.authenticatedUserId()
         val settings = withContext(Dispatchers.IO) { paymentMethodSettings.listOf(userId) }
         call.respond(HttpStatusCode.OK, PaymentMethodSettingsMessage(settings.map { it.toMessage() }))
     }
-    put(AppConfig.ROUTE_FINANCE_PAYMENT_METHODS) {
+    put(ROUTE_FINANCE_PAYMENT_METHODS) {
         val userId = call.authenticatedUserId()
         val settings = try {
             call.receive<PaymentMethodSettingsMessage>().paymentMethods.map { it.toSetting(userId) }

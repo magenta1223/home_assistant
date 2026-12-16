@@ -5,7 +5,6 @@ plugins {
 
 dependencies {
     api(project(":feature:identity:api"))
-    implementation(project(":platform:config"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:web"))
     implementation(libs.kotlinx.serialization.json)

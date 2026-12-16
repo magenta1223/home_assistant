@@ -1,8 +1,8 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.install
 
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.ManagedOllamaEmbeddingFactory
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.OllamaEndpoint
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.OllamaServerRuntime
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.runtime.serialization.JsonSerializer.decodeFromString
 import kotlinx.serialization.Serializable
 import java.net.URI
@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
 
 object OllamaEmbeddingSetup {
     fun prepare(
-        runtimeRoot: Path = Path.of(AppConfig.DEFAULT_OLLAMA_RUNTIME_DIR),
-        host: String = AppConfig.DEFAULT_OLLAMA_HOST,
-        model: String = AppConfig.DEFAULT_EMBEDDING_MODEL_NAME,
+        runtimeRoot: Path = Path.of(ManagedOllamaEmbeddingFactory.DEFAULT_RUNTIME_DIR),
+        host: String = ManagedOllamaEmbeddingFactory.DEFAULT_HOST,
+        model: String = ManagedOllamaEmbeddingFactory.DEFAULT_MODEL,
     ) {
         val normalizedRoot = runtimeRoot.toAbsolutePath().normalize()
         val executable = OllamaDistributionInstaller().install(normalizedRoot)

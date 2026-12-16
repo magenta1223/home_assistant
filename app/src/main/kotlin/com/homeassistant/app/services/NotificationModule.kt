@@ -1,6 +1,5 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.notification.adapter.inbound.scheduler.NotificationDeliveryWorker
 import com.homeassistant.platform.notification.adapter.outbound.persistence.NotificationOutboxRepository
 import com.homeassistant.platform.notification.adapter.outbound.persistence.PushSubscriptionRepositoryImpl
@@ -11,13 +10,16 @@ import com.homeassistant.platform.notification.usecase.EnqueueNotificationsServi
 import com.homeassistant.platform.notification.usecase.PushSubscriptionsService
 import com.homeassistant.platform.persistence.SqliteDatabases
 
-/** Assembles pushed notifications over [db]: the browsers that receive them and the worker that delivers them. */
-internal class NotificationModule(db: SqliteDatabases) {
+/**
+ * Assembles pushed notifications over [db]: the browsers that receive them and the worker that delivers them, signing
+ * each push as [webPushSubject].
+ */
+internal class NotificationModule(db: SqliteDatabases, webPushSubject: String) {
     private val subscriptions = PushSubscriptionRepositoryImpl(db)
     private val outbox = NotificationOutboxRepository(db)
 
     /** Pushes notifications, signed with the key pair kept in [db]. */
-    private val pushSender = WebPushSender(AppConfig.WEB_PUSH_SUBJECT, WebPushKeyStore(db))
+    private val pushSender = WebPushSender(webPushSubject, WebPushKeyStore(db))
 
     /** Keeps the browsers each user has notifications pushed to. */
     val pushSubscriptions = PushSubscriptionsService(subscriptions, pushSender)

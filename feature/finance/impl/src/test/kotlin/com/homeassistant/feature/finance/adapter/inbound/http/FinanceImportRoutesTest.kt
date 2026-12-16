@@ -5,7 +5,7 @@ import com.homeassistant.feature.finance.adapter.inbound.banksalad.BanksaladExpo
 import com.homeassistant.feature.finance.adapter.inbound.financeImportRoutes
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
-import com.homeassistant.platform.config.AppConfig
+import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_IMPORT
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -42,7 +42,7 @@ class FinanceImportRoutesTest {
         val ledger = InMemoryLedgerImport()
         configure(ledger)
 
-        val response = client.post(AppConfig.ROUTE_FINANCE_IMPORT) {
+        val response = client.post(ROUTE_FINANCE_IMPORT) {
             contentType(ContentType.Application.Json)
             setBody(body(EXPORT))
         }
@@ -88,7 +88,7 @@ class FinanceImportRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.upload(export: ByteArray): HttpResponse =
-        client.post(AppConfig.ROUTE_FINANCE_IMPORT) {
+        client.post(ROUTE_FINANCE_IMPORT) {
             bearerAuth(API_TOKEN)
             contentType(ContentType.Application.Json)
             setBody(body(export))

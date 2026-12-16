@@ -5,7 +5,6 @@ import com.homeassistant.feature.finance.api.port.inbound.FindMonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.MemberRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.MonthlyRoutingFlow
 import com.homeassistant.feature.finance.api.port.inbound.RoutingFlowGroup
-import com.homeassistant.platform.config.AppConfig
 import com.homeassistant.platform.web.authenticatedUserId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.http.HttpStatusCode
@@ -17,6 +16,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlin.collections.get
 
+internal const val ROUTE_FINANCE_ROUTING_FLOW = "/api/finance/routing-flow"
+
 /**
  * Answers how money flowed in the `month` query parameter (`yyyy-MM`) through the routing account of the authenticated
  * user (`scope=mine`) or of each member of their household (`scope=household`): what came in and what went out by major
@@ -24,7 +25,7 @@ import kotlin.collections.get
  * scope each flow names its owner.
  */
 fun Route.financeRoutingFlowRoutes(findMonthlyRoutingFlow: FindMonthlyRoutingFlow) {
-    get(AppConfig.ROUTE_FINANCE_ROUTING_FLOW) {
+    get(ROUTE_FINANCE_ROUTING_FLOW) {
         val userId = call.authenticatedUserId()
         val month = call.request.queryParameters["month"]?.let(::yearMonthOrNull)
         if (month == null) {

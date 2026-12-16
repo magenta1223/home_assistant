@@ -9,6 +9,15 @@ application {
     applicationDefaultJvmArgs = listOf("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8")
 }
 
+// cmd.exe refuses a line longer than 8191 characters, and the jar-by-jar classpath of every module outgrew it.
+tasks.named<CreateStartScripts>("startScripts") {
+    doLast {
+        windowsScript.writeText(
+            windowsScript.readText().replace(Regex("(?m)^set CLASSPATH=.*$"), Regex.escapeReplacement("set CLASSPATH=%APP_HOME%\\lib\\*")),
+        )
+    }
+}
+
 tasks.named<JavaExec>("run") {
     workingDir = rootProject.projectDir
 }

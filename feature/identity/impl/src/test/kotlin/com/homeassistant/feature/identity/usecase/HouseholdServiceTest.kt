@@ -7,8 +7,9 @@ import com.homeassistant.feature.identity.api.port.inbound.AlreadyInHouseholdExc
 import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationException
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
+import com.homeassistant.feature.identity.port.outbound.HouseholdInvitationRepository
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
-import com.homeassistant.feature.identity.port.outbound.HouseholdRepository
+import com.homeassistant.feature.identity.port.outbound.HouseholdMembershipRepository
 import com.homeassistant.feature.identity.port.outbound.IssuedInvitation
 import com.homeassistant.feature.identity.port.outbound.StoredInvitation
 import com.homeassistant.sharedkernel.HouseholdId
@@ -27,8 +28,8 @@ import kotlin.test.assertTrue
 
 class HouseholdServiceTest {
     private var now = 1_000L
-    private val households = InMemoryHouseholds()
-    private val service = HouseholdService(households) { now }
+    private val memberships = InMemoryMemberships()
+    private val service = HouseholdService(memberships, InMemoryInvitations()) { now }
 
     @Test
     fun `someone who creates a household is its admin and invites people who join as members once`() {
@@ -36,8 +37,8 @@ class HouseholdServiceTest {
         val invitation = service.invite(DONGHOON.userId)
 
         assertEquals(listOf(DONGHOON, SEUNGMIN), service.join(SEUNGMIN.userId, invitation.code).users())
-        assertEquals(HouseholdRole.ADMIN, households.findMembershipOf(DONGHOON.userId)?.role)
-        assertEquals(HouseholdRole.MEMBER, households.findMembershipOf(SEUNGMIN.userId)?.role)
+        assertEquals(HouseholdRole.ADMIN, memberships.findMembershipOf(DONGHOON.userId)?.role)
+        assertEquals(HouseholdRole.MEMBER, memberships.findMembershipOf(SEUNGMIN.userId)?.role)
         assertEquals(listOf(DONGHOON, SEUNGMIN), service.membersOf(DONGHOON.userId).users())
         assertFailsWith<InvalidInvitationException> { service.join(GUEST.userId, invitation.code) }
     }
@@ -182,7 +183,7 @@ class HouseholdServiceTest {
         service.create(DONGHOON.userId)
         service.join(SEUNGMIN.userId, service.invite(DONGHOON.userId).code)
 
-        val household = households.findMembershipOf(DONGHOON.userId)?.householdId
+        val household = memberships.findMembershipOf(DONGHOON.userId)?.householdId
         assertEquals(household, service.householdOf(SEUNGMIN.userId))
         assertNull(service.householdOf(GUEST.userId))
     }
@@ -204,10 +205,9 @@ class HouseholdServiceTest {
 
     private fun List<HouseholdMember>.users() = map { it.user }
 
-    /** Keeps households as the storage does: one household per user, invitations by code hash. */
-    private class InMemoryHouseholds : HouseholdRepository {
+    /** Keeps memberships as the storage does: one household per user. */
+    private class InMemoryMemberships : HouseholdMembershipRepository {
         private val membership = linkedMapOf<UserId, HouseholdMembership>()
-        private val invitations = linkedMapOf<String, StoredInvitation>()
 
         override fun findMembershipOf(userId: UserId): HouseholdMembership? = membership[userId]
 
@@ -218,34 +218,39 @@ class HouseholdServiceTest {
                 .sortedBy { it.user.displayName }
         }
 
-        override fun findUnexpiredInvitation(codeHash: String, now: Long): StoredInvitation? =
-            invitations[codeHash]?.takeIf { it.expiresAt > now }
-
         override fun save(membership: HouseholdMembership): HouseholdMembership {
             this.membership[membership.userId] = membership
             return membership
         }
 
-        override fun findPendingInvitations(householdId: HouseholdId, now: Long): List<IssuedInvitation> =
+        override fun delete(householdId: HouseholdId, userId: UserId) {
+            membership.remove(userId)?.takeIf { it.householdId != householdId }?.let { membership[userId] = it }
+        }
+    }
+
+    /** Keeps invitations as the storage does: by code hash. */
+    private class InMemoryInvitations : HouseholdInvitationRepository {
+        private val invitations = linkedMapOf<String, StoredInvitation>()
+
+        override fun findUnexpired(codeHash: String, now: Long): StoredInvitation? =
+            invitations[codeHash]?.takeIf { it.expiresAt > now }
+
+        override fun findPending(householdId: HouseholdId, now: Long): List<IssuedInvitation> =
             invitations.values
                 .filter { it.householdId == householdId && it.expiresAt > now }
                 .sortedByDescending { it.createdAt }
                 .map { IssuedInvitation(it.invitationId, USERS.getValue(it.invitedBy), it.expiresAt) }
-
-        override fun deleteMembership(householdId: HouseholdId, userId: UserId) {
-            membership.remove(userId)?.takeIf { it.householdId != householdId }?.let { membership[userId] = it }
-        }
 
         override fun save(invitation: StoredInvitation): StoredInvitation {
             invitations[invitation.codeHash] = invitation
             return invitation
         }
 
-        override fun deleteInvitation(householdId: HouseholdId, invitationId: String) {
+        override fun delete(householdId: HouseholdId, invitationId: String) {
             invitations.values.removeIf { it.householdId == householdId && it.invitationId == invitationId }
         }
 
-        override fun deleteInvitationByCodeHash(codeHash: String) {
+        override fun deleteByCodeHash(codeHash: String) {
             invitations.remove(codeHash)
         }
     }

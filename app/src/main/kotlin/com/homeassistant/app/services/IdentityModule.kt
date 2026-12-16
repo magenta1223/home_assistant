@@ -1,7 +1,8 @@
 package com.homeassistant.app.services
 
 import com.homeassistant.feature.identity.adapter.outbound.Pbkdf2PasswordHasher
-import com.homeassistant.feature.identity.adapter.outbound.HouseholdRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.HouseholdInvitationRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.HouseholdMembershipRepositoryImpl
 import com.homeassistant.feature.identity.adapter.outbound.UserRepositoryImpl
 import com.homeassistant.feature.identity.adapter.outbound.UserSessionRepositoryImpl
 import com.homeassistant.feature.identity.usecase.HouseholdService
@@ -18,5 +19,5 @@ internal class IdentityModule(db: SqliteDatabases) {
     )
 
     /** Forms households by invitation and tells whether someone is in one. */
-    val households = HouseholdService(HouseholdRepositoryImpl(db))
+    val households = HouseholdService(HouseholdMembershipRepositoryImpl(db), HouseholdInvitationRepositoryImpl(db))
 }

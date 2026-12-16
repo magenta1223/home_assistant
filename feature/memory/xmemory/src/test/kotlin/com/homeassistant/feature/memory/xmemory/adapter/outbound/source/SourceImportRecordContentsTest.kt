@@ -1,5 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.source
 
+import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.StoredSourceRecord
@@ -12,16 +13,18 @@ import kotlin.test.assertEquals
 
 class SourceImportRecordContentsTest {
     @Test
-    fun `stored records are read with their content, access and household`() {
+    fun `stored records are read with their content, access, household, source, submitter and recorded time`() {
         val restricted = AccessControl.restricted(listOf(UserId("member")))
         val sourceRecords = object : SourceRecords {
             override fun findByIds(ids: Collection<Int>) = ids.map {
-                StoredSourceRecord(it, SourceDescriptor("test", "chat"), UserId("member"), HOUSEHOLD, 0, "message $it", restricted)
+                StoredSourceRecord(it, SourceDescriptor("test", "chat"), UserId("member"), HOUSEHOLD, 1_000, "message $it", restricted)
             }
         }
 
         assertEquals(
-            listOf(MemorySourceRecord(3, "message 3", restricted, HOUSEHOLD)),
+            listOf(
+                MemorySourceRecord(3, "message 3", restricted, HOUSEHOLD, MemorySourceDescriptor("test", "chat"), UserId("member"), 1_000),
+            ),
             SourceImportRecordContents(sourceRecords).findByIds(listOf(3)),
         )
     }

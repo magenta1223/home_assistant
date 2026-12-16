@@ -102,7 +102,7 @@ class SourceImportIntegrationTest {
         val analyzed = worker(db, listener = { published += it }).analyzeReadyJobs()
 
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), analyzed)
-        val records = published.single().records
+        val records = SourceRecordRepositoryImpl(db).findByIds(published.single().recordIds)
         assertEquals(listOf(USER_ID), records.map { it.submittedBy })
         assertEquals(listOf("content-a"), records.map { it.content })
     }
@@ -153,7 +153,7 @@ class SourceImportIntegrationTest {
 
         assertEquals(1, submitted.importedRecordCount)
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 3)), analyzed)
-        val records = published.single().records
+        val records = SourceRecordRepositoryImpl(db).findByIds(published.single().recordIds)
         assertEquals(
             listOf("직접 입력한 내용", "[reference: manual.pdf, page-1]", "[reference: manual.pdf, page-2]"),
             records.map { it.content.lines().first() },
@@ -186,7 +186,7 @@ class SourceImportIntegrationTest {
 
         assertEquals(listOf(SourceAnalysisResult.Failed(submitted.jobId, "memory unavailable")), failed)
         assertEquals(listOf(SourceAnalysisResult.Completed(submitted.jobId, 1)), retried)
-        assertEquals(listOf("content-a"), published.single().records.map { it.content })
+        assertEquals(listOf("content-a"), SourceRecordRepositoryImpl(db).findByIds(published.single().recordIds).map { it.content })
     }
 
     @Test

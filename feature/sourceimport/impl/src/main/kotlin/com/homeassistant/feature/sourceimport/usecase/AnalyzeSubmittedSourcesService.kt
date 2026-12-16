@@ -81,7 +81,7 @@ class AnalyzeSubmittedSourcesService(
 
     /** Tells every listener that the records [recordIds] were stored. */
     private fun publishStored(recordIds: List<Int>) {
-        val event = SourceRecordsStored(sourceRecords.findByIds(recordIds))
+        val event = SourceRecordsStored(recordIds)
         listeners.forEach { it.onStored(event) }
     }
 

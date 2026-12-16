@@ -1,7 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
-import com.homeassistant.feature.memory.api.domain.NewSourceRecord
 import com.homeassistant.feature.memory.xmemory.domain.Viewer as MemoryViewer
 import com.homeassistant.feature.memory.xmemory.domain.source.MemorySourceRecord
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -36,14 +35,13 @@ internal class TestSourceRecords {
 
     /** The records [ids] as memory reads them. */
     fun memoryRecordsOf(ids: Collection<Int>): List<MemorySourceRecord> =
-        ids.map(records::getValue).map { MemorySourceRecord(it.id, it.content, it.access, it.household) }
+        ids.map(records::getValue).map {
+            MemorySourceRecord(it.id, it.content, it.access, it.household, it.source, it.submittedBy, it.recordedAt)
+        }
 
     /** Queues the records [ids] in [db] for Episode extraction, as the memory update does. */
     fun queueForExtraction(db: SqliteDatabases, ids: Collection<Int>) {
-        EpisodeExtractionQueueRepository(db).addNew(
-            ids.map(records::getValue).map { NewSourceRecord(it.id, it.source, it.submittedBy, it.recordedAt) },
-            now = 0,
-        )
+        EpisodeExtractionQueueRepository(db).addNew(memoryRecordsOf(ids), now = 0)
     }
 }
 

@@ -1,7 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.usecase
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
-import com.homeassistant.feature.memory.api.domain.NewSourceRecord
 import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutcome
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
@@ -180,7 +179,7 @@ class XMemoryUpdateServiceTest {
         }
 
         private val extractionQueue = object : EpisodeExtractionQueue {
-            override fun addNew(records: List<NewSourceRecord>, now: Long) = error("an update never queues records")
+            override fun addNew(records: List<MemorySourceRecord>, now: Long) = error("an update never queues records")
 
             override fun claimNext(now: Long, retryBefore: Long, staleProcessingBefore: Long, maxAttempts: Int): EpisodeExtractionClaim? {
                 extractionCalls += "claim:$retryBefore:$staleProcessingBefore:$maxAttempts"
@@ -308,7 +307,8 @@ class XMemoryUpdateServiceTest {
         private fun unplacedComponent(id: Int) = Component(id, placementStatement(id), id, AccessControl.HOUSEHOLD, HouseholdId("household-1"))
         private fun placementStatement(id: Int) = "placement $id"
         private fun episode(id: Int) = Episode(id, "member", "title $id", "$id", AccessControl.HOUSEHOLD, listOf(id), NOW)
-        private fun storedRecord(id: Int) = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"))
+        private fun storedRecord(id: Int) =
+            MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), source(id), UserId("member"), 0)
     }
 
     /** A clock that moves [stepMillis] forward on every read, like a long round of model calls. */

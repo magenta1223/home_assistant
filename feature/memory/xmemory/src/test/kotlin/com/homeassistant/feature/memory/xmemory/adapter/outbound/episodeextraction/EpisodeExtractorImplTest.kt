@@ -8,6 +8,7 @@ import com.homeassistant.platform.llm.CompletionImage
 import com.homeassistant.platform.runtime.serialization.JsonSerializer.decodeFromString
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.UserId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -110,7 +111,10 @@ class EpisodeExtractorImplTest {
     private fun document(recordCount: Int): MemorySource = MemorySource(
         descriptor = MemorySourceDescriptor(type = "test", name = "source"),
         records = (1..recordCount).map {
-            MemorySourceRecord(it, "content-$it", AccessControl.HOUSEHOLD, HouseholdId("household-1"))
+            MemorySourceRecord(
+                it, "content-$it", AccessControl.HOUSEHOLD, HouseholdId("household-1"), MemorySourceDescriptor("test", "source"),
+                UserId("member"), 0,
+            )
         },
     )
 

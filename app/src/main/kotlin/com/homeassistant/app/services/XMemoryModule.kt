@@ -52,6 +52,7 @@ internal class XMemoryModule(
 ) {
     private val episodes = EpisodeRepositoryImpl(db)
     private val episodeExtractionQueue = EpisodeExtractionQueueRepository(db)
+    private val sourceRecordContents = SourceImportRecordContents(sourceRecords)
     private val components = ComponentRepositoryImpl(db)
     private val groups = GroupRepositoryImpl(db)
     private val episodeEmbeddings = PrepareEpisodeEmbedding(embeddings, EpisodeEmbeddingRepositoryImpl(db))
@@ -59,7 +60,7 @@ internal class XMemoryModule(
 
     /** Memorizes stored source records as Episodes, Components and Groups. */
     val updateMemory: UpdateMemory = XMemoryUpdateService(
-        SourceImportRecordContents(sourceRecords),
+        sourceRecordContents,
         episodeExtractionQueue,
         ExtractEpisodes(EpisodeExtractorImpl(completionClient), episodes),
         ComponentAssignmentQueueRepository(db),
@@ -80,7 +81,7 @@ internal class XMemoryModule(
 
     /** Queues the source records sourceimport announces for Episode extraction. */
     val sourceRecordsStored: SourceRecordsStoredListener =
-        SourceRecordsStoredSubscriber(QueueStoredSourceRecords(episodeExtractionQueue))
+        SourceRecordsStoredSubscriber(QueueStoredSourceRecords(sourceRecordContents, episodeExtractionQueue))
 
     /** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */
     val searchMemory: SearchMemory = XMemorySearchService(

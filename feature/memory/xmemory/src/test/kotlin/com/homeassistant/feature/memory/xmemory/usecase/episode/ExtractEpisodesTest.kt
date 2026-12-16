@@ -67,6 +67,7 @@ class ExtractEpisodesTest {
         val SUBMITTER = UserId("member")
         val SOURCE = MemorySourceDescriptor("test", "chat")
 
-        fun record(id: Int) = MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"))
+        fun record(id: Int) =
+            MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), SOURCE, UserId("member"), 0)
     }
 }

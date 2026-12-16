@@ -1,6 +1,5 @@
 package com.homeassistant.feature.finance.adapter.inbound.http
 
-import com.homeassistant.feature.finance.adapter.inbound.financeSpendingRoutes
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.domain.SpendingGrouping
 import com.homeassistant.feature.finance.api.domain.SpendingScope
@@ -8,7 +7,6 @@ import com.homeassistant.feature.finance.api.port.inbound.FindMonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.MonthlySpending
 import com.homeassistant.feature.finance.api.port.inbound.SpendingGroup
 import com.homeassistant.feature.finance.api.port.inbound.SpendingTransaction
-import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_SPENDING
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig

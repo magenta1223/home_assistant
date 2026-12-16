@@ -3,7 +3,6 @@ package com.homeassistant.feature.memory.xmemory.adapter.inbound.mcp
 import com.homeassistant.feature.memory.api.port.inbound.FoundEpisode
 import com.homeassistant.feature.memory.api.port.inbound.MemorySearchResult
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
-import com.homeassistant.feature.memory.xmemory.adapter.inbound.MemoryMcpTools
 import com.homeassistant.platform.llm.mcp.callTool
 import com.homeassistant.platform.llm.mcp.isToolError
 import com.homeassistant.platform.llm.mcp.serveContextTools

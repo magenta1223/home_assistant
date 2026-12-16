@@ -1,10 +1,8 @@
 package com.homeassistant.feature.chat.adapter.inbound.http
 
-import com.homeassistant.feature.chat.adapter.inbound.chatRoutes
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
-import com.homeassistant.feature.chat.adapter.inbound.ROUTE_EPISODE_CONVERSATION
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig

@@ -1,6 +1,5 @@
 package com.homeassistant.feature.todo.adapter.inbound.http
 
-import com.homeassistant.feature.todo.adapter.inbound.todoRoutes
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -12,7 +11,6 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
-import com.homeassistant.feature.todo.adapter.inbound.ROUTE_TODOS
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig

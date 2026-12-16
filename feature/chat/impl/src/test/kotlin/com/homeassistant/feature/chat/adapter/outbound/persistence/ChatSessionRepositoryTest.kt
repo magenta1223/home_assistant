@@ -1,6 +1,5 @@
 package com.homeassistant.feature.chat.adapter.outbound.persistence
 
-import com.homeassistant.feature.chat.adapter.outbound.ChatSessionRepositoryImpl
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository

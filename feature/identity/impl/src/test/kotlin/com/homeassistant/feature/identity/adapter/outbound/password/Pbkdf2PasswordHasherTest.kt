@@ -1,6 +1,5 @@
 package com.homeassistant.feature.identity.adapter.outbound.password
 
-import com.homeassistant.feature.identity.adapter.outbound.Pbkdf2PasswordHasher
 import com.homeassistant.feature.identity.api.domain.Password
 import kotlin.test.Test
 import kotlin.test.assertFalse

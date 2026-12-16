@@ -1,10 +1,10 @@
 package com.homeassistant.app.services
 
-import com.homeassistant.feature.identity.adapter.outbound.Pbkdf2PasswordHasher
-import com.homeassistant.feature.identity.adapter.outbound.HouseholdInvitationRepositoryImpl
-import com.homeassistant.feature.identity.adapter.outbound.HouseholdMembershipRepositoryImpl
-import com.homeassistant.feature.identity.adapter.outbound.UserRepositoryImpl
-import com.homeassistant.feature.identity.adapter.outbound.UserSessionRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.password.Pbkdf2PasswordHasher
+import com.homeassistant.feature.identity.adapter.outbound.persistence.HouseholdInvitationRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.persistence.HouseholdMembershipRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.persistence.UserRepositoryImpl
+import com.homeassistant.feature.identity.adapter.outbound.persistence.UserSessionRepositoryImpl
 import com.homeassistant.feature.identity.usecase.HouseholdService
 import com.homeassistant.feature.identity.usecase.UserAuthenticationService
 import com.homeassistant.platform.persistence.SqliteDatabases

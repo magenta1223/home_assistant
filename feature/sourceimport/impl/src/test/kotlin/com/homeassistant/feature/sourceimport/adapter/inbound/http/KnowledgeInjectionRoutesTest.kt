@@ -1,6 +1,5 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.http
 
-import com.homeassistant.feature.sourceimport.adapter.inbound.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.api.domain.SourceDescriptor
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
@@ -18,8 +17,6 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmissi
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
-import com.homeassistant.feature.sourceimport.adapter.inbound.ROUTE_KNOWLEDGE_IMPORT_ANALYZE
-import com.homeassistant.feature.sourceimport.adapter.inbound.ROUTE_KNOWLEDGE_IMPORT_JOB
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig

@@ -4,9 +4,9 @@ import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
 import com.homeassistant.feature.memory.xmemory.adapter.inbound.event.SourceRecordsStoredSubscriber
-import com.homeassistant.feature.memory.xmemory.adapter.outbound.IdentityHouseholdMembers
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.componentextraction.ComponentExtractorImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.episodeextraction.EpisodeExtractorImpl
+import com.homeassistant.feature.memory.xmemory.adapter.outbound.identity.IdentityHouseholdMembers
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentAssignmentQueueRepository
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentEmbeddingRepositoryImpl
 import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.ComponentRepositoryImpl

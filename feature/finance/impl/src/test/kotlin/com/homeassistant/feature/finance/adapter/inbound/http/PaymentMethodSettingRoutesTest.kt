@@ -1,10 +1,8 @@
 package com.homeassistant.feature.finance.adapter.inbound.http
 
-import com.homeassistant.feature.finance.adapter.inbound.paymentMethodSettingRoutes
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.port.inbound.PaymentMethodSettings
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
-import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_PAYMENT_METHODS
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig

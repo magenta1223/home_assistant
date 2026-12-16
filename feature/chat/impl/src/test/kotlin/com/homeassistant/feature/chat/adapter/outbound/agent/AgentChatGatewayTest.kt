@@ -1,6 +1,5 @@
 package com.homeassistant.feature.chat.adapter.outbound.agent
 
-import com.homeassistant.feature.chat.adapter.outbound.AgentChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatTurn

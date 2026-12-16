@@ -2,12 +2,12 @@ package com.homeassistant.app.services
 
 import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.Households
-import com.homeassistant.feature.sourceimport.adapter.inbound.SourceImportWorker
-import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityHouseholdMembers
-import com.homeassistant.feature.sourceimport.adapter.outbound.IdentityPermissionPolicy
-import com.homeassistant.feature.sourceimport.adapter.outbound.SourceImportJobQueueRepository
-import com.homeassistant.feature.sourceimport.adapter.outbound.SourceRecordRepositoryImpl
-import com.homeassistant.feature.sourceimport.adapter.outbound.ModelSourceReferenceInterpreter
+import com.homeassistant.feature.sourceimport.adapter.inbound.scheduler.SourceImportWorker
+import com.homeassistant.feature.sourceimport.adapter.outbound.identity.IdentityHouseholdMembers
+import com.homeassistant.feature.sourceimport.adapter.outbound.identity.IdentityPermissionPolicy
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceImportJobQueueRepository
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
+import com.homeassistant.feature.sourceimport.adapter.outbound.reference.ModelSourceReferenceInterpreter
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService

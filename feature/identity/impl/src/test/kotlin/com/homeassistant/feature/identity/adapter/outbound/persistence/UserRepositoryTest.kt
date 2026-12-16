@@ -1,6 +1,5 @@
 package com.homeassistant.feature.identity.adapter.outbound.persistence
 
-import com.homeassistant.feature.identity.adapter.outbound.UserRepositoryImpl
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict

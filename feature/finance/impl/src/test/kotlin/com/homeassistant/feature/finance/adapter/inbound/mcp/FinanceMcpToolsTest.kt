@@ -1,6 +1,5 @@
 package com.homeassistant.feature.finance.adapter.inbound.mcp
 
-import com.homeassistant.feature.finance.adapter.inbound.FinanceMcpTools
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.port.inbound.FindTransactions
 import com.homeassistant.feature.finance.api.port.inbound.TransactionSearch

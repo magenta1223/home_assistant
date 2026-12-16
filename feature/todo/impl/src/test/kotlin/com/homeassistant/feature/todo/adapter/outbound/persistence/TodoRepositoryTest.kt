@@ -1,6 +1,5 @@
 package com.homeassistant.feature.todo.adapter.outbound.persistence
 
-import com.homeassistant.feature.todo.adapter.outbound.TodoRepositoryImpl
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement

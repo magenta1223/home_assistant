@@ -2,8 +2,6 @@ package com.homeassistant.feature.memory.xmemory.adapter.inbound.mcp
 
 import com.homeassistant.feature.memory.api.port.inbound.FoundEpisode
 import com.homeassistant.feature.memory.api.port.inbound.MemorySearchResult
-import com.homeassistant.feature.memory.xmemory.adapter.inbound.NO_MATCH
-import com.homeassistant.feature.memory.xmemory.adapter.inbound.memoryReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

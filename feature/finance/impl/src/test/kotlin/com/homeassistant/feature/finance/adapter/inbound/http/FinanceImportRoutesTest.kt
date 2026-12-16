@@ -1,11 +1,9 @@
 package com.homeassistant.feature.finance.adapter.inbound.http
 
-import com.homeassistant.feature.finance.adapter.inbound.banksalad.BanksaladExportFixture
-import com.homeassistant.feature.finance.adapter.inbound.banksalad.BanksaladExportFixture.LedgerRow
-import com.homeassistant.feature.finance.adapter.inbound.financeImportRoutes
+import com.homeassistant.feature.finance.adapter.inbound.http.parser.BanksaladExportFixture
+import com.homeassistant.feature.finance.adapter.inbound.http.parser.BanksaladExportFixture.LedgerRow
 import com.homeassistant.feature.finance.api.domain.FinanceTransaction
 import com.homeassistant.feature.finance.api.port.inbound.ImportFinanceTransactions
-import com.homeassistant.feature.finance.adapter.inbound.ROUTE_FINANCE_IMPORT
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig

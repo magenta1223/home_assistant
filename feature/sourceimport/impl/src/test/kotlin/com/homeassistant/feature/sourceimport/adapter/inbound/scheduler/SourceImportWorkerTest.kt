@@ -1,6 +1,5 @@
 package com.homeassistant.feature.sourceimport.adapter.inbound.scheduler
 
-import com.homeassistant.feature.sourceimport.adapter.inbound.SourceImportWorker
 import com.homeassistant.feature.sourceimport.port.inbound.AnalyzeSubmittedSources
 import com.homeassistant.feature.sourceimport.port.inbound.SourceAnalysisResult
 import java.util.concurrent.CountDownLatch

@@ -1,8 +1,5 @@
 package com.homeassistant.feature.finance.adapter.outbound.persistence
 
-import com.homeassistant.feature.finance.adapter.outbound.FinanceTransactionTable
-import com.homeassistant.feature.finance.adapter.outbound.PaymentMethodSettingTable
-import com.homeassistant.feature.finance.adapter.outbound.RoutingAccountTable
 import com.homeassistant.platform.persistence.DatabaseFactory
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 import java.nio.file.Files

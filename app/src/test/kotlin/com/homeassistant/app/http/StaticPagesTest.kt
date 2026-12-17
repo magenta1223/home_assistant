@@ -7,6 +7,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -176,6 +177,36 @@ class StaticPagesTest {
         assertTrue(html.contains("/assets/http-auth-session.js"))
         assertTrue(!html.contains("localStorage"))
         assertTrue(!html.contains("sessionStorage"))
+    }
+
+    @Test
+    fun `the bare address leads to the conversation page`() = testApplication {
+        application {
+            configureRoutes(
+                unusedAnalysis,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
+                importBacklog = UnusedImportBacklog,
+                chat = UnusedChat,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
+                pushSubscriptions = UnusedPushSubscriptions,
+            )
+        }
+        val client = createClient { followRedirects = false }
+
+        val response = client.get("/")
+
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/conversation", response.headers[HttpHeaders.Location])
     }
 
     private val unusedAnalysis = object : SourceImport {

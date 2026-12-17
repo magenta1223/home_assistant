@@ -2,6 +2,10 @@ package com.homeassistant.feature.memory.xmemory.usecase
 
 import com.homeassistant.feature.memory.api.port.inbound.FoundEpisode
 import com.homeassistant.feature.memory.api.port.inbound.MemorySearchResult
+import com.homeassistant.feature.memory.xmemory.collaborator.component.ComponentSearcher
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareComponentEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -20,10 +24,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeRep
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChange
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
-import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId

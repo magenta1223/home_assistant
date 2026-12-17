@@ -1,6 +1,10 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.collaborator.component.ComponentSearcher
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareComponentEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.Episode
@@ -10,10 +14,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.Embeddin
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
 import com.homeassistant.feature.memory.xmemory.usecase.XMemorySearchService
-import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl

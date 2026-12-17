@@ -1,6 +1,10 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.collaborator.component.AssignEpisodeToComponents
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareComponentEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.group.OrganizeComponentIntoGroups
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -10,10 +14,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.component.PendingE
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingSpace
 import com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeBatch
-import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl

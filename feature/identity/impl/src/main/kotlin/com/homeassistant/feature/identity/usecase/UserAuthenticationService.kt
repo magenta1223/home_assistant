@@ -5,6 +5,7 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidCredentialsExc
 import com.homeassistant.feature.identity.api.port.inbound.LoginSession
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.identity.api.port.inbound.UserNameTakenException
+import com.homeassistant.feature.identity.collaborator.secretHash
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import com.homeassistant.feature.identity.port.outbound.StoredSession
 import com.homeassistant.feature.identity.port.outbound.UserNameConflict

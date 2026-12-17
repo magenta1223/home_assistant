@@ -1,6 +1,9 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareComponentEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.group.MergeSmallGroups
+import com.homeassistant.feature.memory.xmemory.collaborator.group.OrganizeComponentIntoGroups
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeometry
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.episode.EpisodeProposal
@@ -16,9 +19,6 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupChangeC
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRebuildRequired
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupTarget
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.ResultingGroup
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
-import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl

@@ -2,11 +2,12 @@ package com.homeassistant.feature.memory.xmemory.usecase
 
 import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
 import com.homeassistant.feature.memory.api.port.inbound.UpdateMemory
-import com.homeassistant.feature.memory.xmemory.usecase.component.AssignWaitingEpisodes
-import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractWaitingSources
-import com.homeassistant.feature.memory.xmemory.usecase.group.ComponentPlacement
-import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
-import com.homeassistant.feature.memory.xmemory.usecase.group.PlaceUnplacedComponents
+import com.homeassistant.feature.memory.xmemory.collaborator.component.AssignWaitingEpisodes
+import com.homeassistant.feature.memory.xmemory.collaborator.episode.ExtractWaitingSources
+import com.homeassistant.feature.memory.xmemory.collaborator.group.ComponentPlacement
+import com.homeassistant.feature.memory.xmemory.collaborator.group.MergeSmallGroups
+import com.homeassistant.feature.memory.xmemory.collaborator.group.PlaceUnplacedComponents
+import com.homeassistant.feature.memory.xmemory.collaborator.reason
 import java.time.Clock
 
 /**

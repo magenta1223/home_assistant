@@ -4,6 +4,15 @@ import com.homeassistant.feature.memory.api.domain.MemorySourceDescriptor
 import com.homeassistant.feature.memory.api.port.inbound.MemoryUpdateResult
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationOutcome
 import com.homeassistant.feature.memory.api.port.inbound.SourceMemorizationResult
+import com.homeassistant.feature.memory.xmemory.collaborator.component.AssignEpisodeToComponents
+import com.homeassistant.feature.memory.xmemory.collaborator.component.AssignWaitingEpisodes
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareComponentEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.embedding.PrepareEpisodeEmbedding
+import com.homeassistant.feature.memory.xmemory.collaborator.episode.ExtractEpisodes
+import com.homeassistant.feature.memory.xmemory.collaborator.episode.ExtractWaitingSources
+import com.homeassistant.feature.memory.xmemory.collaborator.group.MergeSmallGroups
+import com.homeassistant.feature.memory.xmemory.collaborator.group.OrganizeComponentIntoGroups
+import com.homeassistant.feature.memory.xmemory.collaborator.group.PlaceUnplacedComponents
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.domain.component.Component
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
@@ -39,20 +48,12 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupReposit
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupSnapshot
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.StoredGroup
 import com.homeassistant.feature.memory.xmemory.port.outbound.source.SourceRecordContents
-import com.homeassistant.feature.memory.xmemory.usecase.component.AssignEpisodeToComponents
-import com.homeassistant.feature.memory.xmemory.usecase.component.AssignWaitingEpisodes
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareComponentEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.embedding.PrepareEpisodeEmbedding
-import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractEpisodes
-import com.homeassistant.feature.memory.xmemory.usecase.episode.ExtractWaitingSources
-import com.homeassistant.feature.memory.xmemory.usecase.group.MergeSmallGroups
-import com.homeassistant.feature.memory.xmemory.usecase.group.OrganizeComponentIntoGroups
-import com.homeassistant.feature.memory.xmemory.usecase.group.PlaceUnplacedComponents
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.ClaimWindow
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UnitOfWork
 import com.homeassistant.sharedkernel.UserId
+import kotlinx.coroutines.runBlocking
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -61,7 +62,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 class XMemoryUpdateServiceTest {
     @Test

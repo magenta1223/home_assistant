@@ -11,6 +11,7 @@ import com.homeassistant.feature.identity.api.port.inbound.InvalidInvitationExce
 import com.homeassistant.feature.identity.api.port.inbound.LastAdminException
 import com.homeassistant.feature.identity.api.port.inbound.NotAHouseholdMemberException
 import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
+import com.homeassistant.feature.identity.collaborator.secretHash
 import com.homeassistant.feature.identity.port.outbound.HouseholdInvitationRepository
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembership
 import com.homeassistant.feature.identity.port.outbound.HouseholdMembershipRepository

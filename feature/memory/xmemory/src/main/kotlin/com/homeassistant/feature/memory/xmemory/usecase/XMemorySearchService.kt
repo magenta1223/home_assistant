@@ -3,10 +3,10 @@ package com.homeassistant.feature.memory.xmemory.usecase
 import com.homeassistant.feature.memory.api.port.inbound.FoundEpisode
 import com.homeassistant.feature.memory.api.port.inbound.MemorySearchResult
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
+import com.homeassistant.feature.memory.xmemory.collaborator.component.ComponentSearcher
+import com.homeassistant.feature.memory.xmemory.collaborator.episode.EpisodeSearcher
 import com.homeassistant.feature.memory.xmemory.domain.Viewer
 import com.homeassistant.feature.memory.xmemory.port.outbound.household.HouseholdMembers
-import com.homeassistant.feature.memory.xmemory.usecase.component.ComponentSearcher
-import com.homeassistant.feature.memory.xmemory.usecase.episode.EpisodeSearcher
 import com.homeassistant.sharedkernel.UserId
 
 /**

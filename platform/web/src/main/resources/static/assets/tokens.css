@@ -1,0 +1,37 @@
+:root {
+  --color-bg: #f4f1ea;
+  --color-bg-glow: #dceadf;
+  --color-panel: rgba(255,255,255,.88);
+  --color-surface: #fff;
+  --color-surface-subtle: #fafbf9;
+  --color-fill: #e8eee9;
+  --color-fill-hover: #f1f4f1;
+
+  --color-text: #1d2a26;
+  --color-text-secondary: #43524c;
+  --color-text-muted: #738079;
+  --color-text-faint: #a3ada8;
+
+  --color-border: #e1e5e1;
+  --color-border-strong: #cbd3cd;
+
+  --color-accent: #1e5b46;
+  --color-accent-light: #3f8068;
+  --color-accent-subtle: #f4f8f5;
+  --color-accent-border: #cfe0d5;
+  --color-on-accent: #fff;
+  --color-focus-ring: rgba(63,128,104,.13);
+
+  --color-success: #1e654a;
+  --color-success-bg: #dcefe5;
+  --color-danger: #8a332b;
+  --color-danger-bg: #f7dfdc;
+  --color-danger-border: #c98a82;
+  --color-priority-urgent: #b3261e;
+  --color-priority-high: #c2620a;
+
+  --color-backdrop: rgba(29,42,38,.4);
+  --shadow-panel: 0 22px 55px rgba(36,53,46,.09);
+  --shadow-drawer: 0 22px 55px rgba(36,53,46,.18);
+  --shadow-raised: 0 1px 3px rgba(0,0,0,.08);
+}

@@ -53,6 +53,9 @@ class StaticPagesTest {
         val menuStyle = client.get("/assets/app-menu.css")
         assertEquals(HttpStatusCode.OK, menuStyle.status)
         assertTrue(menuStyle.contentType()!!.match(ContentType.Text.CSS))
+        val tokens = client.get("/assets/tokens.css")
+        assertEquals(HttpStatusCode.OK, tokens.status)
+        assertTrue(tokens.contentType()!!.match(ContentType.Text.CSS))
     }
 
     @Test

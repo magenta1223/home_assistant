@@ -8,8 +8,8 @@
     :root {
       color-scheme: light;
       font-family: Inter, Pretendard, system-ui, sans-serif;
-      background: #f4f1ea;
-      color: #1d2a26;
+      background: var(--color-bg);
+      color: var(--color-text);
     }
     * { box-sizing: border-box; }
     body {
@@ -18,7 +18,7 @@
       height: var(--viewport-height, 100dvh);
       overflow: hidden;
       padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: radial-gradient(circle at top left, #dceadf 0, transparent 34rem), #f4f1ea;
+      background: radial-gradient(circle at top left, var(--color-bg-glow) 0, transparent 34rem), var(--color-bg);
     }
     main {
       display: flex;
@@ -29,10 +29,10 @@
       padding: 36px 0 calc(36px + env(safe-area-inset-bottom));
     }
     .panel {
-      background: rgba(255,255,255,.88);
-      border: 1px solid #d9ded8;
+      background: var(--color-panel);
+      border: 1px solid var(--color-border-strong);
       border-radius: 22px;
-      box-shadow: 0 22px 55px rgba(36,53,46,.09);
+      box-shadow: var(--shadow-panel);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -46,24 +46,24 @@
       gap: 12px;
       align-items: end;
       padding: 18px 20px;
-      border-bottom: 1px solid #e1e5e1;
-      background: rgba(250,251,249,.8);
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-surface-subtle);
     }
     .auth[hidden] { display: none; }
     .auth > div, .composer > div { min-width: 0; }
-    label { display: block; margin-bottom: 7px; color: #43524c; font-size: 13px; font-weight: 800; }
+    label { display: block; margin-bottom: 7px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     input, textarea, button { font: inherit; }
     input, textarea {
       width: 100%;
-      border: 1px solid #cbd3cd;
+      border: 1px solid var(--color-border-strong);
       border-radius: 12px;
       padding: 12px 13px;
-      background: #fff;
-      color: #1d2a26;
+      background: var(--color-surface);
+      color: var(--color-text);
       outline: none;
     }
-    input:focus, textarea:focus { border-color: #3f8068; box-shadow: 0 0 0 3px rgba(63,128,104,.13); }
-    .hint { margin-top: 6px; color: #738079; font-size: 12px; }
+    input:focus, textarea:focus { border-color: var(--color-accent-light); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+    .hint { margin-top: 6px; color: var(--color-text-muted); font-size: 12px; }
     #connection {
       align-self: flex-start;
       width: max-content;
@@ -71,14 +71,14 @@
       margin: 14px 20px 0;
       padding: 7px 10px;
       border-radius: 999px;
-      background: #e8eee9;
-      color: #52635b;
+      background: var(--color-fill);
+      color: var(--color-text-secondary);
       text-align: center;
       font-size: 12px;
       font-weight: 800;
     }
-    #connection[data-state="ready"] { background: #dcefe5; color: #1e654a; }
-    #connection[data-state="error"] { background: #f7dfdc; color: #8a332b; }
+    #connection[data-state="ready"] { background: var(--color-success-bg); color: var(--color-success); }
+    #connection[data-state="error"] { background: var(--color-danger-bg); color: var(--color-danger); }
     #messages {
       display: flex;
       flex-direction: column;
@@ -93,7 +93,7 @@
     .message { display: flex; flex-direction: column; max-width: min(86%, 620px); }
     .message.user { align-self: flex-end; align-items: flex-end; }
     .message.assistant { align-self: flex-start; }
-    .speaker { margin: 0 4px 5px; color: #7b8781; font-size: 11px; font-weight: 800; }
+    .speaker { margin: 0 4px 5px; color: var(--color-text-muted); font-size: 11px; font-weight: 800; }
     .bubble {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
@@ -101,18 +101,18 @@
       padding: 12px 14px;
       line-height: 1.55;
     }
-    .assistant .bubble { background: #e8eee9; color: #273a32; border-bottom-left-radius: 5px; }
-    .user .bubble { background: #1e5b46; color: white; border-bottom-right-radius: 5px; }
-    .message.error .bubble { background: #f7dfdc; color: #7d2c25; }
-    .message.pending .bubble { color: #67766f; }
+    .assistant .bubble { background: var(--color-fill); color: var(--color-text); border-bottom-left-radius: 5px; }
+    .user .bubble { background: var(--color-accent); color: var(--color-on-accent); border-bottom-right-radius: 5px; }
+    .message.error .bubble { background: var(--color-danger-bg); color: var(--color-danger); }
+    .message.pending .bubble { color: var(--color-text-muted); }
     .composer {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 10px;
       align-items: end;
       padding: 16px 20px 20px;
-      border-top: 1px solid #e1e5e1;
-      background: rgba(250,251,249,.92);
+      border-top: 1px solid var(--color-border);
+      background: var(--color-surface-subtle);
     }
     textarea { min-height: 54px; max-height: 180px; resize: vertical; line-height: 1.45; }
     button {
@@ -121,8 +121,8 @@
       border: 0;
       border-radius: 13px;
       padding: 0 18px;
-      background: #1e5b46;
-      color: white;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
       font-weight: 800;
       cursor: pointer;
     }
@@ -137,6 +137,7 @@
       button { min-width: 68px; padding: 0 14px; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/tokens.css">
   <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">

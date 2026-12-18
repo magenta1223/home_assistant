@@ -6,13 +6,12 @@
   <title>Home Second Brain · 관리</title>
   <style>
     :root {
-      color-scheme: light;
       font-family: Inter, Pretendard, system-ui, sans-serif;
       background: var(--color-bg);
       color: var(--color-text);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: radial-gradient(circle at top left, var(--color-bg-glow) 0, transparent 34rem), var(--color-bg); }
+    body { margin: 0; background: var(--color-bg); }
     main { width: min(780px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0; }
     .panel { background: var(--color-panel); border: 1px solid var(--color-border-strong); border-radius: 16px; }
     .section { padding: 20px 24px; }
@@ -20,7 +19,7 @@
     #failures, #members, #invitations { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
     #failures li, #members li, #invitations li { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
     .section button { font: inherit; height: 44px; border: 0; border-radius: 13px; padding: 0 18px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; cursor: pointer; }
-    .section li button { height: 32px; margin: 4px 0 0 8px; padding: 0 12px; border-radius: 10px; background: var(--color-fill); color: var(--color-accent); }
+    .section li button { height: 32px; margin: 4px 0 0 8px; padding: 0 12px; border-radius: 10px; background: var(--color-fill); color: var(--color-accent-text); }
     .section button:disabled { opacity: .55; cursor: wait; }
     .code { margin-top: 12px; font-size: 28px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
     .detail { color: var(--color-text-muted); font-size: .9rem; margin-top: 4px; }
@@ -30,7 +29,8 @@
   <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#1e5b46">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <main>

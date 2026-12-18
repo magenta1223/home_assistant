@@ -6,7 +6,6 @@
   <title>Home Second Brain · 가족</title>
   <style>
     :root {
-      color-scheme: light;
       font-family: Inter, Pretendard, system-ui, sans-serif;
       background: var(--color-bg);
       color: var(--color-text);
@@ -18,7 +17,7 @@
       height: var(--viewport-height, 100dvh);
       overflow: hidden;
       padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: radial-gradient(circle at top left, var(--color-bg-glow) 0, transparent 34rem), var(--color-bg);
+      background: var(--color-bg);
     }
     main {
       display: flex;
@@ -62,7 +61,7 @@
       color: var(--color-text);
       outline: none;
     }
-    input:focus { border-color: var(--color-accent-light); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+    input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-focus-ring); }
     .hint { margin-top: 6px; color: var(--color-text-muted); font-size: 12px; }
     button {
       min-width: 82px;
@@ -80,7 +79,7 @@
     .section:last-child { border-bottom: 0; }
     h2 { margin: 0 0 10px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     #members { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    #members li { padding: 8px 12px; border-radius: 999px; background: var(--color-fill); color: var(--color-accent); font-weight: 800; }
+    #members li { padding: 8px 12px; border-radius: 999px; background: var(--color-fill); color: var(--color-accent-text); font-weight: 800; }
     .empty { margin: 0; color: var(--color-text-muted); font-size: 13px; }
     .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
     .panel { overflow-y: auto; }
@@ -105,7 +104,8 @@
   <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#1e5b46">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <main>

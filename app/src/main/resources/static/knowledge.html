@@ -6,7 +6,6 @@
   <title>Home Second Brain · 지식 주입</title>
   <style>
     :root {
-      color-scheme: light;
       font-family: Inter, Pretendard, system-ui, sans-serif;
       background: var(--color-bg);
       color: var(--color-text);
@@ -18,7 +17,7 @@
       height: var(--viewport-height, 100dvh);
       overflow: hidden;
       padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: radial-gradient(circle at top left, var(--color-bg-glow) 0, transparent 34rem), var(--color-bg);
+      background: var(--color-bg);
     }
     main {
       display: flex;
@@ -63,7 +62,7 @@
       color: var(--color-text);
       outline: none;
     }
-    .auth input:focus, textarea:focus { border-color: var(--color-accent-light); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+    .auth input:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-focus-ring); }
     .hint { margin-top: 6px; color: var(--color-text-muted); font-size: 12px; }
     button {
       min-width: 82px;
@@ -92,16 +91,16 @@
     .sub { margin: 8px 0 0; color: var(--color-text-muted); font-size: 15px; line-height: 1.5; }
     .cta { flex: none; width: min(100%, 560px); margin: 0 auto; padding: 12px 20px 20px; }
     .cta button { width: 100%; height: 56px; border-radius: 16px; font-size: 17px; }
-    .cta button.secondary { background: var(--color-fill); color: var(--color-accent); }
+    .cta button.secondary { background: var(--color-fill); color: var(--color-accent-text); }
     .error { margin: 12px 0 0; color: var(--color-danger); font-size: 13px; }
     .error:empty { display: none; }
-    button.text-button { min-width: 0; height: auto; padding: 8px; background: transparent; color: var(--color-accent); font-size: 14px; }
+    button.text-button { min-width: 0; height: auto; padding: 8px; background: transparent; color: var(--color-accent-text); font-size: 14px; }
     .check-mark { background: var(--color-accent) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l4 4 8-8"/></svg>') center/14px no-repeat; }
 
     .kinds { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; }
     .kind { position: relative; display: grid; grid-template-columns: 44px 1fr 22px; gap: 14px; align-items: center; margin: 0; padding: 16px; border: 1.5px solid var(--color-border); border-radius: 16px; background: var(--color-surface); cursor: pointer; }
     .kind input { position: absolute; opacity: 0; pointer-events: none; }
-    .kind .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--color-accent-subtle); color: var(--color-accent); }
+    .kind .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--color-accent-subtle); color: var(--color-accent-text); }
     .icon svg { width: 22px; height: 22px; }
     .kind b { display: block; font-size: 16px; }
     .kind small { display: block; margin-top: 3px; color: var(--color-text-muted); font-size: 13px; }
@@ -110,7 +109,7 @@
     .kind:has(input:checked) .tick { border: 0; background: var(--color-accent) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l4 4 8-8"/></svg>') center/14px no-repeat; }
     .kind:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--color-focus-ring); }
 
-    .file-picker { position: relative; display: grid; place-items: center; gap: 8px; margin-top: 28px; padding: 28px 16px; border: 1.5px dashed var(--color-border-strong); border-radius: 16px; background: var(--color-surface-subtle); color: var(--color-accent); font-weight: 800; text-align: center; cursor: pointer; }
+    .file-picker { position: relative; display: grid; place-items: center; gap: 8px; margin-top: 28px; padding: 28px 16px; border: 1.5px dashed var(--color-border-strong); border-radius: 16px; background: var(--color-surface-subtle); color: var(--color-accent-text); font-weight: 800; text-align: center; cursor: pointer; }
     .file-picker input { position: absolute; opacity: 0; pointer-events: none; }
     .file-picker small { color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
     .file-picker[hidden], .file-card[hidden], .preview[hidden] { display: none; }
@@ -134,7 +133,7 @@
     #users[hidden] { display: none; }
     #users label { position: relative; display: grid; grid-template-columns: 40px 1fr 24px; gap: 14px; align-items: center; padding: 12px 4px; font-size: 16px; font-weight: 700; cursor: pointer; }
     #users input { position: absolute; opacity: 0; pointer-events: none; }
-    .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-accent-subtle); color: var(--color-accent); font-size: 13px; font-weight: 800; }
+    .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-accent-subtle); color: var(--color-accent-text); font-size: 13px; font-weight: 800; }
     .user-check { width: 24px; height: 24px; border: 1.5px solid var(--color-border-strong); border-radius: 50%; }
     #users label:has(input:checked) .user-check { border: 0; background: var(--color-accent) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l4 4 8-8"/></svg>') center/14px no-repeat; }
 
@@ -160,7 +159,7 @@
     [data-state="failed"] .dot { border-color: var(--color-danger); background: var(--color-danger-bg); }
     .timeline b { display: block; font-size: 15px; }
     .timeline small { color: var(--color-text-muted); font-size: 13px; overflow-wrap: anywhere; }
-    .timeline li:not([data-state]) b { color: var(--color-text-faint); }
+    .timeline li:not([data-state]) b { color: var(--color-text-muted); }
     .note { margin: 8px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--color-accent-subtle); color: var(--color-text-secondary); font-size: 13px; line-height: 1.55; }
 
     @media (max-width: 620px) {
@@ -174,7 +173,8 @@
   <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#1e5b46">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <main>

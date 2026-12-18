@@ -6,7 +6,6 @@
   <title>Home Second Brain · 할 일</title>
   <style>
     :root {
-      color-scheme: light;
       font-family: Inter, Pretendard, system-ui, sans-serif;
       background: var(--color-bg);
       color: var(--color-text);
@@ -18,7 +17,7 @@
       height: var(--viewport-height, 100dvh);
       overflow: hidden;
       padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: radial-gradient(circle at top left, var(--color-bg-glow) 0, transparent 34rem), var(--color-bg);
+      background: var(--color-bg);
     }
     main {
       display: flex;
@@ -62,7 +61,7 @@
       outline: none;
     }
     textarea { min-height: 80px; resize: vertical; }
-    input:focus, select:focus, textarea:focus { border-color: var(--color-accent-light); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+    input:focus, select:focus, textarea:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-focus-ring); }
     input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--color-accent); }
     button {
       min-width: 72px;
@@ -75,7 +74,7 @@
       font-weight: 800;
       cursor: pointer;
     }
-    button.quiet { background: var(--color-fill); color: var(--color-accent); }
+    button.quiet { background: var(--color-fill); color: var(--color-accent-text); }
     button.danger { background: var(--color-danger-bg); color: var(--color-danger); }
     button:disabled { opacity: .55; cursor: wait; }
     #save-detail:disabled { cursor: not-allowed; }
@@ -90,7 +89,7 @@
     .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
     .filters label { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
     .tabs { display: flex; gap: 6px; }
-    .tabs button { height: 36px; min-width: 0; background: var(--color-fill); color: var(--color-accent); }
+    .tabs button { height: 36px; min-width: 0; background: var(--color-fill); color: var(--color-accent-text); }
     .tabs button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
     .group h3 { margin: 16px 0 8px; color: var(--color-text-secondary); font-size: 13px; }
     ul.todos { margin: 0; padding: 0; list-style: none; }
@@ -109,13 +108,13 @@
     .todo[data-status="DONE"] .title, .todo[data-status="CANCELED"] .title { color: var(--color-text-muted); text-decoration: line-through; }
     .todo .meta { grid-column: 2 / 4; color: var(--color-text-muted); font-size: 12px; }
     .todo .due-over { color: var(--color-danger); font-weight: 800; }
-    .pill { padding: 2px 8px; border-radius: 999px; background: var(--color-fill); color: var(--color-accent); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .pill { padding: 2px 8px; border-radius: 999px; background: var(--color-fill); color: var(--color-accent-text); font-size: 12px; font-weight: 800; white-space: nowrap; }
     .priority { width: 18px; text-align: center; font-weight: 900; }
-    .priority[data-priority="URGENT"] { color: var(--color-priority-urgent); }
-    .priority[data-priority="HIGH"] { color: var(--color-priority-high); }
-    .priority[data-priority="MEDIUM"] { color: var(--color-accent-light); }
-    .priority[data-priority="LOW"] { color: var(--color-text-faint); }
-    .more { margin: 4px 0 4px 26px; color: var(--color-accent); font-size: 13px; font-weight: 800; cursor: pointer; background: none; height: auto; padding: 0; min-width: 0; }
+    .priority[data-priority="URGENT"] { color: var(--color-danger); }
+    .priority[data-priority="HIGH"] { color: var(--color-warning); }
+    .priority[data-priority="MEDIUM"] { color: var(--color-accent); }
+    .priority[data-priority="LOW"] { color: var(--color-text-muted); }
+    .more { margin: 4px 0 4px 26px; color: var(--color-accent-text); font-size: 13px; font-weight: 800; cursor: pointer; background: none; height: auto; padding: 0; min-width: 0; }
     .empty { margin: 0; color: var(--color-text-muted); font-size: 13px; }
     #focus-bar { display: flex; gap: 10px; align-items: center; }
     #focus-bar[hidden] { display: none; }
@@ -141,7 +140,8 @@
   <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
-  <meta name="theme-color" content="#1e5b46">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <main>

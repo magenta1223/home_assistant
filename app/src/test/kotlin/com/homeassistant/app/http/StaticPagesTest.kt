@@ -46,6 +46,7 @@ class StaticPagesTest {
             assertEquals(HttpStatusCode.OK, page.status, path)
             assertTrue(page.contentType()!!.match(ContentType.Text.Html), path)
             assertTrue(page.bodyAsText().contains("<div id=\"app\"></div>"), path)
+            assertEquals("no-cache", page.headers[HttpHeaders.CacheControl], path)
         }
         assertEquals(HttpStatusCode.OK, client.get("/manifest.json").status)
         assertEquals(HttpStatusCode.OK, client.get("/sw.js").status)

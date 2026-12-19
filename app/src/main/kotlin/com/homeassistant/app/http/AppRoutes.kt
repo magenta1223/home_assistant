@@ -38,10 +38,12 @@ import com.homeassistant.platform.notification.api.port.inbound.PushSubscription
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.UserId
+import io.ktor.http.HttpHeaders
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
 import io.ktor.server.http.content.resolveResource
 import io.ktor.server.http.content.staticResources
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.get
@@ -85,7 +87,11 @@ fun Application.configureRoutes(
         healthRoutes(readiness)
         // The web app's bundles, the icons, the manifest and the service worker under resources/static.
         staticResources("/", "static")
-        for (page in WEB_APP_PAGES) get(page) { call.respond(call.resolveResource("index.html", "static")!!) }
+        // The document names this build's bundles, so a browser asks for it again on every visit and picks up a deploy.
+        for (page in WEB_APP_PAGES) get(page) {
+            call.response.header(HttpHeaders.CacheControl, "no-cache")
+            call.respond(call.resolveResource("index.html", "static")!!)
+        }
         get("/") { call.respondRedirect(ROUTE_HOME_PAGE) }
         publicLoginRoutes(authentication)
         authenticate(*HTTP_AUTHENTICATION_NAMES) {

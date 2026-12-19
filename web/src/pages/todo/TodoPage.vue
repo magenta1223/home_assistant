@@ -2,13 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  IonButton, IonCheckbox, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSegment,
-  IonSegmentButton, alertController, onIonViewWillEnter,
+  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner, alertController,
+  onIonViewWillEnter,
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
 import PageLayout from '../../layout/PageLayout.vue';
 import PageStatus from '../../layout/PageStatus.vue';
 import TodoTree from './TodoTree.vue';
+import TodoFilterButton from './TodoFilterButton.vue';
 import TodoDetailModal, { type TodoForm } from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
 import { isOutsideHousehold, listMembers, type HouseholdMember } from '../../api/household';
@@ -34,6 +35,8 @@ const tops = ref<Todo[]>([]);
 const all = ref<Todo[]>([]);
 const loaded = ref(false);
 const pushOffered = ref(false);
+/** Whether turning on notifications waits for the browser, such as for the user to answer its permission prompt. */
+const turningOnPush = ref(false);
 const editing = ref<Editing | null>(null);
 const saving = ref(false);
 const status = ref<{ message: string; tone?: 'error' | 'success' }>({ message: '' });
@@ -188,12 +191,15 @@ async function remove() {
 }
 
 async function turnOnPush() {
+  turningOnPush.value = true;
   try {
     await enablePush();
     pushOffered.value = false;
     status.value = { message: '이 기기에서 알림을 받습니다.', tone: 'success' };
   } catch (error) {
     status.value = { message: (error as Error).message, tone: 'error' };
+  } finally {
+    turningOnPush.value = false;
   }
 }
 
@@ -204,6 +210,9 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
 
 <template>
   <page-layout title="할 일">
+    <template #actions>
+      <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" />
+    </template>
     <page-status :message="status.message" :tone="status.tone" />
 
     <ion-list v-if="pushOffered" inset>
@@ -211,34 +220,29 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
       <ion-item lines="none">
         <ion-note class="ion-text-wrap">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서 켜세요.</ion-note>
       </ion-item>
-      <ion-item button @click="turnOnPush">
-        <ion-label color="primary">이 기기에서 알림 받기</ion-label>
+      <ion-item button :disabled="turningOnPush" @click="turnOnPush">
+        <ion-label color="primary">{{ turningOnPush ? '브라우저의 알림 허용을 기다리는 중…' : '이 기기에서 알림 받기' }}</ion-label>
+        <ion-spinner v-if="turningOnPush" slot="end" />
       </ion-item>
     </ion-list>
-
-    <div class="filters">
-      <ion-segment v-model="whose">
-        <ion-segment-button value="all"><ion-label>전체</ion-label></ion-segment-button>
-        <ion-segment-button value="mine"><ion-label>내 할 일</ion-label></ion-segment-button>
-      </ion-segment>
-      <ion-checkbox v-model="includeClosed" label-placement="end" justify="start">완료·취소 포함</ion-checkbox>
-    </div>
 
     <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="focus(null)">
       <ion-icon slot="start" :icon="chevronBack" />전체로
     </ion-button>
 
-    <ion-list v-for="group in groups" :key="group.value" inset>
-      <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
-      <todo-tree
-        :todos="group.todos"
-        :children-of="childrenOf"
-        :members="members"
-        :depth="0"
-        @open="editing = { todo: $event }"
-        @focus="focus"
-      />
-    </ion-list>
+    <transition-group name="todo-group">
+      <ion-list v-for="group in groups" :key="group.value" inset>
+        <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
+        <todo-tree
+          :todos="group.todos"
+          :children-of="childrenOf"
+          :members="members"
+          :depth="0"
+          @open="editing = { todo: $event }"
+          @focus="focus"
+        />
+      </ion-list>
+    </transition-group>
     <p v-if="loaded && groups.length === 0" class="empty">할 일이 없습니다.</p>
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
@@ -263,13 +267,12 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
 </template>
 
 <style scoped>
-.filters {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0 20px 8px;
-}
 .leave-focus { margin: 0 8px; }
+/* The last list scrolls clear of the floating add button, so the button never covers a todo. */
+ion-list:last-of-type { margin-bottom: 88px; }
+/* A status group fades in and out as a filter shows or hides all of its todos. */
+.todo-group-enter-active, .todo-group-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.todo-group-enter-from, .todo-group-leave-to { opacity: 0; transform: translateY(8px); }
 .empty {
   margin: 24px 20px;
   color: var(--ion-color-medium);

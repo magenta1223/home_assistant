@@ -4,6 +4,8 @@
   --ion-background-color: #f2f2f7;
   --ion-background-color-rgb: 242, 242, 247;
   --ion-item-background: #fff;
+  /* The bar a large title shrinks into is the page's own background, as on an iOS grouped list. */
+  --ion-toolbar-background: var(--ion-background-color);
 
   --ion-color-primary: #007aff;
   --ion-color-primary-rgb: 0, 122, 255;
@@ -58,8 +60,19 @@ ion-tab-bar {
   box-shadow: var(--floating-shadow);
 }
 
-/* A tab's page fades in when the tab is chosen, and the chosen tab's icon pops; Ionic itself switches tabs instantly. */
-ion-tabs ion-router-outlet > .ion-page {
+/* A menu shares the white of the rows inside it rather than the grey page behind, as an iOS pull-down menu. */
+ion-popover.menu {
+  --background: var(--ion-item-background);
+}
+
+/* A floating action button keeps the 16px inset of Material's FAB guidance, clear of the scrollbar at the edge. */
+ion-fab.fab-horizontal-end {
+  right: calc(16px + var(--ion-safe-area-right, 0px));
+}
+
+/* A tab's content fades in when the tab is chosen, under a bar that stays put, and the chosen tab's icon pops; Ionic
+   itself switches tabs instantly. */
+ion-tabs ion-router-outlet > .ion-page > ion-content {
   animation: tab-enter .24s ease-out;
 }
 /* The tab bar steps aside while an on-screen keyboard is up, and fades back in once the keyboard is gone. */
@@ -89,7 +102,7 @@ ion-tab-button.tab-selected ion-icon {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ion-tabs ion-router-outlet > .ion-page,
+  ion-tabs ion-router-outlet > .ion-page > ion-content,
   ion-tab-bar,
   ion-tab-button.tab-selected ion-icon { animation: none; }
 }

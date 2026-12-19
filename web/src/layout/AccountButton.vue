@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonPopover } from '@ionic/vue';
 import { personCircleOutline } from 'ionicons/icons';
 import { hasSession, logout } from '../api/auth';
 import { isHouseholdAdmin } from '../api/household';
 
-/** The account menu: logout while the session is valid, and the admin page for a household admin. */
-const menu = ref<{ event: Event; signedIn: boolean; admin: boolean } | null>(null);
+/**
+ * The account menu: logout while the session is valid, and the admin page for a household admin. Both are asked once
+ * when the button appears, so a tap opens the menu at once.
+ */
+const account = ref({ signedIn: true, admin: false });
+const openedBy = ref<Event | null>(null);
 
-async function openMenu(event: Event) {
+onMounted(async () => {
   const [signedIn, admin] = await Promise.all([hasSession(), isHouseholdAdmin()]);
-  menu.value = { event, signedIn, admin };
-}
+  account.value = { signedIn, admin };
+});
 
 async function logoutAndReload() {
   await logout();
@@ -20,13 +24,13 @@ async function logoutAndReload() {
 </script>
 
 <template>
-  <ion-button aria-label="계정" @click="openMenu">
+  <ion-button aria-label="계정" @click="openedBy = $event">
     <ion-icon slot="icon-only" :icon="personCircleOutline" />
   </ion-button>
-  <ion-popover :is-open="menu !== null" :event="menu?.event" @did-dismiss="menu = null">
-    <ion-list v-if="menu" lines="none">
-      <ion-item v-if="menu.admin" button router-link="/admin" @click="menu = null">관리</ion-item>
-      <ion-item v-if="menu.signedIn" button @click="logoutAndReload">
+  <ion-popover class="menu" :arrow="false" :is-open="openedBy !== null" :event="openedBy" @did-dismiss="openedBy = null">
+    <ion-list lines="none">
+      <ion-item v-if="account.admin" button :detail="false" router-link="/admin" @click="openedBy = null">관리</ion-item>
+      <ion-item v-if="account.signedIn" button :detail="false" @click="logoutAndReload">
         <ion-label color="danger">로그아웃</ion-label>
       </ion-item>
       <ion-item v-else>
@@ -35,3 +39,4 @@ async function logoutAndReload() {
     </ion-list>
   </ion-popover>
 </template>
+

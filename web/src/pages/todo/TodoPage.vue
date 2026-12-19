@@ -206,7 +206,7 @@ async function reportPushDiagnostic(stage: string) {
     top: String(window.top === window),
     ua: navigator.userAgent,
   });
-  fetch(`/api/push/diagnostic/${encodeURIComponent(values.toString())}`).catch(() => undefined);
+  fetch(`/api/push/diagnostic?${values}`).catch(() => undefined);
 }
 
 async function turnOnPush() {

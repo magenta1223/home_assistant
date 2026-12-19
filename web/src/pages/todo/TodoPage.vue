@@ -13,7 +13,7 @@ import TodoFilterButton from './TodoFilterButton.vue';
 import TodoDetailModal, { type TodoForm } from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
 import { isOutsideHousehold, listMembers, type HouseholdMember } from '../../api/household';
-import { enablePush, isPushEnabled } from '../../api/push';
+import { askNotificationPermission, isPushEnabled, subscribeToPush } from '../../api/push';
 import {
   changeTodo, changeTodoAccess, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoVisibility,
 } from '../../api/todos';
@@ -35,8 +35,9 @@ const tops = ref<Todo[]>([]);
 const all = ref<Todo[]>([]);
 const loaded = ref(false);
 const pushOffered = ref(false);
-/** Whether turning on notifications waits for the browser, such as for the user to answer its permission prompt. */
-const turningOnPush = ref(false);
+/** The step turning on notifications waits on, shown on its row so a stuck step can be told apart. */
+const PUSH_STEPS = { asking: '브라우저에 알림 허용을 묻는 중…', subscribing: '알림 받을 준비를 하는 중…' };
+const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const editing = ref<Editing | null>(null);
 const saving = ref(false);
 const status = ref<{ message: string; tone?: 'error' | 'success' }>({ message: '' });
@@ -191,15 +192,17 @@ async function remove() {
 }
 
 async function turnOnPush() {
-  turningOnPush.value = true;
   try {
-    await enablePush();
+    pushStep.value = 'asking';
+    await askNotificationPermission();
+    pushStep.value = 'subscribing';
+    await subscribeToPush();
     pushOffered.value = false;
     status.value = { message: '이 기기에서 알림을 받습니다.', tone: 'success' };
   } catch (error) {
     status.value = { message: (error as Error).message, tone: 'error' };
   } finally {
-    turningOnPush.value = false;
+    pushStep.value = null;
   }
 }
 
@@ -220,9 +223,9 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
       <ion-item lines="none">
         <ion-note class="ion-text-wrap">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서 켜세요.</ion-note>
       </ion-item>
-      <ion-item button :disabled="turningOnPush" @click="turnOnPush">
-        <ion-label color="primary">{{ turningOnPush ? '브라우저의 알림 허용을 기다리는 중…' : '이 기기에서 알림 받기' }}</ion-label>
-        <ion-spinner v-if="turningOnPush" slot="end" />
+      <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
+        <ion-label color="primary">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
+        <ion-spinner v-if="pushStep" slot="end" />
       </ion-item>
     </ion-list>
 

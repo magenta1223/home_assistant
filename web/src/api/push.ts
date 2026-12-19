@@ -12,16 +12,20 @@ export async function isPushEnabled(): Promise<boolean> {
 }
 
 /**
- * Subscribes this browser to the server's notifications through /sw.js. Asks for permission first, so that Safari sees
- * the request inside the tap that called this; throws with a message to show when it cannot.
+ * Asks the user to allow this browser's notifications. Call it inside the tap that asked for them, so that Safari shows
+ * its prompt; throws with a message to show when they cannot be allowed.
  */
-export async function enablePush(): Promise<void> {
+export async function askNotificationPermission(): Promise<void> {
   if (!isSupported()) {
     throw new Error('이 브라우저는 알림을 받을 수 없습니다. iPhone은 Safari 공유 메뉴의 "홈 화면에 추가"로 연 앱에서 켜세요.');
   }
   if (await Notification.requestPermission() !== 'granted') {
     throw new Error('알림이 허용되지 않았습니다. 브라우저의 사이트 설정에서 알림을 허용한 뒤 다시 누르세요.');
   }
+}
+
+/** Subscribes this browser, once notifications are allowed, to the server's notifications through /sw.js. */
+export async function subscribeToPush(): Promise<void> {
   const registration = await navigator.serviceWorker.register('/sw.js');
   await navigator.serviceWorker.ready;
   try {

@@ -36,7 +36,10 @@ const all = ref<Todo[]>([]);
 const loaded = ref(false);
 const pushOffered = ref(false);
 /** The step turning on notifications waits on, shown on its row so a stuck step can be told apart. */
-const PUSH_STEPS = { asking: '브라우저에 알림 허용을 묻는 중…', subscribing: '알림 받을 준비를 하는 중…' };
+const PUSH_STEPS = {
+  asking: '알림 허용을 기다리는 중… 창이 뜨지 않으면 주소창 옆 사이트 설정에서 알림을 허용하세요.',
+  subscribing: '알림 받을 준비를 하는 중…',
+};
 const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const editing = ref<Editing | null>(null);
 const saving = ref(false);
@@ -224,7 +227,7 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
         <ion-note class="ion-text-wrap">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서 켜세요.</ion-note>
       </ion-item>
       <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
-        <ion-label color="primary">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
+        <ion-label color="primary" class="ion-text-wrap">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
         <ion-spinner v-if="pushStep" slot="end" />
       </ion-item>
     </ion-list>

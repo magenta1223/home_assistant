@@ -1,18 +1,16 @@
 package com.homeassistant.app.http
 
-import com.homeassistant.feature.identity.adapter.inbound.http.HTTP_LOGIN_ROUTE
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlin.test.*
 
 class RetiredEpisodeTreeRoutesTest {
     @Test
-    fun `tree routes are retired but shared auth and remaining pages stay available`() = testApplication {
+    fun `tree routes are retired but the remaining pages stay available`() = testApplication {
         application {
             configureRoutes(
                 object : SourceImport {
@@ -36,17 +34,9 @@ class RetiredEpisodeTreeRoutesTest {
         }
         assertEquals(HttpStatusCode.NotFound, client.get("/episodes").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/api/episode/tree").status)
-        val script = client.get("/assets/http-auth-session.js")
-        assertEquals(HttpStatusCode.OK, script.status)
-        assertContains(script.bodyAsText(), HTTP_LOGIN_ROUTE)
-        assertFalse(script.bodyAsText().contains("localStorage"))
         for (path in listOf("/knowledge", "/conversation")) {
-            val page = client.get(path)
-            assertEquals(HttpStatusCode.OK, page.status)
-            assertContains(page.bodyAsText(), "/assets/http-auth-session.js")
-            assertFalse(page.bodyAsText().contains("href=\"/episodes\""))
+            assertEquals(HttpStatusCode.OK, client.get(path).status)
         }
-        assertFalse(client.get("/assets/app-shell.js").bodyAsText().contains("/episodes"))
     }
 }
 

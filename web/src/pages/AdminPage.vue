@@ -2,7 +2,8 @@
 import { onMounted, ref } from 'vue';
 import { IonButton, IonItem, IonLabel, IonList, IonListHeader } from '@ionic/vue';
 import PageLayout from '../layout/PageLayout.vue';
-import { HttpError } from '../api/http';
+import PageStatus from '../layout/PageStatus.vue';
+import { dateTime, failureMessage } from '../format';
 import { findImportBacklog, type ImportBacklog } from '../api/importBacklog';
 import {
   changeMemberRole,
@@ -30,10 +31,8 @@ onMounted(loadPage);
 async function loadPage() {
   try {
     backlog.value = await findImportBacklog();
-  } catch (error) {
-    status.value = error instanceof HttpError && error.status === 401
-      ? '로그인이 필요합니다. 가족 화면에서 로그인하세요.'
-      : '가족 관리자만 볼 수 있습니다.';
+  } catch {
+    status.value = '가족 관리자만 볼 수 있습니다.';
     return;
   }
   status.value = '';
@@ -49,23 +48,21 @@ async function loadInvitations() {
 }
 
 /** Runs one button's action, then shows the failure message picked for its status, or reloads what the action changed. */
-async function run(action: string, act: () => Promise<unknown>, reload: () => Promise<void>, failureMessage: (error: unknown) => string) {
+async function run(action: string, act: () => Promise<unknown>, reload: () => Promise<void>, messageOf: (error: unknown) => string) {
   runningAction.value = action;
   try {
     await act();
     status.value = '';
     await reload();
   } catch (error) {
-    status.value = failureMessage(error);
+    status.value = messageOf(error);
   } finally {
     runningAction.value = null;
   }
 }
 
 function memberFailure(error: unknown): string {
-  return error instanceof HttpError && error.status === 409
-    ? '가족에는 관리자가 한 명 이상 있어야 합니다.'
-    : '요청을 처리하지 못했습니다.';
+  return failureMessage(error, { 409: '가족에는 관리자가 한 명 이상 있어야 합니다.' });
 }
 
 function toggleRole(member: HouseholdMember) {
@@ -83,15 +80,11 @@ function invite() {
 function revoke(invitation: UnusedInvitation) {
   return run(`revoke:${invitation.invitationId}`, () => revokeInvitation(invitation.invitationId), loadInvitations, () => '초대를 취소하지 못했습니다.');
 }
-
-function dateTime(iso: string): string {
-  return new Date(iso).toLocaleString('ko-KR');
-}
 </script>
 
 <template>
   <page-layout title="관리">
-    <p v-if="status" class="status" role="status">{{ status }}</p>
+    <page-status :message="status" tone="error" />
 
     <ion-list v-if="members" inset>
       <ion-list-header><ion-label>구성원</ion-label></ion-list-header>
@@ -153,10 +146,6 @@ function dateTime(iso: string): string {
 </template>
 
 <style scoped>
-.status {
-  margin: 0 20px 12px;
-  color: var(--ion-color-medium);
-}
 .code {
   font-size: 28px;
   font-weight: 800;

@@ -53,7 +53,7 @@ internal const val ROUTE_CONTEXT_TOOLS = "/mcp"
 internal const val ROUTE_HOME_PAGE = "/conversation"
 
 /** The paths of the web app built from web/, all answered by its one document, which routes them in the browser. */
-private val WEB_APP_PAGES = listOf("/admin")
+private val WEB_APP_PAGES = listOf("/login", "/conversation", "/finance", "/todo", "/family", "/knowledge", "/admin")
 
 /**
  * Serves the pages, sign-in, and the protected API. Every protected route except the session check and the household
@@ -83,8 +83,8 @@ fun Application.configureRoutes(
     configureHttpAuthentication(httpApiKeys, authentication::resolveSession)
     routing {
         healthRoutes(readiness)
-        // The pages and their scripts under resources/static, served at their own paths without the .html suffix.
-        staticResources("/", "static") { extensions("html") }
+        // The web app's bundles, the icons, the manifest and the service worker under resources/static.
+        staticResources("/", "static")
         for (page in WEB_APP_PAGES) get(page) { call.respond(call.resolveResource("index.html", "static")!!) }
         get("/") { call.respondRedirect(ROUTE_HOME_PAGE) }
         publicLoginRoutes(authentication)

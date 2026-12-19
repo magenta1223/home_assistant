@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import { nextTick, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { IonButton, IonIcon, IonTextarea, IonToolbar } from '@ionic/vue';
+import { arrowUpCircle } from 'ionicons/icons';
+import PageLayout from '../layout/PageLayout.vue';
+import { ask } from '../api/chat';
+import { isOutsideHousehold } from '../api/household';
+import { HttpError } from '../api/http';
+
+interface Message {
+  speaker: 'user' | 'assistant';
+  text: string;
+  state?: 'pending' | 'failed';
+}
+
+const router = useRouter();
+const layout = ref<InstanceType<typeof PageLayout> | null>(null);
+const question = ref('');
+const sending = ref(false);
+const messages = ref<Message[]>([
+  { speaker: 'assistant', text: '기억에 관해 궁금한 내용을 물어보세요. 마지막 대화 후 10분 동안 문맥이 이어집니다.' },
+]);
+
+/** Sends the question and shows the answer in place of a waiting bubble; a caller in no household is sent to join one. */
+async function send() {
+  const text = question.value.trim();
+  if (sending.value || !text) return;
+  question.value = '';
+  messages.value.push({ speaker: 'user', text });
+  const answer = messages.value[messages.value.push({ speaker: 'assistant', text: '기억을 찾는 중…', state: 'pending' }) - 1];
+  sending.value = true;
+  await showNewest();
+  try {
+    answer.text = await ask(text);
+    answer.state = undefined;
+  } catch (error) {
+    if (isOutsideHousehold(error)) return router.replace('/family');
+    answer.text = failureText(error);
+    answer.state = 'failed';
+  } finally {
+    sending.value = false;
+    await showNewest();
+  }
+}
+
+const FAILURES: Record<number, string> = {
+  400: '질문 형식이 올바르지 않습니다.',
+  409: '같은 요청을 처리 중입니다. 잠시 후 다시 질문하세요.',
+  503: '대화 서비스를 지금 사용할 수 없습니다. 잠시 후 다시 시도하세요.',
+};
+
+function failureText(error: unknown): string {
+  if (!(error instanceof HttpError)) return '서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.';
+  return FAILURES[error.status] ?? (error.message || '답변을 가져오지 못했습니다.');
+}
+
+/** Enter sends; Shift+Enter, or Enter while composing Korean, adds a line. */
+function sendOnEnter(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  send();
+}
+
+async function showNewest() {
+  await nextTick();
+  layout.value?.scrollToBottom();
+}
+</script>
+
+<template>
+  <page-layout ref="layout" title="대화">
+    <div class="messages" role="log" aria-live="polite">
+      <div v-for="(message, index) in messages" :key="index" class="message" :class="[message.speaker, message.state]">
+        <div class="bubble">{{ message.text }}</div>
+      </div>
+    </div>
+    <template #footer>
+      <ion-toolbar class="composer">
+        <form @submit.prevent="send">
+          <ion-textarea
+            v-model="question"
+            aria-label="질문"
+            placeholder="기억에 관해 물어보세요"
+            :maxlength="10000"
+            :rows="1"
+            auto-grow
+            @keydown="sendOnEnter"
+          />
+          <ion-button type="submit" fill="clear" aria-label="전송" :disabled="sending || !question.trim()">
+            <ion-icon slot="icon-only" :icon="arrowUpCircle" />
+          </ion-button>
+        </form>
+      </ion-toolbar>
+    </template>
+  </page-layout>
+</template>
+
+<style scoped>
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.message { display: flex; }
+.message.user { justify-content: flex-end; }
+.bubble {
+  max-width: 80%;
+  padding: 9px 14px;
+  border-radius: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  animation: appear .2s ease-out;
+}
+.assistant .bubble { background: var(--ion-item-background); }
+.user .bubble { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); }
+.pending .bubble { color: var(--ion-color-medium); }
+.failed .bubble { color: var(--ion-color-danger); }
+.composer form {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+}
+.composer ion-textarea {
+  --padding-start: 14px;
+  --padding-end: 14px;
+  max-height: 140px;
+  border-radius: 20px;
+  background: var(--ion-item-background);
+}
+.composer ion-icon { font-size: 34px; }
+@keyframes appear {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+</style>

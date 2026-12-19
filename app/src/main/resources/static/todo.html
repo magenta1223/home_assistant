@@ -4,51 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Home Second Brain · 할 일</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app-shell.css">
   <style>
-    :root {
-      font-family: Inter, Pretendard, system-ui, sans-serif;
-      background: var(--color-bg);
-      color: var(--color-text);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100vh;
-      height: var(--viewport-height, 100dvh);
-      overflow: hidden;
-      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: var(--color-bg);
-    }
-    main {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      width: min(780px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 36px 0 calc(36px + env(safe-area-inset-bottom));
-    }
-    .panel {
-      background: var(--color-panel);
-      border: 1px solid var(--color-border-strong);
-      border-radius: 22px;
-      box-shadow: var(--shadow-panel);
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-    }
-    .panel > * { flex: none; }
-    .auth {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      align-items: end;
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-subtle);
-    }
-    .auth[hidden] { display: none; }
     label { display: block; margin-bottom: 7px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     input, select, textarea, button { font: inherit; }
     input, select, textarea {
@@ -80,26 +38,27 @@
     #save-detail:disabled { cursor: not-allowed; }
     [aria-invalid="true"] { border-color: var(--color-danger-border); }
     .hint { margin-top: 6px; color: var(--color-text-muted); font-size: 12px; }
-    .section { padding: 20px; border-bottom: 1px solid var(--color-border); }
-    .section:last-child { border-bottom: 0; }
     h2 { margin: 0 0 10px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     .access { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; font-size: 14px; }
     .access label { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--color-text); font-weight: 700; }
     .access select { width: auto; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-    .filters label { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
-    .tabs { display: flex; gap: 6px; }
-    .tabs button { height: 36px; min-width: 0; background: var(--color-fill); color: var(--color-accent-text); }
-    .tabs button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
-    .group h3 { margin: 16px 0 8px; color: var(--color-text-secondary); font-size: 13px; }
+    .filters { display: flex; flex-direction: column; gap: 10px; }
+    .filters label { display: flex; gap: 8px; align-items: center; margin: 0 4px; color: var(--color-text-secondary); font-size: 14px; font-weight: 600; }
+    .tabs { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--color-fill); }
+    .tabs button { flex: 1; height: 32px; min-width: 0; border-radius: 7px; background: transparent; color: var(--color-text-secondary); font-size: 14px; font-weight: 600; }
+    .tabs button[aria-pressed="true"] { background: var(--color-segment-selected); color: var(--color-text); box-shadow: var(--shadow-raised); }
+    #groups { display: flex; flex-direction: column; gap: 16px; }
+    .group h3 { margin: 0 4px 6px; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
     ul.todos { margin: 0; padding: 0; list-style: none; }
+    .group > ul.todos { padding: 4px 8px; border-radius: 14px; background: var(--color-panel); }
+    .group > ul.todos > li + li { border-top: .5px solid var(--color-border); }
     ul.todos ul.todos { margin-left: 20px; border-left: 2px solid var(--color-border); padding-left: 8px; }
     .todo {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 4px 10px;
       align-items: center;
-      padding: 8px 6px;
+      padding: 10px 6px;
       border-radius: 10px;
       cursor: pointer;
     }
@@ -124,20 +83,31 @@
     .fields .wide { grid-column: 1 / 3; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-top: 16px; }
     .actions div { display: flex; gap: 8px; }
-    #status { margin: 0; padding: 14px 20px 0; color: var(--color-text-muted); font-size: 13px; }
+    #status { margin: 0; padding: 0 4px; color: var(--color-text-muted); font-size: 13px; }
     #status:empty { display: none; }
     #status[data-state="error"] { color: var(--color-danger); }
     #status[data-state="ready"] { color: var(--color-success); }
+    button.fab {
+      position: fixed;
+      z-index: 19;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: calc(var(--shell-bottom-clearance) + 4px);
+      display: grid;
+      place-items: center;
+      width: 56px;
+      min-width: 56px;
+      height: 56px;
+      padding: 0;
+      border-radius: 50%;
+      box-shadow: var(--shadow-floating);
+    }
+    .fab svg { width: 26px; height: 26px; }
+    main { padding-bottom: calc(var(--shell-bottom-clearance) + 72px); }
     @media (max-width: 620px) {
-      main { width: min(100% - 20px, 780px); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
-      .auth { grid-template-columns: 1fr; padding: 16px; }
-      .section { padding: 16px; }
       .fields { grid-template-columns: 1fr; }
       .fields .wide { grid-column: 1; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -161,25 +131,23 @@
       <p class="hint">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서 켜세요.</p>
       <button id="enable-push" type="button" class="quiet">이 기기에서 알림 받기</button>
     </div>
-    <div class="section">
-      <button type="button" id="new-todo">새 할 일</button>
-    </div>
-    <div class="section">
-      <div class="filters">
-        <div class="tabs">
-          <button type="button" id="show-all" aria-pressed="true">전체</button>
-          <button type="button" id="show-mine" aria-pressed="false">내 할 일</button>
-        </div>
-        <label><input id="show-closed" type="checkbox"> 완료·취소 포함</label>
+    <div class="filters">
+      <div class="tabs">
+        <button type="button" id="show-all" aria-pressed="true">전체</button>
+        <button type="button" id="show-mine" aria-pressed="false">내 할 일</button>
       </div>
-      <div id="focus-bar" hidden>
-        <button type="button" id="leave-focus" class="quiet">← 전체로</button>
-        <span id="focus-title"></span>
-      </div>
-      <div id="groups"></div>
-      <p id="no-todos" class="empty" hidden>할 일이 없습니다.</p>
+      <label><input id="show-closed" type="checkbox"> 완료·취소 포함</label>
     </div>
+    <div id="focus-bar" hidden>
+      <button type="button" id="leave-focus" class="quiet">← 전체로</button>
+      <span id="focus-title"></span>
+    </div>
+    <div id="groups"></div>
+    <p id="no-todos" class="empty" hidden>할 일이 없습니다.</p>
   </section>
+  <button type="button" id="new-todo" class="fab" aria-label="새 할 일">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
   <dialog id="detail" aria-label="할 일 상세">
     <form id="detail-form" method="dialog">
       <h2 id="detail-heading"></h2>
@@ -214,7 +182,7 @@
   </dialog>
 </main>
 <script src="/assets/http-auth-session.js"></script>
-<script src="/assets/app-menu.js"></script>
+<script src="/assets/app-shell.js"></script>
 <script src="/assets/push-notifications.js"></script>
 <script>
   const STATUSES = [
@@ -644,15 +612,7 @@
     }
   }
 
-  function trackVisualViewportHeight() {
-    const applyHeight = function () {
-      document.documentElement.style.setProperty('--viewport-height', window.visualViewport.height + 'px');
-    };
-    window.visualViewport.addEventListener('resize', applyHeight);
-    applyHeight();
-  }
 
-  trackVisualViewportHeight();
   loadAll();
 </script>
 </body>

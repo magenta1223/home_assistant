@@ -4,52 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Home Second Brain · 가족</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app-shell.css">
   <style>
-    :root {
-      font-family: Inter, Pretendard, system-ui, sans-serif;
-      background: var(--color-bg);
-      color: var(--color-text);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100vh;
-      height: var(--viewport-height, 100dvh);
-      overflow: hidden;
-      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: var(--color-bg);
-    }
-    main {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      width: min(780px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 36px 0 calc(36px + env(safe-area-inset-bottom));
-    }
-    .panel {
-      background: var(--color-panel);
-      border: 1px solid var(--color-border-strong);
-      border-radius: 22px;
-      box-shadow: var(--shadow-panel);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-    }
-    .panel > * { flex: none; }
-    .auth {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      align-items: end;
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-subtle);
-    }
-    .auth[hidden] { display: none; }
-    .auth > div { min-width: 0; }
     label { display: block; margin-bottom: 7px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     input, button { font: inherit; }
     input {
@@ -75,33 +32,22 @@
       cursor: pointer;
     }
     button:disabled { opacity: .55; cursor: wait; }
-    .section { padding: 20px; border-bottom: 1px solid var(--color-border); }
-    .section:last-child { border-bottom: 0; }
     h2 { margin: 0 0 10px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     #members { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     #members li { padding: 8px 12px; border-radius: 999px; background: var(--color-fill); color: var(--color-accent-text); font-weight: 800; }
     .empty { margin: 0; color: var(--color-text-muted); font-size: 13px; }
     .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-    .panel { overflow-y: auto; }
     #payment-methods { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
     #payment-methods li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 9rem); gap: 6px 10px; align-items: center; }
     #payment-methods label { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--color-text); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
     #payment-methods input[type="checkbox"], #payment-methods input[type="radio"] { width: 18px; height: 18px; flex: none; accent-color: var(--color-accent); }
     #payment-methods label.routing { gap: 4px; color: var(--color-text-secondary); font-size: 13px; }
     #payment-methods input[type="text"] { padding: 8px 10px; font-size: 14px; }
-    #status { margin: 0; padding: 14px 20px 0; color: var(--color-text-muted); font-size: 13px; }
+    #status { margin: 0; padding: 0 4px; color: var(--color-text-muted); font-size: 13px; }
     #status:empty { display: none; }
     #status[data-state="error"] { color: var(--color-danger); }
     #status[data-state="ready"] { color: var(--color-success); }
-    @media (max-width: 620px) {
-      main { width: min(100% - 20px, 780px); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
-      .auth { grid-template-columns: 1fr; padding: 16px; }
-      .section { padding: 16px; }
-      #status { padding: 12px 16px 0; }
-    }
   </style>
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -146,7 +92,7 @@
   </section>
 </main>
 <script src="/assets/http-auth-session.js"></script>
-<script src="/assets/app-menu.js"></script>
+<script src="/assets/app-shell.js"></script>
 <script>
   const auth = document.getElementById('auth');
   const loginName = document.getElementById('login-name');
@@ -355,15 +301,7 @@
     loginName.focus();
   }
 
-  function trackVisualViewportHeight() {
-    const applyHeight = function () {
-      document.documentElement.style.setProperty('--viewport-height', window.visualViewport.height + 'px');
-    };
-    window.visualViewport.addEventListener('resize', applyHeight);
-    applyHeight();
-  }
 
-  trackVisualViewportHeight();
   loadAll();
 </script>
 </body>

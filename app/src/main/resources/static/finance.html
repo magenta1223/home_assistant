@@ -4,52 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Home Second Brain · 지출</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app-shell.css">
   <style>
-    :root {
-      font-family: Inter, Pretendard, system-ui, sans-serif;
-      background: var(--color-bg);
-      color: var(--color-text);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100vh;
-      height: var(--viewport-height, 100dvh);
-      overflow: hidden;
-      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: var(--color-bg);
-    }
-    main {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      width: min(780px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 36px 0 calc(36px + env(safe-area-inset-bottom));
-    }
-    .panel {
-      background: var(--color-panel);
-      border: 1px solid var(--color-border-strong);
-      border-radius: 22px;
-      box-shadow: var(--shadow-panel);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-    }
-    .panel > * { flex: none; }
-    .auth {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      align-items: end;
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-subtle);
-    }
-    .auth[hidden] { display: none; }
-    .auth > div { min-width: 0; }
     label { display: block; margin-bottom: 7px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     input, button { font: inherit; }
     input {
@@ -75,31 +32,22 @@
       cursor: pointer;
     }
     button:disabled { opacity: .55; cursor: wait; }
-    .summary { padding: 20px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-subtle); }
-    .summary .month { color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
-    .summary .total { margin-top: 6px; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .summary .count { margin-top: 4px; color: var(--color-text-muted); font-size: 12px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--color-fill); }
-    .tabs button { min-width: 0; height: 34px; padding: 0 14px; border-radius: 9px; background: transparent; color: var(--color-accent-text); font-size: 13px; }
-    .tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-on-accent); }
-    #status { margin: 0; padding: 14px 20px 0; color: var(--color-text-muted); font-size: 13px; }
+    .summary { padding: 0 4px; }
+    .summary .month { color: var(--color-text-secondary); font-size: 13px; font-weight: 700; }
+    .summary .total { margin-top: 2px; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .summary .count { margin-top: 2px; color: var(--color-text-muted); font-size: 12px; }
+    .controls { display: flex; flex-direction: column; gap: 8px; margin: 14px -4px 0; }
+    .tabs { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--color-fill); }
+    .tabs button { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border-radius: 7px; background: transparent; color: var(--color-text-secondary); font-size: 13px; font-weight: 600; }
+    .tabs button[aria-selected="true"] { background: var(--color-segment-selected); color: var(--color-text); box-shadow: var(--shadow-raised); }
+    #status { margin: 0; padding: 0 4px; color: var(--color-text-muted); font-size: 13px; }
     #status:empty { display: none; }
     #status[data-state="error"] { color: var(--color-danger); }
-    #groups {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 16px 20px 20px;
-    }
-    details { flex: none; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
+    #groups { display: flex; flex-direction: column; gap: 10px; }
+    details { border-radius: 14px; background: var(--color-panel); }
     summary { list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 16px; cursor: pointer; }
     summary::-webkit-details-marker { display: none; }
-    .group-name { font-weight: 800; color: var(--color-accent-text); overflow-wrap: anywhere; }
+    .group-name { font-weight: 700; overflow-wrap: anywhere; }
     .group-total { font-weight: 800; font-variant-numeric: tabular-nums; }
     .group-meta { grid-column: 1 / -1; color: var(--color-text-muted); font-size: 12px; }
     .bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--color-fill); overflow: hidden; }
@@ -111,8 +59,8 @@
     .amount { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
     .amount.cancellation { color: var(--color-success); }
     .detail { grid-column: 1 / -1; color: var(--color-text-muted); font-size: 12px; }
-    .flow { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
-    .flow details { border-radius: 12px; }
+    .flow { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--color-panel); }
+    .flow details { border: 1px solid var(--color-border); border-radius: 12px; }
     .flow-owner { font-weight: 800; color: var(--color-text); }
     .flow-account { margin-top: 2px; color: var(--color-text-muted); font-size: 12px; overflow-wrap: anywhere; }
     .flow-line { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
@@ -121,16 +69,7 @@
     .flow-amount.incoming { color: var(--color-success); }
     .flow-remaining { padding-top: 12px; border-top: 1px solid var(--color-border); }
     .flow a { color: var(--color-accent-text); font-weight: 800; }
-    @media (max-width: 620px) {
-      main { width: min(100% - 20px, 780px); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
-      .auth { grid-template-columns: 1fr; padding: 16px; }
-      .summary { padding: 16px; }
-      #status { padding: 12px 14px 0; }
-      #groups { padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
-    }
   </style>
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -172,7 +111,7 @@
   </section>
 </main>
 <script src="/assets/http-auth-session.js"></script>
-<script src="/assets/app-menu.js"></script>
+<script src="/assets/app-shell.js"></script>
 <script>
   const auth = document.getElementById('auth');
   const loginName = document.getElementById('login-name');
@@ -393,15 +332,7 @@
     loginName.focus();
   }
 
-  function trackVisualViewportHeight() {
-    const applyHeight = function () {
-      document.documentElement.style.setProperty('--viewport-height', window.visualViewport.height + 'px');
-    };
-    window.visualViewport.addEventListener('resize', applyHeight);
-    applyHeight();
-  }
 
-  trackVisualViewportHeight();
   loadSpending();
 </script>
 </body>

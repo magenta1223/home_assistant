@@ -2,19 +2,11 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Home Second Brain · 관리</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app-shell.css">
   <style>
-    :root {
-      font-family: Inter, Pretendard, system-ui, sans-serif;
-      background: var(--color-bg);
-      color: var(--color-text);
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--color-bg); }
-    main { width: min(780px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0; }
-    .panel { background: var(--color-panel); border: 1px solid var(--color-border-strong); border-radius: 16px; }
-    .section { padding: 20px 24px; }
     h2 { margin: 0 0 12px; font-size: 1.05rem; }
     #failures, #members, #invitations { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
     #failures li, #members li, #invitations li { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; }
@@ -24,9 +16,8 @@
     .code { margin-top: 12px; font-size: 28px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
     .detail { color: var(--color-text-muted); font-size: .9rem; margin-top: 4px; }
     .empty, #status { color: var(--color-text-muted); }
+    #status:empty { display: none; }
   </style>
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -58,7 +49,7 @@
   </section>
 </main>
 <script src="/assets/http-auth-session.js"></script>
-<script src="/assets/app-menu.js"></script>
+<script src="/assets/app-shell.js"></script>
 <script>
 (function () {
   'use strict';

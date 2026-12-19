@@ -4,52 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Home Second Brain · 지식 주입</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app-shell.css">
   <style>
-    :root {
-      font-family: Inter, Pretendard, system-ui, sans-serif;
-      background: var(--color-bg);
-      color: var(--color-text);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100vh;
-      height: var(--viewport-height, 100dvh);
-      overflow: hidden;
-      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-      background: var(--color-bg);
-    }
-    main {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      width: min(780px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 36px 0 calc(36px + env(safe-area-inset-bottom));
-    }
-    .panel {
-      background: var(--color-panel);
-      border: 1px solid var(--color-border-strong);
-      border-radius: 22px;
-      box-shadow: var(--shadow-panel);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-    }
-    .panel > * { flex: none; }
-    .auth {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      align-items: end;
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-subtle);
-    }
-    .auth[hidden] { display: none; }
-    .auth > div { min-width: 0; }
     .auth label { display: block; margin-bottom: 7px; color: var(--color-text-secondary); font-size: 13px; font-weight: 800; }
     .auth input + label { margin-top: 10px; }
     input, textarea, button { font: inherit; }
@@ -79,17 +36,17 @@
     .auth-buttons { display: flex; gap: 8px; }
 
     .step { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .step-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px 0; }
+    .step-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 0 0; }
     button.back { display: grid; place-items: center; width: 36px; min-width: 36px; height: 36px; padding: 0; border-radius: 10px; background: transparent; color: var(--color-text-secondary); }
     button.back[hidden] { display: grid; visibility: hidden; }
     .back svg { width: 22px; height: 22px; }
     .progress { flex: 1; height: 4px; border-radius: 999px; background: var(--color-fill); overflow: hidden; }
     .progress > span { display: block; height: 100%; border-radius: 999px; background: var(--color-accent); }
     .step-count { min-width: 26px; color: var(--color-text-muted); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
-    .content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; width: min(100%, 560px); margin: 0 auto; padding: 28px 24px 24px; }
+    .content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; width: min(100%, 560px); margin: 0 auto; padding: 28px 4px 24px; }
     h1 { margin: 0; font-size: 24px; line-height: 1.38; letter-spacing: -0.02em; }
     .sub { margin: 8px 0 0; color: var(--color-text-muted); font-size: 15px; line-height: 1.5; }
-    .cta { flex: none; width: min(100%, 560px); margin: 0 auto; padding: 12px 20px 20px; }
+    .cta { flex: none; width: min(100%, 560px); margin: 0 auto; padding: 12px 0 0; }
     .cta button { width: 100%; height: 56px; border-radius: 16px; font-size: 17px; }
     .cta button.secondary { background: var(--color-fill); color: var(--color-accent-text); }
     .error { margin: 12px 0 0; color: var(--color-danger); font-size: 13px; }
@@ -163,21 +120,16 @@
     .note { margin: 8px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--color-accent-subtle); color: var(--color-text-secondary); font-size: 13px; line-height: 1.55; }
 
     @media (max-width: 620px) {
-      main { width: min(100% - 20px, 780px); padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); }
-      .auth { grid-template-columns: 1fr; padding: 16px; }
-      .content { padding: 24px 20px 20px; }
-      .cta { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); }
+      .content { padding: 24px 4px 20px; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app-menu.css">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
-<main>
+<main class="shell-fill">
   <section class="panel" aria-label="지식 주입">
     <div id="auth" class="auth" hidden>
       <div>
@@ -288,7 +240,7 @@
   </section>
 </main>
 <script src="/assets/http-auth-session.js"></script>
-<script src="/assets/app-menu.js"></script>
+<script src="/assets/app-shell.js"></script>
 <script>
   const MAX_FILE_BYTES = 20 * 1024 * 1024;
   const JOB_POLL_MILLIS = 3000;
@@ -657,15 +609,7 @@
     else showLogin();
   }
 
-  function trackVisualViewportHeight() {
-    const applyHeight = function () {
-      document.documentElement.style.setProperty('--viewport-height', window.visualViewport.height + 'px');
-    };
-    window.visualViewport.addEventListener('resize', applyHeight);
-    applyHeight();
-  }
 
-  trackVisualViewportHeight();
   showStep(1);
   restoreAuthentication();
 </script>

@@ -50,7 +50,7 @@
     const nav = element('nav', 'shell-tabs');
     nav.setAttribute('aria-label', '주요 기능');
     const brand = element('div', 'shell-brand');
-    brand.innerHTML = '<img src="/assets/icons/icon-192.png" alt="">Home Second Brain';
+    brand.innerHTML = '<img src="/assets/icons/icon-192.png?v=2" alt="">Home Second Brain';
     nav.append(brand, ...FEATURES.map(tabOf));
     return nav;
   }

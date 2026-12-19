@@ -3,7 +3,7 @@ self.addEventListener('push', function (event) {
   const message = event.data ? event.data.json() : { title: 'Home Second Brain', body: '', path: '/' };
   event.waitUntil(self.registration.showNotification(message.title, {
     body: message.body,
-    icon: '/assets/icons/icon-192.png',
+    icon: '/assets/icons/icon-192.png?v=2',
     data: { path: message.path }
   }));
 });

@@ -194,9 +194,26 @@ async function remove() {
   }
 }
 
+async function reportPushDiagnostic(stage: string) {
+  const state = await navigator.permissions?.query({ name: 'notifications' }).then((s) => s.state, (e) => `err:${e}`);
+  const values = new URLSearchParams({
+    stage,
+    permission: 'Notification' in window ? Notification.permission : 'none',
+    state: String(state),
+    standalone: String(matchMedia('(display-mode: standalone)').matches),
+    activation: String(navigator.userActivation?.isActive),
+    visible: document.visibilityState,
+    top: String(window.top === window),
+    ua: navigator.userAgent,
+  });
+  fetch(`/api/push/diagnostic?${values}`).catch(() => undefined);
+}
+
 async function turnOnPush() {
   try {
     pushStep.value = 'asking';
+    reportPushDiagnostic('tap');
+    setTimeout(() => reportPushDiagnostic('after5s'), 5000);
     await askNotificationPermission();
     pushStep.value = 'subscribing';
     await subscribeToPush();

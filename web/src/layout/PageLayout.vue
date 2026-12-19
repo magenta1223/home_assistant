@@ -4,9 +4,9 @@ import { ref } from 'vue';
 import AccountButton from './AccountButton.vue';
 
 /**
- * A page with a large title that shrinks into the bar on top as the content scrolls, and the account button. Content goes
- * in the default slot; the actions slot puts the page's own buttons before the account button, and the footer slot stays
- * below the content, such as a message composer.
+ * A page with its title in a one-line bar on top, beside the account button. Content goes in the default slot; the
+ * actions slot puts the page's own buttons before the account button, and the footer slot stays below the content, such
+ * as a message composer.
  */
 defineProps<{ title: string }>();
 
@@ -32,11 +32,6 @@ defineExpose({ scrollToBottom });
       </ion-toolbar>
     </ion-header>
     <ion-content ref="content" fullscreen>
-      <ion-header collapse="condense">
-        <ion-toolbar>
-          <ion-title size="large">{{ title }}</ion-title>
-        </ion-toolbar>
-      </ion-header>
       <slot />
     </ion-content>
     <ion-footer v-if="$slots.footer" class="ion-no-border">

@@ -4,7 +4,7 @@
   --ion-background-color: #f2f2f7;
   --ion-background-color-rgb: 242, 242, 247;
   --ion-item-background: #fff;
-  /* The bar a large title shrinks into is the page's own background, as on an iOS grouped list. */
+  /* The bar on top is the page's own background, as on an iOS grouped list. */
   --ion-toolbar-background: var(--ion-background-color);
 
   --ion-color-primary: #007aff;

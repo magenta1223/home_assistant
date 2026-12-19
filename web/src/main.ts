@@ -4,6 +4,7 @@ import App from './App.vue';
 import { router } from './router';
 import { onUnauthorized } from './api/http';
 import { rememberSignedIn } from './session';
+import { fitAppToVisibleViewport } from './visibleViewport';
 
 import '@ionic/vue/css/core.css';
 import '@ionic/vue/css/normalize.css';
@@ -21,4 +22,5 @@ onUnauthorized(() => {
 // The iOS look on every device, so an Android phone shows the same screens as an iPhone.
 const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(router);
 
+fitAppToVisibleViewport();
 router.isReady().then(() => app.mount('#app'));

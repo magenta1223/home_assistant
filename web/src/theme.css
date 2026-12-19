@@ -42,6 +42,13 @@
   }
 }
 
+/* The app fills only what the user can see, above an on-screen keyboard (see visibleViewport.ts). */
+ion-app {
+  top: var(--visible-top, 0px);
+  bottom: auto;
+  height: var(--visible-height, 100%);
+}
+
 ion-tab-bar {
   width: min(100% - 24px, 440px);
   height: 62px;

@@ -1,0 +1,53 @@
+/* Apple system colors and grouped-list backgrounds over the Ionic palette, and the tab bar floating above the content. */
+:root {
+  --ion-font-family: Inter, Pretendard, system-ui, sans-serif;
+  --ion-background-color: #f2f2f7;
+  --ion-background-color-rgb: 242, 242, 247;
+  --ion-item-background: #fff;
+
+  --ion-color-primary: #007aff;
+  --ion-color-primary-rgb: 0, 122, 255;
+  --ion-color-primary-contrast: #fff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #006be0;
+  --ion-color-primary-tint: #1a87ff;
+
+  --ion-color-danger: #ff3b30;
+  --ion-color-danger-rgb: 255, 59, 48;
+  --ion-color-danger-contrast: #fff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #e0342a;
+  --ion-color-danger-tint: #ff4f45;
+
+  --floating-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-background-color: #000;
+    --ion-background-color-rgb: 0, 0, 0;
+    --ion-item-background: #1c1c1e;
+
+    --ion-color-primary: #0a84ff;
+    --ion-color-primary-rgb: 10, 132, 255;
+    --ion-color-primary-shade: #0974e0;
+    --ion-color-primary-tint: #2390ff;
+
+    --ion-color-danger: #ff453a;
+    --ion-color-danger-rgb: 255, 69, 58;
+    --ion-color-danger-shade: #e03d33;
+    --ion-color-danger-tint: #ff584e;
+
+    --floating-shadow: 0 8px 28px rgba(0, 0, 0, .6);
+  }
+}
+
+ion-tab-bar {
+  width: min(100% - 24px, 440px);
+  height: 62px;
+  margin: 0 auto calc(12px + var(--ion-safe-area-bottom, 0px));
+  padding-bottom: 0;
+  border: 0;
+  border-radius: 31px;
+  box-shadow: var(--floating-shadow);
+}

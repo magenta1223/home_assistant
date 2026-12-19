@@ -183,6 +183,36 @@ class StaticPagesTest {
     }
 
     @Test
+    fun `the admin page is served by the web app document`() = testApplication {
+        application {
+            configureRoutes(
+                unusedAnalysis,
+                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
+                households = FixedHouseholds(),
+                authentication = UnusedAuthentication,
+                importFinanceTransactions = UnusedFinanceImport,
+                findMonthlySpending = UnusedMonthlySpending,
+                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
+                paymentMethodSettings = UnusedPaymentMethodSettings,
+                routingAccounts = UnusedRoutingAccounts,
+                importBacklog = UnusedImportBacklog,
+                chat = UnusedChat,
+                contextAccess = UnusedContextAccess,
+                searchMemory = UnusedSearchMemory,
+                findTransactions = UnusedFindTransactions,
+                todos = UnusedTodos,
+                pushSubscriptions = UnusedPushSubscriptions,
+            )
+        }
+
+        val response = client.get("/admin")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.contentType()!!.match(ContentType.Text.Html))
+        assertTrue(response.bodyAsText().contains("<div id=\"app\"></div>"))
+    }
+
+    @Test
     fun `the bare address leads to the conversation page`() = testApplication {
         application {
             configureRoutes(

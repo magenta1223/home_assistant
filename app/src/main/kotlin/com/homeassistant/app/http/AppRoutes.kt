@@ -40,7 +40,9 @@ import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
+import io.ktor.server.http.content.resolveResource
 import io.ktor.server.http.content.staticResources
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
@@ -49,6 +51,9 @@ internal const val ROUTE_CONTEXT_TOOLS = "/mcp"
 
 /** The page a visitor lands on when they open the bare address. */
 internal const val ROUTE_HOME_PAGE = "/conversation"
+
+/** The paths of the web app built from web/, all answered by its one document, which routes them in the browser. */
+private val WEB_APP_PAGES = listOf("/admin")
 
 /**
  * Serves the pages, sign-in, and the protected API. Every protected route except the session check and the household
@@ -80,6 +85,7 @@ fun Application.configureRoutes(
         healthRoutes(readiness)
         // The pages and their scripts under resources/static, served at their own paths without the .html suffix.
         staticResources("/", "static") { extensions("html") }
+        for (page in WEB_APP_PAGES) get(page) { call.respond(call.resolveResource("index.html", "static")!!) }
         get("/") { call.respondRedirect(ROUTE_HOME_PAGE) }
         publicLoginRoutes(authentication)
         authenticate(*HTTP_AUTHENTICATION_NAMES) {

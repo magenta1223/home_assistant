@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))
     implementation(project(":platform:web"))
+    implementation(project(":web"))
     implementation(project(":feature:identity:impl"))
     implementation(project(":feature:finance:impl"))
     implementation(project(":feature:sourceimport:impl"))

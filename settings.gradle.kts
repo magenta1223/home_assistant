@@ -4,7 +4,7 @@ plugins {
 
 rootProject.name = "homeAssistant-backend"
 
-include(":app", ":shared-kernel", ":architecture-test")
+include(":app", ":shared-kernel", ":architecture-test", ":web")
 
 include(":platform:runtime", ":platform:llm", ":platform:persistence", ":platform:web")
 include(":platform:notification:api", ":platform:notification:impl")

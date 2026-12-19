@@ -37,7 +37,7 @@ defineExpose({ scrollToBottom });
       </ion-header>
       <slot />
     </ion-content>
-    <ion-footer v-if="$slots.footer" translucent>
+    <ion-footer v-if="$slots.footer" class="ion-no-border">
       <slot name="footer" />
     </ion-footer>
   </ion-page>

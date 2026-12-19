@@ -25,3 +25,13 @@ const FEATURES = [
     </ion-tabs>
   </ion-page>
 </template>
+
+<style>
+/* On a touch screen, typing into a page's footer, such as the message composer, brings up the on-screen keyboard, so the
+   tab bar steps aside and the footer sits right on the keyboard. */
+@media (pointer: coarse) {
+  ion-tabs:has(ion-footer ion-textarea:focus-within) ion-tab-bar {
+    display: none;
+  }
+}
+</style>

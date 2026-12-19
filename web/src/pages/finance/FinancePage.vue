@@ -26,31 +26,32 @@ const status = ref<{ message: string; tone?: 'error' }>({ message: '' });
 onIonViewWillEnter(load);
 watch([scope, view], load);
 
-/** Loads this month's spending or routing flow for the chosen scope and view; a caller in no household is sent to join one. */
+/**
+ * Loads this month's spending for the chosen scope, grouped as the view asks, and the routing flow when that view is
+ * chosen; the spending stays on top in every view. What is shown stays until the new figures arrive. A caller in no
+ * household is sent to join one.
+ */
 async function load() {
-  status.value = { message: '불러오는 중…' };
+  if (!spending.value) status.value = { message: '불러오는 중…' };
   try {
-    if (view.value === 'routingFlow') {
-      routingFlow.value = await findMonthlyRoutingFlow(thisMonth, scope.value);
-      spending.value = null;
-    } else {
-      spending.value = await findMonthlySpending(thisMonth, view.value, scope.value);
-      routingFlow.value = null;
-    }
-    status.value = { message: spending.value?.groups.length === 0 ? '이번 달 지출이 없습니다.' : '' };
+    const showsFlow = view.value === 'routingFlow';
+    const [loadedSpending, loadedFlow] = await Promise.all([
+      findMonthlySpending(thisMonth, view.value === 'routingFlow' ? 'category' : view.value, scope.value),
+      showsFlow ? findMonthlyRoutingFlow(thisMonth, scope.value) : null,
+    ]);
+    spending.value = loadedSpending;
+    routingFlow.value = loadedFlow;
+    status.value = { message: !showsFlow && loadedSpending.groups.length === 0 ? '이번 달 지출이 없습니다.' : '' };
   } catch (error) {
     if (isOutsideHousehold(error)) await router.replace('/family');
     else status.value = { message: '지출을 불러오지 못했습니다. 잠시 후 다시 시도하세요.', tone: 'error' };
   }
 }
 
-const shown = computed(() => spending.value ?? routingFlow.value);
-
 const heading = computed(() => {
-  if (!shown.value) return '';
-  const [year, month] = shown.value.month.split('-');
-  const whose = shown.value.members.length > 1 ? '가족 ' : '';
-  return `${year}년 ${Number(month)}월 ${whose}${routingFlow.value ? '자금 흐름' : '지출'}`;
+  if (!spending.value) return '';
+  const [year, month] = spending.value.month.split('-');
+  return `${year}년 ${Number(month)}월 ${spending.value.members.length > 1 ? '가족 ' : ''}지출`;
 });
 
 const wonGroups = computed(() => spending.value?.groups.filter((group) => group.currency === 'KRW') ?? []);
@@ -58,7 +59,6 @@ const wonGroups = computed(() => spending.value?.groups.filter((group) => group.
 const total = computed(() => spending.value ? money(wonGroups.value.reduce((sum, group) => sum + group.total, 0), 'KRW') : '');
 
 const summary = computed(() => {
-  if (routingFlow.value) return 'routing 계좌에 들어온 돈과 나간 돈';
   if (!spending.value) return '';
   const count = spending.value.groups.reduce((sum, group) => sum + group.count, 0);
   const members = spending.value.members.length > 1 ? ` · ${spending.value.members.join(', ')}` : '';
@@ -144,69 +144,72 @@ function currentMonth(): string {
     </div>
     <page-status :message="status.message" :tone="status.tone" />
 
-    <ion-accordion-group v-if="spending" :key="`${scope}-${view}`" :value="spending.groups[0]?.name" expand="inset">
-      <money-group
-        v-for="group in spending.groups"
-        :key="group.name + group.currency"
-        :name="group.name"
-        :total="money(group.total, group.currency)"
-        :meta="spendingMeta(group)"
-        :share="shareOfLargest(group)"
-      >
-        <transaction-row
-          v-for="(transaction, index) in group.transactions"
-          :key="index"
-          :description="transaction.description"
-          :amount="transaction.amount"
-          :currency="transaction.currency"
-          :detail="spendingDetail(transaction)"
-        />
-      </money-group>
-    </ion-accordion-group>
+    <transition name="swap" mode="out-in">
+      <ion-accordion-group v-if="spending && !routingFlow" :key="`${scope}-${view}`" :value="spending.groups[0]?.name" expand="inset">
+        <money-group
+          v-for="group in spending.groups"
+          :key="group.name + group.currency"
+          :name="group.name"
+          :total="money(group.total, group.currency)"
+          :meta="spendingMeta(group)"
+          :share="shareOfLargest(group)"
+        >
+          <transaction-row
+            v-for="(transaction, index) in group.transactions"
+            :key="index"
+            :description="transaction.description"
+            :amount="transaction.amount"
+            :currency="transaction.currency"
+            :detail="spendingDetail(transaction)"
+          />
+        </money-group>
+      </ion-accordion-group>
 
-    <template v-if="routingFlow">
-      <section v-for="flow in routingFlow.flows" :key="flow.owner ?? ''" class="flow">
-        <div class="flow-owner">{{ flow.owner || '나' }}</div>
-        <div class="flow-account">routing 계좌 · {{ flow.routingAccount || '미지정' }}</div>
-        <p v-if="!flow.routingAccount" class="flow-detail">
-          routing 계좌를 정하세요. <router-link to="/family">가족 페이지에서 정하기</router-link>
-        </p>
-        <template v-else>
-          <div class="flow-line">
-            <span class="flow-label">들어온 돈</span>
-            <span class="flow-amount incoming">{{ signedTotals(flow.incoming) }}</span>
-            <span class="flow-detail">{{ incomingDetail(flow) }}</span>
-          </div>
-          <div class="flow-line">
-            <span class="flow-label">나간 돈</span>
-            <span class="flow-amount">{{ signedTotals(flow.outgoing) }}</span>
-          </div>
-          <ion-accordion-group>
-            <money-group
-              v-for="group in flow.outgoing"
-              :key="group.majorCategory + group.currency"
-              :name="group.majorCategory"
-              :total="money(group.total, group.currency)"
-              :meta="`${group.count}건 · ${Math.round(outgoingShare(flow, group) * 100)}%`"
-              :share="outgoingShare(flow, group)"
-            >
-              <transaction-row
-                v-for="(transaction, index) in group.transactions"
-                :key="index"
-                :description="transaction.description"
-                :amount="transaction.amount"
-                :currency="transaction.currency"
-                :detail="routingDetail(transaction)"
-              />
-            </money-group>
-          </ion-accordion-group>
-          <div class="flow-line flow-remaining">
-            <span class="flow-label">이번 달 남은 돈</span>
-            <span class="flow-amount">{{ remaining(flow) }}</span>
-          </div>
-        </template>
-      </section>
-    </template>
+      <div v-else-if="routingFlow" :key="`${scope}-flow`">
+        <p class="flow-intro">routing 계좌에 들어온 돈과 나간 돈</p>
+        <section v-for="flow in routingFlow.flows" :key="flow.owner ?? ''" class="flow">
+          <div class="flow-owner">{{ flow.owner || '나' }}</div>
+          <div class="flow-account">routing 계좌 · {{ flow.routingAccount || '미지정' }}</div>
+          <p v-if="!flow.routingAccount" class="flow-detail">
+            routing 계좌를 정하세요. <router-link to="/family">가족 페이지에서 정하기</router-link>
+          </p>
+          <template v-else>
+            <div class="flow-line">
+              <span class="flow-label">들어온 돈</span>
+              <span class="flow-amount incoming">{{ signedTotals(flow.incoming) }}</span>
+              <span class="flow-detail">{{ incomingDetail(flow) }}</span>
+            </div>
+            <div class="flow-line">
+              <span class="flow-label">나간 돈</span>
+              <span class="flow-amount">{{ signedTotals(flow.outgoing) }}</span>
+            </div>
+            <ion-accordion-group>
+              <money-group
+                v-for="group in flow.outgoing"
+                :key="group.majorCategory + group.currency"
+                :name="group.majorCategory"
+                :total="money(group.total, group.currency)"
+                :meta="`${group.count}건 · ${Math.round(outgoingShare(flow, group) * 100)}%`"
+                :share="outgoingShare(flow, group)"
+              >
+                <transaction-row
+                  v-for="(transaction, index) in group.transactions"
+                  :key="index"
+                  :description="transaction.description"
+                  :amount="transaction.amount"
+                  :currency="transaction.currency"
+                  :detail="routingDetail(transaction)"
+                />
+              </money-group>
+            </ion-accordion-group>
+            <div class="flow-line flow-remaining">
+              <span class="flow-label">이번 달 남은 돈</span>
+              <span class="flow-amount">{{ remaining(flow) }}</span>
+            </div>
+          </template>
+        </section>
+      </div>
+    </transition>
   </page-layout>
 </template>
 
@@ -220,6 +223,10 @@ function currentMonth(): string {
 .month { color: var(--ion-color-medium); font-size: 13px; font-weight: 600; }
 .total { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .count { margin-bottom: 4px; color: var(--ion-color-medium); font-size: 12px; }
+.flow-intro { margin: 4px 20px 8px; color: var(--ion-color-medium); font-size: 13px; }
+.swap-enter-active, .swap-leave-active { transition: opacity .18s ease, transform .18s ease; }
+.swap-enter-from { opacity: 0; transform: translateY(6px); }
+.swap-leave-to { opacity: 0; }
 .flow {
   display: flex;
   flex-direction: column;

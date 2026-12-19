@@ -118,20 +118,32 @@ async function showNewest() {
 .user .bubble { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); }
 .pending .bubble { color: var(--ion-color-medium); }
 .failed .bubble { color: var(--ion-color-danger); }
+.composer {
+  --background: transparent;
+  --border-width: 0;
+  padding: 8px 12px;
+}
 .composer form {
   display: flex;
   align-items: flex-end;
-  gap: 4px;
-  padding: 0 4px 0 12px;
+  padding: 2px 2px 2px 16px;
+  border-radius: 22px;
+  background: var(--ion-item-background);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
 }
 .composer ion-textarea {
-  --padding-start: 14px;
-  --padding-end: 14px;
+  --padding-top: 9px;
+  --padding-bottom: 9px;
   max-height: 140px;
-  border-radius: 20px;
-  background: var(--ion-item-background);
+  min-height: 0;
 }
-.composer ion-icon { font-size: 34px; }
+.composer ion-button {
+  --padding-start: 4px;
+  --padding-end: 4px;
+  height: 40px;
+  margin: 0;
+}
+.composer ion-icon { font-size: 32px; }
 @keyframes appear {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }

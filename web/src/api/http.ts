@@ -15,12 +15,16 @@ export function onUnauthorized(handler: () => void): void {
   unauthorizedHandler = handler;
 }
 
-/** Calls an API route and returns its JSON body, or undefined for 204 No Content; throws {@link HttpError} for any other non-2xx answer. */
+/**
+ * Calls an API route and returns its JSON body, or undefined for an answer with no body, such as 204 No Content or a bare
+ * 201 Created; throws {@link HttpError} for any non-2xx answer.
+ */
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (response.status === 401) unauthorizedHandler();
   if (!response.ok) throw new HttpError(response.status, await serverMessageOf(response));
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 /** A request that sends [body] as JSON with [method]. */

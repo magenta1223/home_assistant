@@ -44,7 +44,6 @@
 
 /* The app fills only what the user can see, above an on-screen keyboard (see visibleViewport.ts). */
 ion-app {
-  top: var(--visible-top, 0px);
   bottom: auto;
   height: var(--visible-height, 100%);
 }

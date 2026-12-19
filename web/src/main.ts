@@ -19,8 +19,10 @@ onUnauthorized(() => {
   router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } });
 });
 
-// The iOS look on every device, so an Android phone shows the same screens as an iPhone.
-const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(router);
+// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The app already fits above an
+// on-screen keyboard (fitAppToVisibleViewport), so Ionic's own iOS keyboard shims, which move a focused field and pad
+// the content, would move the page a second time.
+const app = createApp(App).use(IonicVue, { mode: 'ios', scrollAssist: false, scrollPadding: false }).use(router);
 
 fitAppToVisibleViewport();
 router.isReady().then(() => app.mount('#app'));

@@ -57,8 +57,7 @@ async function whenAllowedInSettings(): Promise<void> {
 
 /** Subscribes this browser, once notifications are allowed, to the server's notifications through /sw.js. */
 export async function subscribeToPush(): Promise<void> {
-  const registration = await navigator.serviceWorker.register('/sw.js');
-  await navigator.serviceWorker.ready;
+  const registration = await navigator.serviceWorker.ready;
   try {
     const { applicationServerKey } = await request<{ applicationServerKey: string }>('/api/push/key');
     const subscription = await registration.pushManager.subscribe({

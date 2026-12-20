@@ -25,4 +25,6 @@ onUnauthorized(() => {
 const app = createApp(App).use(IonicVue, { mode: 'ios', scrollAssist: false, scrollPadding: false }).use(router);
 
 markOnScreenKeyboard();
+// The service worker shows notifications and receives files shared to the installed app, so it runs from the first visit.
+navigator.serviceWorker?.register('/sw.js');
 router.isReady().then(() => app.mount('#app'));

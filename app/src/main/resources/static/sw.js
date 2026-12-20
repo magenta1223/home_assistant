@@ -16,3 +16,22 @@ self.addEventListener('notificationclick', function (event) {
     return open ? open.focus() : self.clients.openWindow(url);
   }));
 });
+
+// Keeps a KakaoTalk export shared from the phone's share sheet (manifest share_target) and opens the knowledge page,
+// which takes it from SHARED_FILES; the names are repeated in web/src/pages/knowledge/sharedKakaoExport.ts.
+const SHARED_FILES = 'shared-files';
+const SHARED_KAKAO_EXPORT = '/shared/kakao-export';
+
+self.addEventListener('fetch', function (event) {
+  const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.pathname === '/share-target') event.respondWith(keepSharedKakaoExport(event.request));
+});
+
+async function keepSharedKakaoExport(request) {
+  const file = (await request.formData()).get('file');
+  if (file instanceof File) {
+    const cache = await caches.open(SHARED_FILES);
+    await cache.put(SHARED_KAKAO_EXPORT, new Response(file, { headers: { 'X-File-Name': encodeURIComponent(file.name) } }));
+  }
+  return Response.redirect(new URL('/knowledge?shared=kakao', self.location.origin).href, 303);
+}

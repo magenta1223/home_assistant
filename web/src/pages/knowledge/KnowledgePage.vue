@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   IonButton, IonCheckbox, IonIcon, IonInput, IonItem, IonLabel, IonList, IonNote, IonProgressBar, IonRadio, IonRadioGroup,
   IonSegment, IonSegmentButton, IonTextarea, IonToolbar, onIonViewDidLeave, onIonViewWillEnter,
@@ -10,6 +10,7 @@ import PageLayout from '../../layout/PageLayout.vue';
 import PageStatus from '../../layout/PageStatus.vue';
 import ImportJobProgress from './ImportJobProgress.vue';
 import { MAX_FILE_BYTES, fileSize, isTextFile, readUpload, type Upload } from './uploadFile';
+import { takeSharedKakaoExport } from './sharedKakaoExport';
 import { listMembers, type HouseholdMember } from '../../api/household';
 import { findImportJob, submitImport, type AcceptedImport, type ImportJob } from '../../api/knowledge';
 
@@ -46,6 +47,7 @@ const KINDS: Record<Kind, { name: string; summary: string; icon: string; title: 
 const INPUT_STEPS = 4;
 const JOB_POLL_MILLIS = 3000;
 
+const route = useRoute();
 const router = useRouter();
 const fileInput = ref<HTMLInputElement | null>(null);
 const members = ref<HouseholdMember[]>([]);
@@ -61,10 +63,14 @@ const submitting = ref(false);
 const submitted = ref<{ accepted: AcceptedImport; job: ImportJob } | null>(null);
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Loads the members who may be chosen to see the record; a caller in no household is sent to join one. */
+/**
+ * Loads the members who may be chosen to see the record; a caller in no household is sent to join one. Opened from the
+ * share sheet, it starts on the shared KakaoTalk export.
+ */
 onIonViewWillEnter(async () => {
   members.value = await listMembers();
   if (members.value.length === 0) await router.replace('/family');
+  else if (route.query.shared === 'kakao') await openSharedKakaoExport();
 });
 onIonViewDidLeave(stopPolling);
 
@@ -99,11 +105,25 @@ function chooseKind(chosen: Kind) {
   step.value = 2;
 }
 
+/** Starts a KakaoTalk record over on the export shared from the phone's share sheet, if one is waiting. */
+async function openSharedKakaoExport() {
+  await router.replace('/knowledge');
+  const file = await takeSharedKakaoExport();
+  if (!file) return;
+  startOver();
+  chooseKind('KAKAO');
+  await acceptFile(file);
+}
+
 async function pickFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   (event.target as HTMLInputElement).value = '';
   error.value = '';
-  if (!file) return;
+  if (file) await acceptFile(file);
+}
+
+/** Takes [file] as the upload when it fits the chosen kind, and names the record after it; otherwise says why not. */
+async function acceptFile(file: File) {
   if (file.size > MAX_FILE_BYTES) {
     error.value = '파일은 20MB 이하여야 합니다.';
     return;

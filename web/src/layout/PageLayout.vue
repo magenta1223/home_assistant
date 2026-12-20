@@ -31,7 +31,7 @@ defineExpose({ scrollToBottom });
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content ref="content" fullscreen>
+    <ion-content ref="content" class="page-content" fullscreen>
       <slot />
     </ion-content>
     <ion-footer v-if="$slots.footer" class="ion-no-border">
@@ -39,3 +39,13 @@ defineExpose({ scrollToBottom });
     </ion-footer>
   </ion-page>
 </template>
+
+<style scoped>
+/* Every page's content starts the same distance below the bar, so a page that opens with an inset list drops its margin. */
+.page-content {
+  --padding-top: 16px;
+}
+:slotted(.list-inset:first-child) {
+  margin-top: 0;
+}
+</style>

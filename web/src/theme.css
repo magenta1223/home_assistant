@@ -44,12 +44,6 @@
   }
 }
 
-/* The app fills only what the user can see, above an on-screen keyboard (see onScreenKeyboard.ts). */
-ion-app {
-  bottom: auto;
-  height: var(--visible-height, 100%);
-}
-
 ion-tab-bar {
   width: min(100% - 24px, 440px);
   height: 62px;
@@ -75,7 +69,7 @@ ion-fab.fab-horizontal-end {
 ion-tabs ion-router-outlet > .ion-page > ion-content {
   animation: tab-enter .24s ease-out;
 }
-/* The tab bar steps aside while an on-screen keyboard is up, and fades back in once the keyboard is gone. */
+/* The tab bar steps aside while an on-screen keyboard is up (see keyboardState.ts), and fades back in once it is gone. */
 ion-tab-bar {
   animation: tab-bar-return .2s ease-out;
 }

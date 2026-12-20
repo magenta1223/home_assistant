@@ -4,7 +4,7 @@ import App from './App.vue';
 import { router } from './router';
 import { onUnauthorized } from './api/http';
 import { rememberSignedIn } from './session';
-import { fitAppAboveOnScreenKeyboard } from './onScreenKeyboard';
+import { markOnScreenKeyboard } from './keyboardState';
 
 import '@ionic/vue/css/core.css';
 import '@ionic/vue/css/normalize.css';
@@ -19,10 +19,10 @@ onUnauthorized(() => {
   router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } });
 });
 
-// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The app already fits above an
-// on-screen keyboard (fitAppAboveOnScreenKeyboard), so Ionic's own iOS keyboard shims, which move a focused field and pad
-// the content, would move the page a second time.
+// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The browser shrinks the page
+// for an on-screen keyboard (interactive-widget in index.html), so Ionic's own iOS keyboard shims, which move a focused
+// field and pad the content, would move the page a second time.
 const app = createApp(App).use(IonicVue, { mode: 'ios', scrollAssist: false, scrollPadding: false }).use(router);
 
-fitAppAboveOnScreenKeyboard();
+markOnScreenKeyboard();
 router.isReady().then(() => app.mount('#app'));

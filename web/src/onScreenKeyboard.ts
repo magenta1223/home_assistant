@@ -25,4 +25,35 @@ export function fitAppAboveOnScreenKeyboard(viewport: VisualViewport | null = wi
   viewport.addEventListener('resize', fit);
   viewport.addEventListener('scroll', fit);
   fit();
+  recordKeyboardDiagnostic(viewport);
+}
+
+// Temporary: records how the screen moves for 3 seconds after a text field is focused and sends it in a request path.
+function recordKeyboardDiagnostic(viewport: VisualViewport) {
+  let recording = false;
+  document.addEventListener('focusin', (event) => {
+    if (recording || !(event.target instanceof HTMLTextAreaElement)) return;
+    recording = true;
+    const start = performance.now();
+    const samples: string[] = [];
+    const sample = (tag: string) => samples.push([
+      tag, Math.round(performance.now() - start), Math.round(viewport.height), Math.round(viewport.offsetTop),
+      window.innerHeight, Math.round(window.scrollY), document.documentElement.classList.contains('keyboard-open') ? 1 : 0,
+    ].join('.'));
+    const onResize = () => sample('r');
+    const onViewportScroll = () => sample('v');
+    const onWindowScroll = () => sample('w');
+    viewport.addEventListener('resize', onResize);
+    viewport.addEventListener('scroll', onViewportScroll);
+    window.addEventListener('scroll', onWindowScroll);
+    const poll = setInterval(() => sample('p'), 100);
+    setTimeout(() => {
+      clearInterval(poll);
+      viewport.removeEventListener('resize', onResize);
+      viewport.removeEventListener('scroll', onViewportScroll);
+      window.removeEventListener('scroll', onWindowScroll);
+      fetch(`/api/diagnostic/keyboard/${samples.join('~')}`).catch(() => undefined);
+      recording = false;
+    }, 3000);
+  });
 }

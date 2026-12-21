@@ -26,9 +26,8 @@ class EpisodeSearcherTest {
     fun `readable episodes come nearest the question first, up to the limit`() {
         val fixture = Fixture(mapOf("north" to north, "east" to east, "near east" to nearEast))
 
-        val matches = fixture.searcher(limit = 2).search(user, "  question  ")
+        val matches = fixture.searcher(limit = 2).search(user, east)
 
-        assertEquals(listOf("question"), fixture.queries)
         assertEquals(listOf(2, 3), matches.map { it.id })
     }
 
@@ -36,21 +35,18 @@ class EpisodeSearcherTest {
     fun `an episode is embedded once and then read from the store`() {
         val fixture = Fixture(mapOf("east" to east))
 
-        fixture.searcher().search(user, "q")
-        fixture.searcher().search(user, "q")
+        fixture.searcher().search(user, east)
+        fixture.searcher().search(user, east)
 
         assertEquals(listOf("east"), fixture.generated)
     }
 
     @Test
-    fun `no readable episode needs no embedding`() {
-        val empty = Fixture(emptyMap())
-        assertTrue(empty.searcher().search(user, "q").isEmpty())
-        assertTrue(empty.queries.isEmpty())
+    fun `no readable episode finds nothing`() {
+        assertTrue(Fixture(emptyMap()).searcher().search(user, east).isEmpty())
     }
 
     private inner class Fixture(private val vectors: Map<String, EmbeddingVector>) {
-        val queries = mutableListOf<String>()
         val generated = mutableListOf<String>()
         private val stored = mutableMapOf<EpisodeEmbeddingKey, Embedding<EpisodeEmbeddingKey>>()
         private val episodes = vectors.keys.mapIndexed { index, content ->
@@ -61,7 +57,7 @@ class EpisodeSearcherTest {
             override val space = EmbeddingSpace("test", "passage:v1")
             override fun isAvailable() = true
             override fun embedDocument(text: String) = vectors.getValue(text).also { generated.add(text) }
-            override fun embedQuery(text: String): EmbeddingVector { queries.add(text); return east }
+            override fun embedQuery(text: String) = error("search takes the embedded question")
         }
 
         fun searcher(limit: Int = 10) = EpisodeSearcher(
@@ -69,9 +65,8 @@ class EpisodeSearcherTest {
                 override fun findVisibleTo(viewer: Viewer) = episodes
                 override fun save(batch: EpisodeBatch) = error("search never saves episodes")
             },
-            embeddings,
             PrepareEpisodeEmbedding(embeddings, object : EpisodeEmbeddingRepository {
-                override fun find(key: EpisodeEmbeddingKey) = stored[key]
+                override fun findAll(keys: Collection<EpisodeEmbeddingKey>) = keys.mapNotNull { stored[it] }
                 override fun save(embedding: Embedding<EpisodeEmbeddingKey>) = stored.getOrPut(embedding.key) { embedding }
             }),
             limit,

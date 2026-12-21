@@ -52,6 +52,15 @@ class XMemorySearchServiceTest {
     }
 
     @Test
+    fun `the trimmed question is embedded once for both searches`() {
+        val memory = Memory(components = listOf("likes tea" to east), episodes = listOf(Triple("bought tea", 0L, east)))
+
+        memory.service().search(MEMBER, "  question  ")
+
+        assertEquals(listOf("question"), memory.queries)
+    }
+
+    @Test
     fun `a user who can read nothing related finds nothing`() {
         val memory = Memory(components = listOf("likes tea" to east), episodes = listOf(Triple("bought tea", 0L, east)))
 
@@ -70,14 +79,15 @@ class XMemorySearchServiceTest {
         private val storedEpisodes = episodes.mapIndexed { index, (content, savedAt, _) ->
             Episode(index + 1, "creator", "title", content, AccessControl.HOUSEHOLD, listOf(1), savedAt)
         }
+        val queries = mutableListOf<String>()
         private val embeddings = object : EmbeddingGenerator {
             override val space = EmbeddingSpace("test", "passage:v1")
             override fun isAvailable() = true
             override fun embedDocument(text: String) = vectors.getValue(text)
-            override fun embedQuery(text: String) = east
+            override fun embedQuery(text: String) = east.also { queries.add(text) }
         }
 
-        fun service() = XMemorySearchService(componentSearcher(), episodeSearcher()) { if (it == MEMBER) HOME else null }
+        fun service() = XMemorySearchService(componentSearcher(), episodeSearcher(), embeddings) { if (it == MEMBER) HOME else null }
 
         private fun componentSearcher(): ComponentSearcher {
             val stored = mutableMapOf<ComponentEmbeddingKey, Embedding<ComponentEmbeddingKey>>()
@@ -94,9 +104,8 @@ class XMemorySearchServiceTest {
                     override fun findVisibleTo(viewer: Viewer) = emptyList<StoredGroup>()
                     override fun save(change: GroupChange) = error("search never saves Groups")
                 },
-                embeddings,
                 PrepareComponentEmbedding(embeddings, object : ComponentEmbeddingRepository {
-                    override fun find(key: ComponentEmbeddingKey) = stored[key]
+                    override fun findAll(keys: Collection<ComponentEmbeddingKey>) = keys.mapNotNull { stored[it] }
                     override fun save(embedding: Embedding<ComponentEmbeddingKey>) = stored.getOrPut(embedding.key) { embedding }
                 }),
             )
@@ -109,9 +118,8 @@ class XMemorySearchServiceTest {
                     override fun findVisibleTo(viewer: Viewer) = if (viewer == MEMBER_VIEWER) storedEpisodes else emptyList()
                     override fun save(batch: EpisodeBatch) = error("search never saves episodes")
                 },
-                embeddings,
                 PrepareEpisodeEmbedding(embeddings, object : EpisodeEmbeddingRepository {
-                    override fun find(key: EpisodeEmbeddingKey) = stored[key]
+                    override fun findAll(keys: Collection<EpisodeEmbeddingKey>) = keys.mapNotNull { stored[it] }
                     override fun save(embedding: Embedding<EpisodeEmbeddingKey>) = stored.getOrPut(embedding.key) { embedding }
                 }),
             )

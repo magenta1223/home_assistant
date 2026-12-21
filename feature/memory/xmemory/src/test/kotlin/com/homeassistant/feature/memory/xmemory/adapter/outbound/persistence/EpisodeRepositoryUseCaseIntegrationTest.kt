@@ -57,17 +57,16 @@ class EpisodeRepositoryUseCaseIntegrationTest {
                 override fun embedQuery(text: String) = east
             }
             val search = ComponentSearcher(
-                ComponentRepositoryImpl(db), GroupRepositoryImpl(db), texts,
+                ComponentRepositoryImpl(db), GroupRepositoryImpl(db),
                 PrepareComponentEmbedding(texts, ComponentEmbeddingRepositoryImpl(db)),
             )
 
             val episodeSearch = EpisodeSearcher(
                 EpisodeRepositoryImpl(db),
-                texts,
                 PrepareEpisodeEmbedding(texts, EpisodeEmbeddingRepositoryImpl(db)),
             )
 
-            val memory = XMemorySearchService(search, episodeSearch) { householdOf(it) }
+            val memory = XMemorySearchService(search, episodeSearch, texts) { householdOf(it) }
             val found = memory.search(member, "question")
 
             val contents = found.episodes.map { it.content }

@@ -13,7 +13,11 @@ import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps the embeddings of Episodes in [db]. */
 class EpisodeEmbeddingRepositoryImpl(private val db: SqliteDatabases) : EpisodeEmbeddingRepository {
-    override fun find(key: EpisodeEmbeddingKey): Embedding<EpisodeEmbeddingKey>? = db.read { findStored(key) }
+    override fun findAll(keys: Collection<EpisodeEmbeddingKey>): List<Embedding<EpisodeEmbeddingKey>> =
+        if (keys.isEmpty()) emptyList()
+        else db.read {
+            EpisodeEmbeddingTable.selectAll().where { EpisodeEmbeddingTable.key inList keys.map(::key) }.map { decode(it) }
+        }
 
     override fun save(embedding: Embedding<EpisodeEmbeddingKey>): Embedding<EpisodeEmbeddingKey> = db.write {
         EpisodeEmbeddingTable.insertIgnore {

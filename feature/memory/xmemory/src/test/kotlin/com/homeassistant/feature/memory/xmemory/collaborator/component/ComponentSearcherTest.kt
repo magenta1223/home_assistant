@@ -38,9 +38,8 @@ class ComponentSearcherTest {
             component(4, north, 40),
         )
 
-        val matches = fixture.searcher(ComponentSearchSettings(componentLimit = 2)).search(a, "  question  ")
+        val matches = fixture.searcher(ComponentSearchSettings(componentLimit = 2)).search(a, east)
 
-        assertEquals(listOf("question"), fixture.queries)
         assertEquals(listOf(1, 3), matches.map { it.id })
     }
 
@@ -49,9 +48,9 @@ class ComponentSearcherTest {
         val fixture = Fixture(component(1, east, 10), component(2, north, 20))
         val narrow = ComponentSearchSettings(componentPool = 1)
 
-        assertEquals(listOf(1), fixture.searcher(narrow).search(a, "q").map { it.id })
+        assertEquals(listOf(1), fixture.searcher(narrow).search(a, east).map { it.id })
         fixture.groups += StoredGroup(Group(1, setOf(2)), 1, east)
-        assertEquals(listOf(1, 2), fixture.searcher(narrow).search(a, "q").map { it.id })
+        assertEquals(listOf(1, 2), fixture.searcher(narrow).search(a, east).map { it.id })
     }
 
     @Test
@@ -63,7 +62,7 @@ class ComponentSearcherTest {
             StoredGroup(Group(3, setOf(3)), 1, north),
         )
 
-        val matches = fixture.searcher(ComponentSearchSettings(groupPool = 1, groupLimit = 2, componentPool = 1)).search(a, "q")
+        val matches = fixture.searcher(ComponentSearchSettings(groupPool = 1, groupLimit = 2, componentPool = 1)).search(a, east)
 
         assertEquals(listOf(1, 2), matches.map { it.id })
     }
@@ -80,21 +79,29 @@ class ComponentSearcherTest {
         )
         val narrow = ComponentSearchSettings(groupPool = 1, groupCandidates = 2, groupLimit = 3, componentPool = 1)
 
-        assertEquals(setOf(1, 2), fixture.searcher(narrow).search(a, "q").map { it.id }.toSet())
+        assertEquals(setOf(1, 2), fixture.searcher(narrow).search(a, east).map { it.id }.toSet())
     }
 
     @Test
     fun `components from the same source episode are all kept`() {
         val fixture = Fixture(component(1, east, 10), component(2, northEast, 10), component(3, north, 20))
 
-        assertEquals(setOf(1, 2, 3), fixture.searcher().search(a, "q").map { it.id }.toSet())
+        assertEquals(setOf(1, 2, 3), fixture.searcher().search(a, east).map { it.id }.toSet())
     }
 
     @Test
-    fun `no component needs no embedding`() {
-        val empty = Fixture()
-        assertTrue(empty.searcher().search(a, "q").isEmpty())
-        assertTrue(empty.queries.isEmpty())
+    fun `a component is embedded once and then read from the store`() {
+        val fixture = Fixture(component(1, east, 10), component(2, north, 20))
+
+        fixture.searcher().search(a, east)
+        fixture.searcher().search(a, east)
+
+        assertEquals(listOf("c1", "c2"), fixture.generated)
+    }
+
+    @Test
+    fun `no component finds nothing`() {
+        assertTrue(Fixture().searcher().search(a, east).isEmpty())
     }
 
     private fun degrees(angle: Double) =
@@ -106,7 +113,7 @@ class ComponentSearcherTest {
     private inner class Fixture(vararg components: Pair<Component, EmbeddingVector>) {
         private val byId = components.associate { it.first.id to it.first }
         private val vectors = components.associate { it.first.statement to it.second }
-        val queries = mutableListOf<String>()
+        val generated = mutableListOf<String>()
         val groups = mutableListOf<StoredGroup>()
 
         private val viewer = object : ComponentRepository {
@@ -119,13 +126,13 @@ class ComponentSearcherTest {
         private val embeddings = object : EmbeddingGenerator {
             override val space = this@ComponentSearcherTest.space
             override fun isAvailable() = true
-            override fun embedDocument(text: String) = vectors.getValue(text)
-            override fun embedQuery(text: String): EmbeddingVector { queries.add(text); return east }
+            override fun embedDocument(text: String) = vectors.getValue(text).also { generated.add(text) }
+            override fun embedQuery(text: String) = error("search takes the embedded question")
         }
         private val componentEmbeddings = PrepareComponentEmbedding(
             embeddings,
             object : ComponentEmbeddingRepository {
-                override fun find(key: ComponentEmbeddingKey) = cache[key]
+                override fun findAll(keys: Collection<ComponentEmbeddingKey>) = keys.mapNotNull { cache[it] }
                 override fun save(embedding: Embedding<ComponentEmbeddingKey>) = cache.getOrPut(embedding.key) { embedding }
             },
         )
@@ -142,7 +149,6 @@ class ComponentSearcherTest {
                     }
                     override fun save(change: GroupChange) = error("search never saves Groups")
                 },
-                embeddings,
                 componentEmbeddings,
                 settings,
             )

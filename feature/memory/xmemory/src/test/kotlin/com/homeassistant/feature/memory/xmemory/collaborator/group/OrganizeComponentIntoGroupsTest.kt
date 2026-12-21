@@ -111,7 +111,7 @@ class OrganizeComponentIntoGroupsTest {
             override fun embedQuery(text: String) = vector
         }
         private val store = object : ComponentEmbeddingRepository {
-            override fun find(key: ComponentEmbeddingKey) = cache[key]
+            override fun findAll(keys: Collection<ComponentEmbeddingKey>) = keys.mapNotNull { cache[it] }
             override fun save(embedding: Embedding<ComponentEmbeddingKey>) = cache.getOrPut(embedding.key) { embedding }
         }
         private val groups = object : GroupRepository {

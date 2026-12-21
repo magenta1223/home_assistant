@@ -18,8 +18,15 @@ class PrepareEpisodeEmbedding(
     fun isAvailable(): Boolean = generator.isAvailable()
 
     /** The stored vector of an episode's [content] in [space], generated and stored first when missing. */
-    fun prepare(episodeId: Int, content: String): Embedding<EpisodeEmbeddingKey> {
-        val key = EpisodeEmbeddingKey.of(episodeId, content, space)
-        return store.find(key) ?: store.save(Embedding(key, generator.embedDocument(content)))
+    fun prepare(episodeId: Int, content: String): Embedding<EpisodeEmbeddingKey> = prepareAll(mapOf(episodeId to content)).single()
+
+    /**
+     * The stored vectors of the episodes' contents, given by episode id, in [space] and in their order. The stored ones are
+     * read in one lookup, and only the missing ones are generated and stored.
+     */
+    fun prepareAll(contentsByEpisodeId: Map<Int, String>): List<Embedding<EpisodeEmbeddingKey>> {
+        val contents = contentsByEpisodeId.entries.associate { (id, content) -> EpisodeEmbeddingKey.of(id, content, space) to content }
+        val stored = store.findAll(contents.keys).associateBy { it.key }
+        return contents.map { (key, content) -> stored[key] ?: store.save(Embedding(key, generator.embedDocument(content))) }
     }
 }

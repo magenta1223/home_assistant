@@ -328,13 +328,13 @@ class XMemoryUpdateServiceTest {
 
     private class EpisodeCache : EpisodeEmbeddingRepository {
         private val cache = mutableMapOf<EpisodeEmbeddingKey, Embedding<EpisodeEmbeddingKey>>()
-        override fun find(key: EpisodeEmbeddingKey) = cache[key]
+        override fun findAll(keys: Collection<EpisodeEmbeddingKey>) = keys.mapNotNull { cache[it] }
         override fun save(embedding: Embedding<EpisodeEmbeddingKey>) = cache.getOrPut(embedding.key) { embedding }
     }
 
     private class ComponentCache : ComponentEmbeddingRepository {
         private val cache = mutableMapOf<ComponentEmbeddingKey, Embedding<ComponentEmbeddingKey>>()
-        override fun find(key: ComponentEmbeddingKey) = cache[key]
+        override fun findAll(keys: Collection<ComponentEmbeddingKey>) = keys.mapNotNull { cache[it] }
         override fun save(embedding: Embedding<ComponentEmbeddingKey>) = cache.getOrPut(embedding.key) { embedding }
     }
 

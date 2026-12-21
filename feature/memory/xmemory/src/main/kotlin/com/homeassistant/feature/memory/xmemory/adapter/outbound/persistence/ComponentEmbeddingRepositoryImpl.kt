@@ -13,7 +13,11 @@ import org.jetbrains.exposed.v1.jdbc.*
 
 /** Keeps the embeddings of Components in [db]. */
 class ComponentEmbeddingRepositoryImpl(private val db: SqliteDatabases) : ComponentEmbeddingRepository {
-    override fun find(key: ComponentEmbeddingKey): Embedding<ComponentEmbeddingKey>? = db.read { findStored(key) }
+    override fun findAll(keys: Collection<ComponentEmbeddingKey>): List<Embedding<ComponentEmbeddingKey>> =
+        if (keys.isEmpty()) emptyList()
+        else db.read {
+            ComponentEmbeddingTable.selectAll().where { ComponentEmbeddingTable.key inList keys.map(::key) }.map { decode(it) }
+        }
 
     override fun save(embedding: Embedding<ComponentEmbeddingKey>): Embedding<ComponentEmbeddingKey> = db.write {
         ComponentEmbeddingTable.insertIgnore {

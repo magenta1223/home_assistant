@@ -105,10 +105,10 @@ internal class XMemoryModule(
         ComponentSearcher(
             components = components,
             groups = groups,
-            queries = embeddings,
             componentEmbeddings = componentEmbeddings,
         ),
-        EpisodeSearcher(episodes, embeddings, episodeEmbeddings),
+        EpisodeSearcher(episodes, episodeEmbeddings),
+        embeddings,
         IdentityHouseholdMembers(memberships),
     )
 }

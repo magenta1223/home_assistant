@@ -88,7 +88,7 @@ class AssignEpisodeToComponentsTest {
         }
         private val episodeCache = mutableMapOf<EpisodeEmbeddingKey, Embedding<EpisodeEmbeddingKey>>()
         private val episodeEmbeddings = PrepareEpisodeEmbedding(texts, object : EpisodeEmbeddingRepository {
-            override fun find(key: EpisodeEmbeddingKey) = episodeCache[key]
+            override fun findAll(keys: Collection<EpisodeEmbeddingKey>) = keys.mapNotNull { episodeCache[it] }
             override fun save(embedding: Embedding<EpisodeEmbeddingKey>) = episodeCache.getOrPut(embedding.key) { embedding }
         })
         private val componentRepository = object : ComponentRepository {
@@ -106,7 +106,7 @@ class AssignEpisodeToComponentsTest {
         private val componentCache = mutableMapOf<ComponentEmbeddingKey, Embedding<ComponentEmbeddingKey>>()
         private val componentEmbeddings = PrepareComponentEmbedding(texts, object :
             ComponentEmbeddingRepository {
-            override fun find(key: ComponentEmbeddingKey) = componentCache[key]
+            override fun findAll(keys: Collection<ComponentEmbeddingKey>) = keys.mapNotNull { componentCache[it] }
             override fun save(embedding: Embedding<ComponentEmbeddingKey>) = componentCache.getOrPut(embedding.key) { embedding }
         })
         private val extractor = ComponentExtractor { episode, known ->

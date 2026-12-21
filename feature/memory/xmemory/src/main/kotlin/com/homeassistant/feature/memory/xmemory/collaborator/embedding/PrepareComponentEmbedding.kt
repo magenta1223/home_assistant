@@ -19,8 +19,15 @@ class PrepareComponentEmbedding(
     val space: EmbeddingSpace get() = generator.space
 
     /** The stored vector of [component]'s statement in [space], generated and stored first when missing. */
-    fun prepare(component: Component): Embedding<ComponentEmbeddingKey> {
-        val key = ComponentEmbeddingKey.of(component.id, component.statement, space)
-        return store.find(key) ?: store.save(Embedding(key, generator.embedDocument(component.statement)))
+    fun prepare(component: Component): Embedding<ComponentEmbeddingKey> = prepareAll(listOf(component)).single()
+
+    /**
+     * The stored vectors of [components]' statements in [space], in their order. The stored ones are read in one lookup,
+     * and only the missing ones are generated and stored.
+     */
+    fun prepareAll(components: Collection<Component>): List<Embedding<ComponentEmbeddingKey>> {
+        val statements = components.associate { ComponentEmbeddingKey.of(it.id, it.statement, space) to it.statement }
+        val stored = store.findAll(statements.keys).associateBy { it.key }
+        return statements.map { (key, statement) -> stored[key] ?: store.save(Embedding(key, generator.embedDocument(statement))) }
     }
 }

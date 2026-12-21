@@ -191,7 +191,7 @@ class GroupRepositoryTest {
         val repository = GroupRepositoryImpl(db)
         repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings))
         val restarted = ComponentEmbeddingRepositoryImpl(DatabaseFactory.init(path))
-        assertEquals(embeddings.getValue(1), restarted.find(embeddings.getValue(1).key))
+        assertEquals(listOf(embeddings.getValue(1)), restarted.findAll(listOf(embeddings.getValue(1).key)))
         // The first vector for a cache key wins even if another embedding request returns different coordinates.
         assertEquals(embeddings.getValue(1), restarted.save(embeddings.getValue(1).copy(vector = EmbeddingVector.normalized(listOf(0.0, 1.0)))))
         val replacement = restarted.save(embeddings.getValue(2).let { it.copy(key = it.key.copy(space = EmbeddingSpace(

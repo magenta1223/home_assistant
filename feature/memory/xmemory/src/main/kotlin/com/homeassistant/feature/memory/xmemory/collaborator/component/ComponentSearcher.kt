@@ -7,7 +7,6 @@ import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingGeomet
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
 import com.homeassistant.feature.memory.xmemory.domain.retrieval.BackboneSelection
 import com.homeassistant.feature.memory.xmemory.port.outbound.component.ComponentRepository
-import com.homeassistant.feature.memory.xmemory.port.outbound.embedding.EmbeddingGenerator
 import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupRepository
 
 /**
@@ -19,17 +18,15 @@ import com.homeassistant.feature.memory.xmemory.port.outbound.group.GroupReposit
 class ComponentSearcher(
     private val components: ComponentRepository,
     private val groups: GroupRepository,
-    private val queries: EmbeddingGenerator,
     private val componentEmbeddings: PrepareComponentEmbedding,
     private val settings: ComponentSearchSettings = ComponentSearchSettings(),
     private val backbone: BackboneSelection = BackboneSelection(),
 ) {
-    /** The backbone Components [viewer] can read for [query]. */
-    fun search(viewer: Viewer, query: String): List<Component> {
+    /** The backbone Components [viewer] can read for the embedded [question]. */
+    fun search(viewer: Viewer, question: EmbeddingVector): List<Component> {
         val readable = components.findVisibleTo(viewer)
-        val vectors = readable.associate { it.id to componentEmbeddings.prepare(it).vector }
-        if (vectors.isEmpty()) return emptyList()
-        val question = queries.embedQuery(query.trim())
+        if (readable.isEmpty()) return emptyList()
+        val vectors = componentEmbeddings.prepareAll(readable).associate { it.key.componentId to it.vector }
         val kept = backbone.select(candidateComponents(viewer, question, vectors), vectors, question, settings.componentLimit)
         val byId = readable.associateBy { it.id }
         return kept.map { byId.getValue(it) }

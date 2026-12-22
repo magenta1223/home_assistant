@@ -12,16 +12,20 @@ import java.time.Clock
 
 /**
  * Keeps each user's provider chat session: resumes it while the user was active within [IDLE_TIMEOUT_MILLIS], starts a
- * new one otherwise, and expires the idle ones. A session that stops being active always has its provider chat ended.
+ * new one otherwise, and expires the idle ones. A session that stops being active always has its provider chat ended
+ * and its user's context token revoked by [grants]. Starting, ending and expiring run one at a time, so an expiry never
+ * revokes the token of a session the same user started meanwhile.
  */
 class ChatSessionService(
     private val sessions: ChatSessionRepository,
     private val chatGateway: ChatGateway,
+    private val grants: ContextGrants,
     private val clock: Clock = Clock.systemUTC(),
 ) : ExpireIdleChats {
     private val log = LoggerFactory.getLogger(javaClass)
 
     /** The user's active session renewed now, or a new one when there is none or it was idle; null when starting failed. */
+    @Synchronized
     fun resumeOrStart(userId: UserId): ChatSession? = resume(userId) ?: start(userId)
 
     /** [session] renewed now, or null when it stopped being active meanwhile. */
@@ -34,12 +38,17 @@ class ChatSessionService(
             },
         )
 
-    /** Deactivates [session] and ends its provider chat, unless the idle expiry already did both. */
+    /** Deactivates [session], ends its provider chat and revokes its token, unless the idle expiry already did. */
+    @Synchronized
     fun release(session: ChatSession) {
         endChats(listOfNotNull(sessions.deleteActive(session.userId, session.id)))
     }
 
-    /** Expires sessions idle for [IDLE_TIMEOUT_MILLIS], ends their provider chats and returns how many expired. */
+    /**
+     * Expires sessions idle for [IDLE_TIMEOUT_MILLIS], ends their provider chats, revokes their tokens and returns how
+     * many expired.
+     */
+    @Synchronized
     override fun execute(): Int {
         val expired = sessions.deleteActiveIdleSince(clock.millis() - IDLE_TIMEOUT_MILLIS)
         endChats(expired)
@@ -78,9 +87,13 @@ class ChatSessionService(
         return null
     }
 
-    /** Ends the provider chats of [released]; a chat that fails to end is logged and the rest still end. */
+    /**
+     * Revokes the tokens and ends the provider chats of [released]; a chat that fails to end is logged and the rest
+     * still end.
+     */
     private fun endChats(released: List<ChatSession>) {
         released.forEach { session ->
+            grants.revoke(session.userId)
             runCatching { chatGateway.end(session.chatId) }
                 .onFailure { log.warn("Failed to end released conversation category={}", it.javaClass.simpleName) }
         }

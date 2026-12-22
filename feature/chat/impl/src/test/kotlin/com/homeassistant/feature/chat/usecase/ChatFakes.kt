@@ -7,14 +7,17 @@ import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
 import com.homeassistant.feature.chat.port.outbound.ChatSessionRepository
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
+import com.homeassistant.feature.chat.port.outbound.HouseholdMembership
 import com.homeassistant.sharedkernel.UserId
+
+/** Puts every user in a household, so context is always readable. */
+internal val EVERYONE_IN_A_HOUSEHOLD = HouseholdMembership { true }
 
 /** Hands out numbered provider chats and records what it was asked. */
 internal class RecordingChatGateway(
     private val turnResult: ChatGatewayResult = ChatGatewayResult.Success("grounded answer"),
     private val createFailure: Exception? = null,
     private val events: MutableList<String>? = null,
-    private val onTurn: (ChatTurn) -> Unit = {},
 ) : ChatGateway {
     var executedPrompt: String? = null
     var executedTurn: ChatTurn? = null
@@ -35,7 +38,6 @@ internal class RecordingChatGateway(
     override fun chat(chatId: ChatId, turn: ChatTurn): ChatGatewayResult {
         events?.add("continue")
         executedTurn = turn
-        onTurn(turn)
         executedPrompt = turn.prompt
         executedThreadId = chatId.value
         executedThreadIds += chatId.value

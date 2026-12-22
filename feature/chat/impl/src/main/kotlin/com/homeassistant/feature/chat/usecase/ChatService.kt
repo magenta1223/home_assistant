@@ -13,7 +13,8 @@ import java.time.Duration
 
 /**
  * Answers a question from what the user can read, in the provider chat session [sessions] keeps for the user. The
- * provider looks the context up itself during the turn with a token [grants] issues for it.
+ * provider looks the context up itself during the turn with the user's token from [grants], which lasts as long as
+ * the session.
  */
 class ChatService(
     private val sessions: ChatSessionService,
@@ -22,16 +23,11 @@ class ChatService(
 ) : Chat {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    /** Lets the provider look up the user's context during the turn with a token that is revoked when the turn ends. */
+    /** Lets the provider look up the user's context during the turn with the user's token. */
     override fun answer(request: ChatRequest): ChatResult {
         val session = sessions.resumeOrStart(request.userId) ?: return ChatResult.Failed
-        val contextToken = grants.issue(request.userId)
         val prompt = ChatPromptBuilder.build(request.question)
-        return try {
-            converse(session, ChatTurn(prompt, contextToken))
-        } finally {
-            grants.revoke(contextToken)
-        }
+        return converse(session, ChatTurn(prompt, grants.getOrIssueToken(request.userId)))
     }
 
     /** The provider's answer to [turn] in [session]; the session is renewed on success and released on failure. */

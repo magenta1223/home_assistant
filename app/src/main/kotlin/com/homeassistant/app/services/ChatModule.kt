@@ -28,8 +28,8 @@ internal class ChatModule(
 ) {
     private val chatClient = AgentClientFactory.conversation(timeout = agentTimeout)
     private val chatGateway = AgentChatGateway(chatClient, contextToolUrl)
-    private val contextGrants = ContextGrants(agentTimeout, IdentityHouseholdMembership(memberships))
-    private val chatSessions = ChatSessionService(ChatSessionRepositoryImpl(db), chatGateway)
+    private val contextGrants = ContextGrants(IdentityHouseholdMembership(memberships))
+    private val chatSessions = ChatSessionService(ChatSessionRepositoryImpl(db), chatGateway, contextGrants)
 
     /** Memory-backed conversations. */
     val chat: Chat = memoryBackedChat(chatGateway)

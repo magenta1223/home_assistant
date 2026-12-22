@@ -7,6 +7,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ChatSessionServiceTest {
@@ -15,7 +16,7 @@ class ChatSessionServiceTest {
         val store = RecordingSessionStore().apply { saveActive(USER_ID, ChatId("existing-thread"), NOW - 1) }
         val client = RecordingChatGateway()
 
-        val session = ChatSessionService(store, client, CLOCK).resumeOrStart(USER_ID)
+        val session = service(store, client).resumeOrStart(USER_ID)
 
         assertEquals(ChatId("existing-thread"), session?.chatId)
         assertEquals(NOW, session?.lastActiveAt)
@@ -29,7 +30,7 @@ class ChatSessionServiceTest {
         }
         val client = RecordingChatGateway()
 
-        val session = ChatSessionService(store, client, CLOCK).resumeOrStart(USER_ID)
+        val session = service(store, client).resumeOrStart(USER_ID)
 
         assertEquals(ChatId("new-thread-1"), session?.chatId)
     }
@@ -41,7 +42,7 @@ class ChatSessionServiceTest {
         }
         val client = RecordingChatGateway()
 
-        val session = ChatSessionService(store, client, CLOCK).resumeOrStart(USER_ID)
+        val session = service(store, client).resumeOrStart(USER_ID)
 
         assertEquals(listOf("expired-thread"), client.endedThreadIds)
         assertEquals(ChatId("new-thread-1"), session?.chatId)
@@ -52,7 +53,7 @@ class ChatSessionServiceTest {
         val store = RecordingSessionStore(failStart = true)
         val client = RecordingChatGateway()
 
-        assertNull(ChatSessionService(store, client, CLOCK).resumeOrStart(USER_ID))
+        assertNull(service(store, client).resumeOrStart(USER_ID))
 
         assertEquals(listOf("new-thread-1"), client.endedThreadIds)
         assertNull(store.findActiveByUser(USER_ID))
@@ -67,11 +68,47 @@ class ChatSessionServiceTest {
         }
         val client = RecordingChatGateway()
 
-        assertEquals(2, ChatSessionService(store, client, CLOCK).execute())
+        assertEquals(2, service(store, client).execute())
 
         assertEquals(listOf("thread-a", "thread-b"), client.endedThreadIds)
         assertEquals(ChatId("thread-c"), store.findActiveByUser(UserId("user-c"))?.chatId)
     }
+
+    @Test
+    fun `releasing a session revokes its user's token`() {
+        val grants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD)
+        val service = service(RecordingSessionStore(), RecordingChatGateway(), grants)
+        val session = assertNotNull(service.resumeOrStart(USER_ID))
+        val token = grants.getOrIssueToken(USER_ID)
+
+        service.release(session)
+
+        assertNull(grants.ownerOf(token))
+    }
+
+    @Test
+    fun `expiring an idle session revokes its user's token and leaves an active user's token`() {
+        val idleUser = UserId("user-a")
+        val activeUser = UserId("user-b")
+        val store = RecordingSessionStore().apply {
+            saveActive(idleUser, ChatId("thread-a"), NOW - TIMEOUT)
+            saveActive(activeUser, ChatId("thread-b"), NOW)
+        }
+        val grants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD)
+        val idleToken = grants.getOrIssueToken(idleUser)
+        val activeToken = grants.getOrIssueToken(activeUser)
+
+        service(store, RecordingChatGateway(), grants).execute()
+
+        assertNull(grants.ownerOf(idleToken))
+        assertEquals(activeUser, grants.ownerOf(activeToken))
+    }
+
+    private fun service(
+        store: RecordingSessionStore,
+        client: RecordingChatGateway,
+        grants: ContextGrants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD),
+    ) = ChatSessionService(store, client, grants, CLOCK)
 
     private companion object {
         const val NOW = 1_000_000L

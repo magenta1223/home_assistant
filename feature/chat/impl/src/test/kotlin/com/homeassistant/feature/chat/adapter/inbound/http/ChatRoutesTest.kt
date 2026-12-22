@@ -3,6 +3,7 @@ package com.homeassistant.feature.chat.adapter.inbound.http
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
+import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -112,6 +113,30 @@ class ChatRoutesTest {
         assertTrue(conversation.requests.isEmpty())
     }
 
+    @Test
+    fun `preparing the conversation answers no content for the authenticated user`() = testApplication {
+        val conversation = RecordingChat(ChatResult.AnswerReady("unused"))
+        application {
+            configureTestRoutes(conversation)
+        }
+
+        val response = client.post(ROUTE_EPISODE_CONVERSATION_SESSION) { bearerAuth(API_TOKEN) }
+
+        assertEquals(HttpStatusCode.NoContent, response.status)
+        assertEquals(listOf(UserId("member-1")), conversation.preparedUsers)
+    }
+
+    @Test
+    fun `a conversation that cannot be prepared returns service unavailable`() = testApplication {
+        application {
+            configureTestRoutes(RecordingChat(ChatResult.AnswerReady("unused"), ChatSessionResult.Unavailable))
+        }
+
+        val response = client.post(ROUTE_EPISODE_CONVERSATION_SESSION) { bearerAuth(API_TOKEN) }
+
+        assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
+    }
+
     private fun io.ktor.server.application.Application.configureTestRoutes(
         chat: Chat,
     ) {
@@ -131,8 +156,15 @@ class ChatRoutesTest {
 
     private class RecordingChat(
         private val result: ChatResult,
+        private val sessionResult: ChatSessionResult = ChatSessionResult.Ready,
     ) : Chat {
         val requests = mutableListOf<ChatRequest>()
+        val preparedUsers = mutableListOf<UserId>()
+
+        override fun prepareSession(userId: UserId): ChatSessionResult {
+            preparedUsers += userId
+            return sessionResult
+        }
 
         override fun answer(request: ChatRequest): ChatResult {
             requests += request

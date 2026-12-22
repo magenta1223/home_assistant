@@ -3,8 +3,10 @@ package com.homeassistant.feature.chat.adapter.inbound.http
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
+import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
 import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -14,14 +16,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 internal const val ROUTE_EPISODE_CONVERSATION = "/api/episode/conversation"
+internal const val ROUTE_EPISODE_CONVERSATION_SESSION = "/api/episode/conversation/session"
 
 /**
  * Answers the authenticated user's question with [episodeChat]. An empty or overlong question is rejected with 400,
- * and a chat that cannot answer is reported with 503.
+ * and a chat that cannot answer is reported with 503. [ROUTE_EPISODE_CONVERSATION_SESSION] readies the user's
+ * conversation before the first question, answered with 204, or 503 when it cannot be started.
  */
 fun Route.chatRoutes(
     episodeChat: Chat,
 ) {
+    post(ROUTE_EPISODE_CONVERSATION_SESSION) {
+        val userId = call.authenticatedUserId()
+        when (withContext(Dispatchers.IO) { episodeChat.prepareSession(userId) }) {
+            ChatSessionResult.Ready -> call.respond(HttpStatusCode.NoContent)
+            ChatSessionResult.Unavailable -> call.respondConversationUnavailable()
+        }
+    }
+
     post(ROUTE_EPISODE_CONVERSATION) {
         val userId = call.authenticatedUserId()
         val request = try {
@@ -49,13 +61,14 @@ fun Route.chatRoutes(
                 HttpStatusCode.OK,
                 HttpChatResponse(answer = result.answer),
             )
-            ChatResult.Failed -> call.respond(
-                HttpStatusCode.ServiceUnavailable,
-                mapOf("error" to "episode conversation unavailable"),
-            )
+            ChatResult.Failed -> call.respondConversationUnavailable()
         }
     }
 }
+
+/** Answers 503: the conversation cannot be started or answer now. */
+private suspend fun ApplicationCall.respondConversationUnavailable() =
+    respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "episode conversation unavailable"))
 
 @Serializable
 internal data class HttpChatRequest(

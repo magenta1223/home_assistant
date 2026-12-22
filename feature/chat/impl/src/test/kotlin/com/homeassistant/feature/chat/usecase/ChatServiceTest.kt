@@ -2,6 +2,7 @@ package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
+import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.sharedkernel.UserId
@@ -26,6 +27,39 @@ class ChatServiceTest {
         assertEquals(ChatResult.AnswerReady("grounded answer"), result)
         assertTrue(client.executedPrompt.orEmpty().contains("question"))
         assertEquals(listOf("begin", "start", "continue"), events)
+    }
+
+    @Test
+    fun `a prepared session answers the first question without starting another chat`() {
+        val store = RecordingSessionStore()
+        val client = RecordingChatGateway()
+        val handler = handler(store, client)
+
+        assertEquals(ChatSessionResult.Ready, handler.prepareSession(USER_ID))
+        handler.answer(REQUEST)
+
+        assertEquals(listOf("new-thread-1"), client.createdThreadIds)
+        assertEquals(listOf("new-thread-1"), client.executedThreadIds)
+    }
+
+    @Test
+    fun `preparing keeps the user's active session`() {
+        val store = RecordingSessionStore().apply {
+            saveActive(USER_ID, ChatId("existing-thread"), NOW - 1)
+        }
+        val client = RecordingChatGateway()
+
+        assertEquals(ChatSessionResult.Ready, handler(store, client).prepareSession(USER_ID))
+
+        assertEquals(emptyList(), client.createdThreadIds)
+        assertEquals(NOW, store.findActiveByUser(USER_ID)?.lastActiveAt)
+    }
+
+    @Test
+    fun `a session that cannot be started is unavailable`() {
+        val client = RecordingChatGateway(createFailure = IllegalStateException("create failed"))
+
+        assertEquals(ChatSessionResult.Unavailable, handler(RecordingSessionStore(), client).prepareSession(USER_ID))
     }
 
     @Test

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonButton, IonIcon, IonTextarea, IonToolbar } from '@ionic/vue';
+import { IonButton, IonIcon, IonTextarea, IonToolbar, onIonViewWillEnter } from '@ionic/vue';
 import { arrowUpCircle } from 'ionicons/icons';
 import PageLayout from '../layout/PageLayout.vue';
-import { ask } from '../api/chat';
+import { ask, prepareConversation } from '../api/chat';
 import { isOutsideHousehold } from '../api/household';
 import { HttpError } from '../api/http';
 
@@ -21,11 +21,27 @@ const sending = ref(false);
 const messages = ref<Message[]>([
   { speaker: 'assistant', text: '기억에 관해 궁금한 내용을 물어보세요. 마지막 대화 후 10분 동안 문맥이 이어집니다.' },
 ]);
+const preparation = ref<'preparing' | 'ready' | 'failed'>('preparing');
+const canSend = computed(() => preparation.value === 'ready' && !sending.value && question.value.trim() !== '');
+
+onIonViewWillEnter(prepare);
+
+/** Readies the conversation; questions are sent only once it is ready. A caller in no household is sent to join one. */
+async function prepare() {
+  preparation.value = 'preparing';
+  try {
+    await prepareConversation();
+    preparation.value = 'ready';
+  } catch (error) {
+    preparation.value = 'failed';
+    if (isOutsideHousehold(error)) router.replace('/family');
+  }
+}
 
 /** Sends the question and shows the answer in place of a waiting bubble; a caller in no household is sent to join one. */
 async function send() {
   const text = question.value.trim();
-  if (sending.value || !text) return;
+  if (!canSend.value) return;
   question.value = '';
   messages.value.push({ speaker: 'user', text });
   const answer = messages.value[messages.value.push({ speaker: 'assistant', text: '기억을 찾는 중…', state: 'pending' }) - 1];
@@ -77,6 +93,10 @@ async function showNewest() {
     </div>
     <template #footer>
       <ion-toolbar class="composer">
+        <div v-if="preparation === 'failed'" class="preparation-failed" role="alert">
+          대화를 준비하지 못했습니다.
+          <ion-button size="small" fill="clear" @click="prepare">다시 시도</ion-button>
+        </div>
         <form @submit.prevent="send">
           <ion-textarea
             v-model="question"
@@ -87,7 +107,7 @@ async function showNewest() {
             auto-grow
             @keydown="sendOnEnter"
           />
-          <ion-button type="submit" fill="clear" aria-label="전송" :disabled="sending || !question.trim()">
+          <ion-button type="submit" fill="clear" aria-label="전송" :disabled="!canSend">
             <ion-icon slot="icon-only" :icon="arrowUpCircle" />
           </ion-button>
         </form>
@@ -122,6 +142,14 @@ async function showNewest() {
   --background: transparent;
   --border-width: 0;
   padding: 8px 12px;
+}
+.preparation-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 6px;
+  color: var(--ion-color-danger);
+  font-size: 14px;
 }
 .composer form {
   display: flex;

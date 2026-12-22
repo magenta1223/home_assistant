@@ -15,3 +15,9 @@ sealed interface ChatResult {
     data class AnswerReady(val answer: String) : ChatResult
     data object Failed : ChatResult
 }
+
+/** Whether the user's conversation could be readied for their questions. */
+sealed interface ChatSessionResult {
+    data object Ready : ChatSessionResult
+    data object Unavailable : ChatSessionResult
+}

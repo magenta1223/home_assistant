@@ -3,11 +3,13 @@ package com.homeassistant.feature.chat.usecase
 import com.homeassistant.feature.chat.api.port.inbound.Chat
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
+import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
 import com.homeassistant.feature.chat.collaborator.ChatPromptBuilder
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
+import com.homeassistant.sharedkernel.UserId
 import org.slf4j.LoggerFactory
 import java.time.Duration
 
@@ -22,6 +24,10 @@ class ChatService(
     private val chatGateway: ChatGateway,
 ) : Chat {
     private val log = LoggerFactory.getLogger(javaClass)
+
+    /** Starts the user's session ahead of the first question, or renews the active one. */
+    override fun prepareSession(userId: UserId): ChatSessionResult =
+        if (sessions.resumeOrStart(userId) == null) ChatSessionResult.Unavailable else ChatSessionResult.Ready
 
     /** Lets the provider look up the user's context during the turn with the user's token. */
     override fun answer(request: ChatRequest): ChatResult {

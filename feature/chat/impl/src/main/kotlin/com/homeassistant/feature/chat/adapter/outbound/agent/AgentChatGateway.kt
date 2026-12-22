@@ -5,12 +5,14 @@ import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
 import com.homeassistant.platform.llm.ChatClient
+import com.homeassistant.platform.llm.ChatSendResult
 import com.homeassistant.platform.llm.McpToolServer
 import org.slf4j.LoggerFactory
 
 /**
- * Adapts an agent backend [com.homeassistant.platform.llm.ChatClient] to the application conversation port. Every turn lets the agent call the
- * context tool server at [contextToolUrl] as the user of the turn's context token.
+ * Adapts an agent backend [com.homeassistant.platform.llm.ChatClient] to the application conversation port. A chat lets the agent call the
+ * context tool server at [contextToolUrl] as the user of the context token it was begun with; a turn passes its own
+ * token for the client to use when it has to resume the chat.
  */
 class AgentChatGateway(
     private val client: ChatClient,
@@ -18,23 +20,25 @@ class AgentChatGateway(
 ) : ChatGateway {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    override fun begin(): Result<ChatId> = client.openChat().map(::ChatId)
+    override fun begin(contextToken: String): Result<ChatId> =
+        client.openChat(contextToolServer(contextToken)).map(::ChatId)
 
     override fun chat(chatId: ChatId, turn: ChatTurn): ChatGatewayResult =
-        client.send(chatId.value, turn.prompt, contextToolServer(turn)).fold(
-            onSuccess = ChatGatewayResult::Success,
-            onFailure = { error ->
-                log.warn("Conversation turn failed category={}", error.message ?: error.javaClass.simpleName)
+        when (val result = client.send(chatId.value, turn.prompt, contextToolServer(turn.contextToken))) {
+            is ChatSendResult.Answered -> ChatGatewayResult.Success(result.text)
+            ChatSendResult.Busy -> ChatGatewayResult.Busy
+            is ChatSendResult.Failed -> {
+                log.warn("Conversation turn failed category={}", result.category)
                 ChatGatewayResult.Failure
-            },
-        )
+            }
+        }
 
     override fun end(chatId: ChatId) {
         client.closeChat(chatId.value)
     }
 
-    private fun contextToolServer(turn: ChatTurn) =
-        McpToolServer(CONTEXT_TOOL_SERVER_NAME, contextToolUrl, turn.contextToken)
+    private fun contextToolServer(contextToken: String) =
+        McpToolServer(CONTEXT_TOOL_SERVER_NAME, contextToolUrl, contextToken)
 
     private companion object {
         /** The agent sees the context tools as `mcp__home__<tool>`. */

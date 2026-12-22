@@ -66,11 +66,14 @@ class ChatSessionService(
         return renew(active)?.also { log.info("Episode conversation sessionMode=resume") }
     }
 
-    /** A new provider chat made the user's active session, or null when that failed. */
+    /**
+     * A new provider chat, looking context up with the user's token, made the user's active session, or null when that
+     * failed and the token was revoked.
+     */
     private fun start(userId: UserId): ChatSession? =
-        chatGateway.begin().fold(
+        chatGateway.begin(grants.getOrIssueToken(userId)).fold(
             onSuccess = { chatId -> activate(userId, chatId) },
-            onFailure = ::failStart,
+            onFailure = { error -> failStart(userId, error) },
         )
 
     private fun activate(userId: UserId, chatId: ChatId): ChatSession? =
@@ -78,11 +81,12 @@ class ChatSessionService(
             onSuccess = { session -> session.also { log.info("Episode conversation sessionMode=start") } },
             onFailure = { error ->
                 chatGateway.end(chatId)
-                failStart(error)
+                failStart(userId, error)
             },
         )
 
-    private fun failStart(error: Throwable): ChatSession? {
+    private fun failStart(userId: UserId, error: Throwable): ChatSession? {
+        grants.revoke(userId)
         log.warn("Episode conversation session start failed category={}", error.javaClass.simpleName)
         return null
     }

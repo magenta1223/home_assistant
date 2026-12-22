@@ -30,16 +30,20 @@ class ChatService(
         return converse(session, ChatTurn(prompt, grants.getOrIssueToken(request.userId)))
     }
 
-    /** The provider's answer to [turn] in [session]; the session is renewed on success and released on failure. */
+    /**
+     * The provider's answer to [turn] in [session]; the session is renewed on success, released on failure, and kept as
+     * it is while it is still answering an earlier turn, so that answer is not cut off.
+     */
     private fun converse(session: ChatSession, turn: ChatTurn): ChatResult {
         val startedAt = System.nanoTime()
         val result = chatGateway.chat(session.chatId, turn)
         log.info(
             "Latency stage=episode-conversation-turn elapsedMs={} result={}",
             elapsedMillis(startedAt),
-            if (result is ChatGatewayResult.Success) "success" else "failure",
+            result.javaClass.simpleName.lowercase(),
         )
         return when (result) {
+            ChatGatewayResult.Busy -> ChatResult.Failed
             ChatGatewayResult.Failure -> {
                 sessions.release(session)
                 ChatResult.Failed

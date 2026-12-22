@@ -1,17 +1,21 @@
 package com.homeassistant.platform.llm.claude.chat
 
-import com.homeassistant.platform.llm.claude.cli.ClaudeProcessOutput
-import com.homeassistant.platform.llm.claude.cli.ClaudeProcessRunner
+import com.homeassistant.platform.llm.ChatSendResult
+import com.homeassistant.platform.llm.McpToolServer
+import com.homeassistant.platform.llm.claude.cli.ClaudeResult
+import com.homeassistant.platform.llm.claude.cli.ClaudeStreamJson
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 import kotlin.io.path.readText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ClaudeChatClientTest {
@@ -23,107 +27,152 @@ class ClaudeChatClientTest {
     }
 
     @Test
-    fun `first turn creates the session and later turns resume it in the fixed working directory`() {
-        val runner = RecordingRunner()
-        val client = client(runner)
-        val conversation = client.openChat().getOrThrow()
+    fun `opening a chat starts its session's process, which answers every turn`() {
+        val launcher = RecordingLauncher()
+        val client = client(launcher)
+        val chatId = client.openChat(TOOL_SERVER).getOrThrow()
 
-        assertEquals("first", client.send(conversation, "hello").getOrThrow())
-        assertEquals("first", client.send(conversation, "again").getOrThrow())
+        assertEquals(ChatSendResult.Answered("first"), client.send(chatId, "hello", TOOL_SERVER))
+        assertEquals(ChatSendResult.Answered("first"), client.send(chatId, "again", TOOL_SERVER))
 
-        assertEquals(conversation, runner.commands[0].after("--session-id"))
-        assertEquals(conversation, runner.commands[1].after("--resume"))
-        assertTrue(runner.commands.none { "--no-session-persistence" in it })
-        assertEquals(setOf(config().workDir), runner.workingDirectories.toSet())
-        assertTrue(Path.of(runner.commands[0].after("--system-prompt-file")).readText().isNotBlank())
-        assertTrue(runner.stdins[1].contains("again"))
+        val command = launcher.commands.single()
+        assertEquals(chatId, command.after("--session-id"))
+        assertTrue(command.after("--mcp-config").contains("Bearer chat-token"))
+        assertEquals(config().workDir, launcher.workingDirectories.single())
+        assertTrue(Path.of(command.after("--system-prompt-file")).readText().isNotBlank())
+        assertEquals(listOf("hello", "again"), launcher.processes.single().prompts)
     }
 
     @Test
-    fun `a session id this process did not create is resumed`() {
-        val runner = RecordingRunner()
+    fun `a chat this client holds no process for is resumed with the turn's tool server`() {
+        val launcher = RecordingLauncher()
         val restored = "3f2b8c1e-6a4d-4e2f-9b1a-7c5d3e2f1a0b"
 
-        client(runner).send(restored, "hello").getOrThrow()
+        client(launcher).send(restored, "hello", TURN_TOOL_SERVER)
 
-        assertEquals(restored, runner.commands.single().after("--resume"))
+        val command = launcher.commands.single()
+        assertEquals(restored, command.after("--resume"))
+        assertTrue(command.after("--mcp-config").contains("Bearer turn-token"))
     }
 
     @Test
-    fun `a failed first turn retries session creation`() {
-        val runner = RecordingRunner(ClaudeProcessOutput(-1, "", "", timedOut = true))
-        val client = client(runner)
-        val conversation = client.openChat().getOrThrow()
+    fun `a chat whose process died before the turn is resumed in a new process`() {
+        val launcher = RecordingLauncher()
+        val client = client(launcher)
+        val chatId = client.openChat(TOOL_SERVER).getOrThrow()
+        launcher.processes.single().alive = false
 
-        assertEquals("TIMEOUT", client.send(conversation, "hello").failureCategory())
-        runner.output = ClaudeProcessOutput(0, ANSWER, "")
-        client.send(conversation, "hello").getOrThrow()
+        assertEquals(ChatSendResult.Answered("first"), client.send(chatId, "hello", TURN_TOOL_SERVER))
 
-        assertTrue(runner.commands.all { "--session-id" in it })
+        assertEquals(chatId, launcher.commands[1].after("--resume"))
+        assertTrue(launcher.processes[0].prompts.isEmpty())
+        assertEquals(listOf("hello"), launcher.processes[1].prompts)
+    }
+
+    @Test
+    fun `a failed turn stops its process and is not sent again`() {
+        val launcher = RecordingLauncher(stdout = { throw ClaudeChatException("TIMEOUT") })
+        val client = client(launcher)
+        val chatId = client.openChat(TOOL_SERVER).getOrThrow()
+
+        assertEquals(ChatSendResult.Failed("TIMEOUT"), client.send(chatId, "hello", TOOL_SERVER))
+
+        assertFalse(launcher.processes.single().alive)
+        assertEquals(listOf("hello"), launcher.processes.single().prompts)
+    }
+
+    @Test
+    fun `closing a chat or stopping the client stops the chat processes`() {
+        val launcher = RecordingLauncher()
+        val client = client(launcher)
+        val closed = client.openChat(TOOL_SERVER).getOrThrow()
+        client.openChat(TOOL_SERVER).getOrThrow()
+
+        client.closeChat(closed)
+        assertFalse(launcher.processes[0].alive)
+        assertTrue(launcher.processes[1].alive)
+
+        client.stop()
+        assertFalse(launcher.processes[1].alive)
     }
 
     @Test
     fun `invalid requests and failed results are reported by category`() {
-        val runner = RecordingRunner(ClaudeProcessOutput(1, """{"type":"result","is_error":true}""", ""))
-        val client = client(runner)
-        val chatId = client.openChat().getOrThrow()
+        val launcher = RecordingLauncher(stdout = { """{"type":"result","is_error":true}""" })
+        val client = client(launcher)
+        val chatId = client.openChat(TOOL_SERVER).getOrThrow()
 
-        assertEquals("INVALID_CHAT_ID", client.send("not-a-uuid", "hi").failureCategory())
-        assertEquals("EMPTY_PROMPT", client.send(chatId, " ").failureCategory())
-        assertEquals("TURN_FAILED", client.send(chatId, "hi").failureCategory())
-        runner.output = ClaudeProcessOutput(0, "", "")
-        assertEquals("NO_RESULT", client.send(chatId, "hi").failureCategory())
-        runner.output = ClaudeProcessOutput(0, """{"type":"result","is_error":false,"result":" "}""", "")
-        assertEquals("EMPTY_ANSWER", client.send(chatId, "hi").failureCategory())
+        assertEquals(ChatSendResult.Failed("INVALID_CHAT_ID"), client.send("not-a-uuid", "hi", TOOL_SERVER))
+        assertEquals(ChatSendResult.Failed("EMPTY_PROMPT"), client.send(chatId, " ", TOOL_SERVER))
+        assertEquals(ChatSendResult.Failed("TURN_FAILED"), client.send(chatId, "hi", TOOL_SERVER))
+        launcher.stdout = { """{"type":"result","is_error":false,"result":" "}""" }
+        assertEquals(ChatSendResult.Failed("EMPTY_ANSWER"), client.send(chatId, "hi", TOOL_SERVER))
         client.stop()
-        assertEquals("NOT_RUNNING", client.send(chatId, "hi").failureCategory())
-        assertTrue(client.openChat().isFailure)
+        assertEquals(ChatSendResult.Failed("NOT_RUNNING"), client.send(chatId, "hi", TOOL_SERVER))
+        assertTrue(client.openChat(TOOL_SERVER).isFailure)
     }
 
     @Test
-    fun `a conversation runs one turn at a time`() {
+    fun `a chat refuses a turn as busy while answering one, and the answer goes on`() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val runner = ClaudeProcessRunner { _, _, _, _ ->
+        val launcher = RecordingLauncher(stdout = {
             entered.countDown()
             release.await(5, TimeUnit.SECONDS)
-            ClaudeProcessOutput(0, ANSWER, "")
-        }
-        val client = client(runner)
-        val conversation = client.openChat().getOrThrow()
-        val first = thread { client.send(conversation, "first") }
+            ANSWER
+        })
+        val client = client(launcher)
+        val chatId = client.openChat(TOOL_SERVER).getOrThrow()
+        val first = CompletableFuture.supplyAsync { client.send(chatId, "first", TOOL_SERVER) }
 
         assertTrue(entered.await(5, TimeUnit.SECONDS))
-        assertEquals("CHAT_BUSY", client.send(conversation, "second").failureCategory())
+        assertEquals(ChatSendResult.Busy, client.send(chatId, "second", TOOL_SERVER))
         release.countDown()
-        first.join()
-    }
 
+        assertEquals(ChatSendResult.Answered("first"), first.get(5, TimeUnit.SECONDS))
+        assertTrue(launcher.processes.single().alive)
+    }
 
     private fun config() = ClaudeChatConfig.local(Duration.ofSeconds(5), "claude-test", temporaryDirectory)
 
-    private fun client(runner: ClaudeProcessRunner) = ClaudeChatClient(config(), runner).also(ClaudeChatClient::start)
-
-    private fun Result<String>.failureCategory(): String? =
-        (exceptionOrNull() as? ClaudeChatException)?.category
+    private fun client(launcher: ClaudeChatProcessLauncher) =
+        ClaudeChatClient(config(), launcher).also(ClaudeChatClient::start)
 
     private fun List<String>.after(flag: String): String = this[indexOf(flag) + 1]
 
-    private class RecordingRunner(var output: ClaudeProcessOutput = ClaudeProcessOutput(0, ANSWER, "")) :
-        ClaudeProcessRunner {
+    /** Starts [RecordingProcess]es whose turns all end with the `result` event [stdout] returns. */
+    private class RecordingLauncher(var stdout: () -> String = { ANSWER }) : ClaudeChatProcessLauncher {
         val commands = mutableListOf<List<String>>()
         val workingDirectories = mutableListOf<Path>()
-        val stdins = mutableListOf<String>()
+        val processes = mutableListOf<RecordingProcess>()
 
-        override fun run(command: List<String>, workingDirectory: Path, stdin: String, timeout: Duration): ClaudeProcessOutput {
+        override fun launch(command: List<String>, workingDirectory: Path): ClaudeChatProcess {
             commands.add(command)
             workingDirectories.add(workingDirectory)
-            stdins.add(stdin)
-            return output
+            return RecordingProcess { stdout() }.also { processes += it }
+        }
+    }
+
+    /** Records the prompts it was sent and answers each with the `result` event [stdout] returns. */
+    private class RecordingProcess(private val stdout: () -> String) : ClaudeChatProcess {
+        val prompts = mutableListOf<String>()
+        var alive = true
+
+        override fun runTurn(prompt: String, timeout: Duration): ClaudeResult {
+            prompts += prompt
+            return assertNotNull(ClaudeStreamJson.result(stdout()))
+        }
+
+        override fun isAlive(): Boolean = alive
+
+        override fun stop() {
+            alive = false
         }
     }
 
     private companion object {
         const val ANSWER = """{"type":"result","is_error":false,"result":" first "}"""
+        val TOOL_SERVER = McpToolServer("home", "http://127.0.0.1:8080/mcp", "chat-token")
+        val TURN_TOOL_SERVER = McpToolServer("home", "http://127.0.0.1:8080/mcp", "turn-token")
     }
 }

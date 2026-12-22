@@ -4,6 +4,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
 import com.homeassistant.platform.llm.ChatClient
+import com.homeassistant.platform.llm.ChatSendResult
 import com.homeassistant.platform.llm.McpToolServer
 import com.homeassistant.platform.runtime.AbstractRuntime
 import kotlin.test.Test
@@ -11,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /** A turn the client received: chat id, prompt and tool server. */
-private typealias Turn = Triple<String, String, McpToolServer?>
+private typealias Turn = Triple<String, String, McpToolServer>
 
 class AgentChatGatewayTest {
     @Test
@@ -19,7 +20,7 @@ class AgentChatGatewayTest {
         val client = RecordingClient()
         val gateway = AgentChatGateway(client, TOOL_URL)
 
-        val conversationId = gateway.begin().getOrThrow()
+        val conversationId = gateway.begin("chat-token").getOrThrow()
         val reply = assertIs<ChatGatewayResult.Success>(
             gateway.chat(conversationId, ChatTurn("prompt", "turn-token")),
         )
@@ -33,7 +34,7 @@ class AgentChatGatewayTest {
     @Test
     fun `maps a failed turn without exposing its category`() {
         val gateway = AgentChatGateway(
-            RecordingClient(turnResult = Result.failure(IllegalStateException("TIMEOUT"))),
+            RecordingClient(turnResult = ChatSendResult.Failed("TIMEOUT")),
             TOOL_URL,
         )
 
@@ -41,6 +42,25 @@ class AgentChatGatewayTest {
             ChatGatewayResult.Failure,
             gateway.chat(ChatId("conversation-1"), ChatTurn("prompt", "turn-token")),
         )
+    }
+
+    @Test
+    fun `maps a turn refused while the chat is busy apart from a failure`() {
+        val gateway = AgentChatGateway(RecordingClient(turnResult = ChatSendResult.Busy), TOOL_URL)
+
+        assertEquals(
+            ChatGatewayResult.Busy,
+            gateway.chat(ChatId("conversation-1"), ChatTurn("prompt", "turn-token")),
+        )
+    }
+
+    @Test
+    fun `a chat begins with the context tool server for the given token`() {
+        val client = RecordingClient()
+
+        AgentChatGateway(client, TOOL_URL).begin("chat-token")
+
+        assertEquals(listOf(McpToolServer("home", TOOL_URL, "chat-token")), client.openedToolServers)
     }
 
     @Test
@@ -57,13 +77,18 @@ class AgentChatGatewayTest {
     }
 
     private class RecordingClient(
-        private val turnResult: Result<String> = Result.success("answer"),
+        private val turnResult: ChatSendResult = ChatSendResult.Answered("answer"),
     ) : AbstractRuntime(), ChatClient {
         val turns = mutableListOf<Turn>()
         val ended = mutableListOf<String>()
-        override fun openChat(): Result<String> = Result.success("conversation-1")
+        val openedToolServers = mutableListOf<McpToolServer>()
 
-        override fun send(chatId: String, prompt: String, toolServer: McpToolServer?): Result<String> {
+        override fun openChat(toolServer: McpToolServer): Result<String> {
+            openedToolServers.add(toolServer)
+            return Result.success("conversation-1")
+        }
+
+        override fun send(chatId: String, prompt: String, toolServer: McpToolServer): ChatSendResult {
             turns += Triple(chatId, prompt, toolServer)
             return turnResult
         }

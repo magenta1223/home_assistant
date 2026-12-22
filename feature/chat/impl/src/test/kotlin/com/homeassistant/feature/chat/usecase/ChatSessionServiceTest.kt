@@ -75,6 +75,26 @@ class ChatSessionServiceTest {
     }
 
     @Test
+    fun `a new session's chat begins with the user's token`() {
+        val grants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD)
+        val client = RecordingChatGateway()
+
+        service(RecordingSessionStore(), client, grants).resumeOrStart(USER_ID)
+
+        assertEquals(listOf(USER_ID), client.beginTokens.map(grants::ownerOf))
+    }
+
+    @Test
+    fun `a session that fails to start revokes the token its chat began with`() {
+        val grants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD)
+        val client = RecordingChatGateway(createFailure = IllegalStateException("create failed"))
+
+        assertNull(service(RecordingSessionStore(), client, grants).resumeOrStart(USER_ID))
+
+        assertNull(grants.ownerOf(client.beginTokens.single()))
+    }
+
+    @Test
     fun `releasing a session revokes its user's token`() {
         val grants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD)
         val service = service(RecordingSessionStore(), RecordingChatGateway(), grants)

@@ -89,6 +89,19 @@ class ChatServiceTest {
     }
 
     @Test
+    fun `a turn refused while the chat answers an earlier one keeps the session`() {
+        val store = RecordingSessionStore().apply {
+            saveActive(USER_ID, ChatId("existing-thread"), NOW - 1)
+        }
+        val client = RecordingChatGateway(turnResult = ChatGatewayResult.Busy)
+
+        assertEquals(ChatResult.Failed, handler(store, client).answer(REQUEST))
+
+        assertEquals(emptyList(), client.endedThreadIds)
+        assertEquals(ChatId("existing-thread"), store.findActiveByUser(USER_ID)?.chatId)
+    }
+
+    @Test
     fun `does not execute a turn when thread creation fails`() {
         val store = RecordingSessionStore()
         val client = RecordingChatGateway(createFailure = IllegalStateException("create failed"))

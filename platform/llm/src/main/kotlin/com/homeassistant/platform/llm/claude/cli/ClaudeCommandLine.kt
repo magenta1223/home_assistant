@@ -11,7 +11,7 @@ internal object ClaudeCommandLine {
         if (isWindows(osName)) "claude.exe" else "claude"
 
     /**
-     * Arguments shared by every headless call: one non-interactive turn over stream-json stdin/stdout and no
+     * Arguments shared by every headless call: non-interactive turns over stream-json stdin/stdout and no
      * built-in tools. Without [toolServer] every user customization (CLAUDE.md, plugins, hooks, MCP servers) is off;
      * with it the agent may call that server's tools and nothing else.
      */

@@ -23,11 +23,13 @@ internal class RecordingChatGateway(
     var executedTurn: ChatTurn? = null
     var executedThreadId: String? = null
     val createdThreadIds = mutableListOf<String>()
+    val beginTokens = mutableListOf<String>()
     val executedThreadIds = mutableListOf<String>()
     val endedThreadIds = mutableListOf<String>()
     private var nextThreadId = 1
 
-    override fun begin(): Result<ChatId> {
+    override fun begin(contextToken: String): Result<ChatId> {
+        beginTokens += contextToken
         createFailure?.let { return Result.failure(it) }
         events?.add("begin")
         return Result.success(

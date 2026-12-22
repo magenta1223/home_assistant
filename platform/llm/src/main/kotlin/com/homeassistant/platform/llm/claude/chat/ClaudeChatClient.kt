@@ -1,11 +1,9 @@
 package com.homeassistant.platform.llm.claude.chat
 
 import com.homeassistant.platform.llm.ChatClient
+import com.homeassistant.platform.llm.ChatSendResult
 import com.homeassistant.platform.llm.McpToolServer
 import com.homeassistant.platform.llm.claude.cli.ClaudeCommandLine
-import com.homeassistant.platform.llm.claude.cli.ClaudeProcessRunner
-import com.homeassistant.platform.llm.claude.cli.ClaudeStreamJson
-import com.homeassistant.platform.llm.claude.cli.SystemClaudeProcessRunner
 import com.homeassistant.platform.runtime.AbstractRuntime
 import com.homeassistant.platform.runtime.RuntimeState
 import org.slf4j.LoggerFactory
@@ -15,73 +13,70 @@ import java.util.concurrent.ConcurrentHashMap
 internal class ClaudeChatException(val category: String) : RuntimeException(category)
 
 /**
- * Keeps each chat as a persisted Claude Code session. A chat id is a session UUID chosen here: its
- * first turn creates the session with `--session-id`, and later turns load its history with `--resume`.
- * It accepts chats only while running; stopping forgets the chats whose first turn has not run.
+ * Keeps each chat as a persisted Claude Code session answered by one CLI process that stays up between turns, so a
+ * turn does not wait for the CLI to start. A chat id is a session UUID chosen here: opening a chat starts its process
+ * with `--session-id`, and a turn for a chat whose process is gone, for example after a restart, starts one that loads
+ * the session's history with `--resume`. A failed turn stops its process. It accepts chats only while running; closing
+ * a chat or stopping stops their processes.
  */
 internal class ClaudeChatClient(
     private val config: ClaudeChatConfig,
-    private val runner: ClaudeProcessRunner = SystemClaudeProcessRunner,
+    private val launcher: ClaudeChatProcessLauncher = SystemClaudeChatProcessLauncher,
 ) : AbstractRuntime(), ChatClient {
     private val log = LoggerFactory.getLogger(javaClass)
-    private val unstartedChats = ConcurrentHashMap.newKeySet<String>()
+    private val processes = ConcurrentHashMap<String, ClaudeChatProcess>()
     private val activeTurns = ConcurrentHashMap.newKeySet<String>()
-    override fun openChat(): Result<String> {
-        if (state != RuntimeState.RUNNING) return Result.failure(ClaudeChatException("NOT_RUNNING"))
-        val chatId = UUID.randomUUID().toString()
-        unstartedChats += chatId
-        return Result.success(chatId)
+
+    override fun openChat(toolServer: McpToolServer): Result<String> = runCatching {
+        if (state != RuntimeState.RUNNING) throw ClaudeChatException("NOT_RUNNING")
+        UUID.randomUUID().toString().also { chatId -> processes[chatId] = launch(toolServer, "--session-id", chatId) }
     }
 
     override fun closeChat(chatId: String) {
-        unstartedChats.remove(chatId)
+        processes.remove(chatId)?.stop()
     }
 
     override fun onStart() = Unit
 
     override fun onStop() {
-        unstartedChats.clear()
+        processes.keys.forEach(::closeChat)
     }
 
-    override fun send(chatId: String, prompt: String, toolServer: McpToolServer?): Result<String> {
+    override fun send(chatId: String, prompt: String, toolServer: McpToolServer): ChatSendResult {
+        if (state != RuntimeState.RUNNING) return ChatSendResult.Failed("NOT_RUNNING")
+        if (!SESSION_ID_PATTERN.matches(chatId)) return ChatSendResult.Failed("INVALID_CHAT_ID")
+        if (prompt.isBlank()) return ChatSendResult.Failed("EMPTY_PROMPT")
+        if (!activeTurns.add(chatId)) return ChatSendResult.Busy
         return try {
-            if (state != RuntimeState.RUNNING) throw ClaudeChatException("NOT_RUNNING")
-            if (!SESSION_ID_PATTERN.matches(chatId)) throw ClaudeChatException("INVALID_CHAT_ID")
-            if (prompt.isBlank()) throw ClaudeChatException("EMPTY_PROMPT")
-            if (!activeTurns.add(chatId)) throw ClaudeChatException("CHAT_BUSY")
-            try {
-                Result.success(runTurn(chatId, prompt, toolServer))
-            } finally {
-                activeTurns.remove(chatId)
-            }
+            ChatSendResult.Answered(runTurn(chatId, prompt, toolServer))
         } catch (error: ClaudeChatException) {
-            Result.failure(error)
-        } catch (error: InterruptedException) {
+            ChatSendResult.Failed(error.category)
+        } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
-            Result.failure(ClaudeChatException("INTERRUPTED"))
+            ChatSendResult.Failed("INTERRUPTED")
         } catch (_: Exception) {
-            Result.failure(ClaudeChatException("CLI_FAILURE"))
+            ChatSendResult.Failed("CLI_FAILURE")
+        } finally {
+            activeTurns.remove(chatId)
         }
     }
 
-    private fun runTurn(id: String, prompt: String, toolServer: McpToolServer?): String {
+    /** The answer to [prompt] in chat [id]; a failed turn stops the chat's process. */
+    private fun runTurn(id: String, prompt: String, toolServer: McpToolServer): String =
+        try {
+            answer(id, prompt, toolServer)
+        } catch (error: Exception) {
+            closeChat(id)
+            throw error
+        }
+
+    private fun answer(id: String, prompt: String, toolServer: McpToolServer): String {
         val startedAt = System.nanoTime()
-        // An id unknown to this process (for example after a restart) belongs to an already persisted session.
-        val session = if (id in unstartedChats) listOf("--session-id", id) else listOf("--resume", id)
-        val command = ClaudeCommandLine.headless(
-            executable = config.executable,
-            model = config.model,
-            effort = config.effort,
-            systemPromptFile = config.systemPromptFile.toString(),
-            toolServer = toolServer,
-        ) + session
-        val output = runner.run(command, config.workDir, ClaudeStreamJson.userMessage(prompt), config.timeout)
-        if (output.timedOut) throw ClaudeChatException("TIMEOUT")
-        val result = ClaudeStreamJson.result(output.stdout) ?: throw ClaudeChatException("NO_RESULT")
+        val process = processes[id]?.takeIf(ClaudeChatProcess::isAlive) ?: resume(id, toolServer)
+        val result = process.runTurn(prompt, config.timeout)
         if (result.isError) throw ClaudeChatException("TURN_FAILED")
         val answer = result.text?.trim()?.takeIf(String::isNotEmpty)
             ?: throw ClaudeChatException("EMPTY_ANSWER")
-        unstartedChats.remove(id)
         log.info(
             "Latency stage=claude-turn result=completed model={} elapsedMs={}",
             config.model,
@@ -89,6 +84,23 @@ internal class ClaudeChatClient(
         )
         return answer
     }
+
+    /** A new process that loads session [id]'s history, in place of the chat's previous one, which is gone. */
+    private fun resume(id: String, toolServer: McpToolServer): ClaudeChatProcess =
+        launch(toolServer, "--resume", id).also { processes[id] = it }
+
+    /** Starts a process for the session [sessionFlag] names as [id], whose agent may call [toolServer]'s tools. */
+    private fun launch(toolServer: McpToolServer, sessionFlag: String, id: String): ClaudeChatProcess =
+        launcher.launch(
+            ClaudeCommandLine.headless(
+                executable = config.executable,
+                model = config.model,
+                effort = config.effort,
+                systemPromptFile = config.systemPromptFile.toString(),
+                toolServer = toolServer,
+            ) + listOf(sessionFlag, id),
+            config.workDir,
+        )
 
     private companion object {
         val SESSION_ID_PATTERN =

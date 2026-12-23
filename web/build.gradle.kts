@@ -22,6 +22,17 @@ val buildWebApp = tasks.register<NpmTask>("buildWebApp") {
     outputs.dir("dist")
 }
 
+val lintWebApp = tasks.register<NpmTask>("lintWebApp") {
+    group = "verification"
+    description = "Lints the web app with ESLint, failing on findings that are not frozen in eslint-suppressions.json."
+    dependsOn(tasks.npmInstall)
+    npmCommand.set(listOf("run", "lint"))
+}
+
+tasks.named("check") {
+    dependsOn(lintWebApp)
+}
+
 // The built app joins the server's classpath under static/, where the server serves its pages.
 tasks.processResources {
     from(buildWebApp) { into("static") }

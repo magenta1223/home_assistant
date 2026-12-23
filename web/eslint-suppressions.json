@@ -1,0 +1,7 @@
+{
+  "src/pages/todo/TodoTree.vue": {
+    "vue/no-dupe-keys": {
+      "count": 1
+    }
+  }
+}

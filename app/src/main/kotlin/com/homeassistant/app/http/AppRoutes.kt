@@ -38,6 +38,7 @@ import com.homeassistant.platform.notification.api.port.inbound.PushSubscription
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.UserId
+import io.ktor.http.CacheControl
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
@@ -56,6 +57,16 @@ internal const val ROUTE_HOME_PAGE = "/conversation"
 
 /** The paths of the web app built from web/, all answered by its one document, which routes them in the browser. */
 private val WEB_APP_PAGES = listOf("/login", "/conversation", "/finance", "/todo", "/family", "/knowledge", "/admin")
+
+/** Where the web app's bundles are in resources/static; a bundle's name changes with its content. */
+private const val BUNDLES = "/static/app/"
+
+/** Lets a browser keep a bundle for a year without asking again. */
+private val BUNDLE_CACHING = listOf(CacheControl.MaxAge(maxAgeSeconds = 365 * 24 * 60 * 60), Immutable)
+
+private object Immutable : CacheControl(null) {
+    override fun toString() = "immutable"
+}
 
 /**
  * Serves the pages, sign-in, and the protected API. Every protected route except the session check and the household
@@ -86,7 +97,9 @@ fun Application.configureRoutes(
     routing {
         healthRoutes(readiness)
         // The web app's bundles, the icons, the manifest and the service worker under resources/static.
-        staticResources("/", "static")
+        staticResources("/", "static") {
+            cacheControl { resource -> if (BUNDLES in resource.path) BUNDLE_CACHING else emptyList() }
+        }
         // The document names this build's bundles, so a browser asks for it again on every visit and picks up a deploy.
         for (page in WEB_APP_PAGES) get(page) {
             call.response.header(HttpHeaders.CacheControl, "no-cache")

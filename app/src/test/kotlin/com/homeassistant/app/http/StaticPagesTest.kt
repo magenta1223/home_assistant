@@ -13,6 +13,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -47,6 +48,9 @@ class StaticPagesTest {
             assertTrue(page.contentType()!!.match(ContentType.Text.Html), path)
             assertTrue(page.bodyAsText().contains("<div id=\"app\"></div>"), path)
             assertEquals("no-cache", page.headers[HttpHeaders.CacheControl], path)
+            for (bundle in BUNDLE.findAll(page.bodyAsText())) {
+                assertContains(client.get(bundle.value).headers[HttpHeaders.CacheControl].orEmpty(), "immutable")
+            }
         }
         assertEquals(HttpStatusCode.OK, client.get("/manifest.json").status)
         assertEquals(HttpStatusCode.OK, client.get("/sw.js").status)
@@ -144,6 +148,8 @@ class StaticPagesTest {
         override fun findJob(userId: UserId, jobId: Int) = error("unused")
     }
 }
+
+private val BUNDLE = Regex("/app/[^\"]+")
 
 /** Every caller of these tests is in a household. */
 private val EVERYONE_IN_A_HOUSEHOLD = FixedHouseholdMemberships { true }

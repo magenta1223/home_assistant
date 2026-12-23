@@ -9,7 +9,7 @@ homeassistant:
   webPushSubject: "$WEB_PUSH_SUBJECT:https://github.com/magenta1223/home_assistant"
   # How stored source records are memorized and searched.
   memoryMethod: "$MEMORY_METHOD:xmemory"
-  # How long the chat agent may take for one turn.
+  # How long the chat agent may take for one turn. The chat page waits 11 minutes (web/src/api/chat.ts), so raise both.
   agentTimeoutSeconds: "$AGENT_TIMEOUT_SECONDS:600"
   # The embedding model the managed Ollama serves.
   embeddingModel: "$EMBEDDING_MODEL:hf.co/mradermacher/KURE-v3-GGUF:Q8_0"

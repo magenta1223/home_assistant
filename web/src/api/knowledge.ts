@@ -1,5 +1,8 @@
 import { jsonRequest, request } from './http';
 
+/** Enough for the largest file, 32MB as sent, at 0.3Mbps. */
+const UPLOAD_TIMEOUT_MILLIS = 15 * 60_000;
+
 /** A file kept as evidence: its original bytes, for PDFs and images the server interprets. */
 export interface ReferenceFile {
   fileName: string;
@@ -29,7 +32,10 @@ export type ImportJob =
 
 /** Stores the records of an import and queues their analysis; the analysis runs later on the server. */
 export function submitImport(knowledgeImport: KnowledgeImport): Promise<AcceptedImport> {
-  return request('/api/knowledge/import/analyze', jsonRequest('POST', knowledgeImport));
+  return request('/api/knowledge/import/analyze', {
+    ...jsonRequest('POST', knowledgeImport),
+    timeoutMillis: UPLOAD_TIMEOUT_MILLIS,
+  });
 }
 
 /** Where the analysis of a submitted import stands. */

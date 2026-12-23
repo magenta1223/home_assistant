@@ -8,6 +8,9 @@ export class HttpError extends Error {
   }
 }
 
+/** How long an answer may take, unless a call says otherwise. */
+const ANSWER_TIMEOUT_MILLIS = 30_000;
+
 let unauthorizedHandler: () => void = () => {};
 
 /** Sets what happens when the server answers 401, which means the login session has ended. */
@@ -15,12 +18,20 @@ export function onUnauthorized(handler: () => void): void {
   unauthorizedHandler = handler;
 }
 
+/** What an API call sends and how long it waits for the answer. */
+export interface RequestOptions extends Omit<RequestInit, 'signal'> {
+  timeoutMillis?: number;
+}
+
 /**
  * Calls an API route and returns its JSON body, or undefined for an answer with no body, such as 204 No Content or a bare
- * 201 Created; throws {@link HttpError} for any non-2xx answer.
+ * 201 Created; throws {@link HttpError} for any non-2xx answer, and the browser's own error when none comes.
  */
-export async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+export async function request<T>(
+  url: string,
+  { timeoutMillis = ANSWER_TIMEOUT_MILLIS, ...init }: RequestOptions = {},
+): Promise<T> {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMillis) });
   if (response.status === 401) unauthorizedHandler();
   if (!response.ok) throw new HttpError(response.status, await serverMessageOf(response));
   const body = await response.text();

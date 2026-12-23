@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:SourceReferenceDraft.kt:0xff</ID>
+    <ID>MaxLineLength:SourceImportJobStatus.kt:SourceImportJobStatus$/** Where a submitted source import job is in its lifecycle. A [FAILED] job is retried until its attempt limit is reached. */</ID>
+  </CurrentIssues>
+</SmellBaseline>

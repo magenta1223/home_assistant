@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:AgentChatGateway.kt:AgentChatGateway$*</ID>
+    <ID>MaxLineLength:ChatSessionService.kt:ChatSessionService$/** The user's active session renewed now, or a new one when there is none or it was idle; null when starting failed. */</ID>
+    <ID>NewLineAtEndOfFile:AgentChatGateway.kt:com.homeassistant.feature.chat.adapter.outbound.agent.AgentChatGateway.kt</ID>
+    <ID>NewLineAtEndOfFile:ChatContextToolAccess.kt:com.homeassistant.feature.chat.adapter.inbound.mcp.ChatContextToolAccess.kt</ID>
+    <ID>NewLineAtEndOfFile:IdleChatExpiryWorker.kt:com.homeassistant.feature.chat.adapter.inbound.scheduler.IdleChatExpiryWorker.kt</ID>
+    <ID>ReturnCount:ChatSessionService.kt:ChatSessionService$private fun resume(userId: UserId): ChatSession?</ID>
+  </CurrentIssues>
+</SmellBaseline>

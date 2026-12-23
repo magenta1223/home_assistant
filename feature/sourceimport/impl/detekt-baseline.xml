@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:KakaoExportParser.kt:KakaoExportParser$private fun parseEntries(text: String): List&lt;MessageBuilder></ID>
+    <ID>CyclomaticComplexMethod:KnowledgeInjectionRoutes.kt:fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport)</ID>
+    <ID>LongMethod:KnowledgeInjectionRoutes.kt:fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport)</ID>
+    <ID>MagicNumber:KakaoExportParser.kt:KakaoExportParser$12</ID>
+    <ID>MagicNumber:KakaoExportParser.kt:KakaoExportParser$3</ID>
+    <ID>MagicNumber:KakaoExportParser.kt:KakaoExportParser$4</ID>
+    <ID>MagicNumber:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$12</ID>
+    <ID>MagicNumber:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$3</ID>
+    <ID>MagicNumber:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$4</ID>
+    <ID>MagicNumber:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$8</ID>
+    <ID>MagicNumber:PlainTextSourceParser.kt:PlainTextSourceParser$0xff</ID>
+    <ID>MaxLineLength:AnalyzeSubmittedSourcesService.kt:AnalyzeSubmittedSourcesService$/** The records of [submission]'s interpreted reference, stored now or by an earlier attempt; empty when it has none. */</ID>
+    <ID>MaxLineLength:AnalyzeSubmittedSourcesService.kt:AnalyzeSubmittedSourcesService$return</ID>
+    <ID>MaxLineLength:AnalyzeSubmittedSourcesService.kt:AnalyzeSubmittedSourcesService$val reference = checkNotNull(sourceRecords.findReferenceContent(referenceId)) { "reference $referenceId is not stored" }</ID>
+    <ID>MaxLineLength:ImportBacklogRoutesTest.kt:ImportBacklogRoutesTest$recentFailures</ID>
+    <ID>MaxLineLength:ImportBacklogRoutesTest.kt:ImportBacklogRoutesTest$serveRoutes { ImportBacklog(mapOf(SourceImportJobStatus.FAILED to 2), listOf(FailedImport("홍승민", 3, "timeout", AT))) }</ID>
+    <ID>MaxLineLength:KakaoExportParser.kt:KakaoExportParser$private val dottedExportedHeader = Regex("^(\\d{4}\\.\\s*\\d{1,2}\\.\\s*\\d{1,2}\\.\\s*(?:오전|오후)\\s*\\d{1,2}:\\d{2}),\\s*(.+?) : ?(.*)$")</ID>
+    <ID>MaxLineLength:KakaoExportParserTest.kt:KakaoExportParserTest$private fun com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft.canonicalValues()</ID>
+    <ID>MaxLineLength:KnowledgeInjectionRoutesTest.kt:KnowledgeInjectionRoutesTest.AlreadyStoredSourceRecords$alreadyStoredRecords = records.mapIndexed { index, draft -> SourceRecord(index + 1, draft.deduplicationKey, draft.content, access) }</ID>
+    <ID>MaxLineLength:KnowledgeInjectionRoutesTest.kt:KnowledgeInjectionRoutesTest.AlreadyStoredSourceRecords$override</ID>
+    <ID>MaxLineLength:KnowledgeInjectionRoutesTest.kt:KnowledgeInjectionRoutesTest.AlreadyStoredSourceRecords$override fun saveReference(reference: SourceReferenceDraft): SourceReference</ID>
+    <ID>MaxLineLength:KnowledgeInjectionRoutesTest.kt:KnowledgeInjectionRoutesTest.UnusedJobQueue$override fun enqueue(submission: SourceImportSubmission, now: Long): SourceImportJob</ID>
+    <ID>MaxLineLength:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$/** The file extension of a supported image type, from its media type or else its file name; null when unsupported. */</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$SourceImportRequest(USER_ID, SourceDocumentDraft(original.copy(name = "renamed.txt"), listOf(draft("old-1"), draft("old-2"), draft("new"))))</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$SourceImportSubmission(OUTSIDER.userId, HouseholdId("household-2"), SourceDescriptor("test", "outside"), emptyList(), null, AccessControl.HOUSEHOLD)</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$assertEquals(listOf("content-a"), SourceRecordRepositoryImpl(db).findByIds(published.single().recordIds).map { it.content })</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$assertEquals(listOf(SourceAnalysisResult.Failed(submitted.jobId, "PDF reference could not be opened")), analyzed)</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$assertIs&lt;SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(original, listOf(draft("old-1"), draft("old-2")), USER_ID, TEST_HOUSEHOLD))</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$assertIs&lt;SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, TEST_HOUSEHOLD, AccessControl.HOUSEHOLD))</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$assertIs&lt;SourceRecordSaveResult.Saved>(SourceRecordRepositoryImpl(db).save(request.source.source, request.source.records, USER_ID, TEST_HOUSEHOLD, request.access))</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$val interpreter = SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest$worker(db, SourceReferenceInterpreter { SourceReferenceInterpretationResult.Rejected("PDF reference could not be opened") }).analyzeReadyJobs()</ID>
+    <ID>MaxLineLength:SourceImportIntegrationTest.kt:SourceImportIntegrationTest.HomeMembers$override fun findHouseholdOf(userId: UserId): HouseholdId?</ID>
+    <ID>MaxLineLength:SourceImportJobQueue.kt:SourceImportJobQueue$/** Durable queue of submitted source imports. Every condition is applied by the storage, so no caller filters what it has already read. */</ID>
+    <ID>MaxLineLength:SourceImportJobQueue.kt:SourceImportJobQueue$/** Records the [recordCount] of the import; returns true only when the matching in-progress generation was transitioned. */</ID>
+    <ID>MaxLineLength:SourceImportJobQueueRepository.kt:SourceImportJobQueueRepository$source = SourceDescriptor(row[SourceImportJobTable.sourceType], row[SourceImportJobTable.sourceName])</ID>
+    <ID>MaxLineLength:SourceImportJobQueueRepository.kt:SourceImportJobQueueRepository$val ready = claimable(SourceImportJobTable.status, SourceImportJobTable.updatedAt, SourceImportJobTable.attempts, window)</ID>
+    <ID>MaxLineLength:SourceImportJobQueueRepositoryTest.kt:SourceImportJobQueueRepositoryTest$@Test</ID>
+    <ID>MaxLineLength:SourceImportJobQueueRepositoryTest.kt:SourceImportJobQueueRepositoryTest$SourceImportSubmission(owner, TEST_HOUSEHOLD, source, saveRecords(db, contents.map { SourceRecordDraft(it, it) }).map { it.id }, referenceId = null, access)</ID>
+    <ID>MaxLineLength:SourceImportJobQueueRepositoryTest.kt:SourceImportJobQueueRepositoryTest$return SourceImportSubmission(owner, TEST_HOUSEHOLD, source, records.map { it.id }, records.last().reference?.id, access)</ID>
+    <ID>MaxLineLength:SourceImportJobQueueRepositoryTest.kt:SourceImportJobQueueRepositoryTest$val claimed = assertNotNull(jobs.claimNext(now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt, 0, 2)))</ID>
+    <ID>MaxLineLength:SourceImportSchemaTest.kt:SourceImportSchemaTest$assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*SOURCE_IMPORT_TABLES) })</ID>
+    <ID>MaxLineLength:SourceImportService.kt:SourceImportService$/** Saves [source]'s records as [submittedBy]'s in [household], reporting an access conflict apart from an unavailable store. */</ID>
+    <ID>MaxLineLength:SourceImportService.kt:SourceImportService$when</ID>
+    <ID>MaxLineLength:SourceRecordRepository.kt:SourceRecordSaveResult.AccessConflict$/** A record was stored before with [existingAccess], which differs from the submitted access; nothing was written. */</ID>
+    <ID>MaxLineLength:SourceRecordRepositoryImpl.kt:SourceRecordRepositoryImpl$SourceReferenceDraft(it[SourceReferenceTable.fileName], it[SourceReferenceTable.mediaType], it[SourceReferenceTable.content].bytes)</ID>
+    <ID>MaxLineLength:SourceRecordRepositoryTest.kt:SourceRecordRepositoryTest$val first = assertIs&lt;SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("a"), draft("b")), SUBMITTER, TEST_HOUSEHOLD))</ID>
+    <ID>MaxLineLength:SourceRecordRepositoryTest.kt:SourceRecordRepositoryTest$val result = repository.save(source, listOf(draft("new"), draft("same")), SUBMITTER, TEST_HOUSEHOLD, otherAccess)</ID>
+    <ID>MaxLineLength:SourceRecordRepositoryTest.kt:SourceRecordRepositoryTest$val retried = assertIs&lt;SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("new")), SUBMITTER, TEST_HOUSEHOLD, otherAccess))</ID>
+    <ID>MaxLineLength:SourceRecordRepositoryTest.kt:SourceRecordRepositoryTest$val second = assertIs&lt;SourceRecordSaveResult.Saved>(repository.save(source, listOf(draft("b"), draft("c"), draft("a")), SUBMITTER, TEST_HOUSEHOLD))</ID>
+    <ID>MaxLineLength:SourceRepositoriesConcurrencyTest.kt:SourceRepositoriesConcurrencyTest$assertEquals(THREADS * SAVES_PER_THREAD, assertIs&lt;SourceRecordSaveResult.Saved>(records.save(source, all, SUBMITTER, TEST_HOUSEHOLD)).alreadyStoredRecords.size)</ID>
+    <ID>MaxLineLength:SourceRepositoriesConcurrencyTest.kt:SourceRepositoriesConcurrencyTest$assertEquals(THREADS * SAVES_PER_THREAD, saved.sumOf { assertIs&lt;SourceRecordSaveResult.Saved>(it).newRecords.size })</ID>
+    <ID>MaxLineLength:SourceRepositoriesConcurrencyTest.kt:SourceRepositoriesConcurrencyTest$finally { listOf("", "-wal", "-shm").forEach { Files.deleteIfExists(path.resolveSibling(path.fileName.toString() + it)) } }</ID>
+    <ID>MaxLineLength:SourceRepositoriesConcurrencyTest.kt:SourceRepositoriesConcurrencyTest$jobs.enqueue(SourceImportSubmission(UserId("owner"), TEST_HOUSEHOLD, source, emptyList(), referenceId = null, AccessControl.HOUSEHOLD), now = 0).id</ID>
+    <ID>MaxLineLength:SourceRepositoriesConcurrencyTest.kt:SourceRepositoriesConcurrencyTest$records.save(source, listOf(SourceRecordDraft("record-$thread-$save", "content")), SUBMITTER, TEST_HOUSEHOLD)</ID>
+    <ID>MaxLineLength:SourceRepositoriesConcurrencyTest.kt:SourceRepositoriesConcurrencyTest$val all = (0 until THREADS).flatMap { thread -> (0 until SAVES_PER_THREAD).map { SourceRecordDraft("record-$thread-$it", "content") } }</ID>
+    <ID>ReturnCount:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$private suspend fun interpretImage(reference: SourceReferenceDraft): SourceReferenceInterpretationResult</ID>
+    <ID>ReturnCount:ModelSourceReferenceInterpreter.kt:ModelSourceReferenceInterpreter$private suspend fun interpretPdf(reference: SourceReferenceDraft): SourceReferenceInterpretationResult</ID>
+    <ID>TooGenericExceptionCaught:HouseholdImportBacklogService.kt:HouseholdImportBacklogService$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:SourceImportService.kt:SourceImportService$error: Exception</ID>
+    <ID>TooManyFunctions:SourceRecordRepositoryImpl.kt:SourceRecordRepositoryImpl : SourceRecordRepository</ID>
+    <ID>WildcardImport:SourceImportJobQueueRepository.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:SourceImportJobQueueRepository.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:SourceImportJobQueueRepositoryTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:SourceRecordRepositoryImpl.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:SourceRecordRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,9 +1,11 @@
+import dev.detekt.gradle.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ktor) apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 tasks.register("setupEmbedding") {
@@ -55,6 +57,11 @@ subprojects {
         extensions.configure<KotlinJvmProjectExtension> {
             jvmToolchain(21)
             compilerOptions { allWarningsAsErrors.set(true) }
+        }
+        apply(plugin = "dev.detekt")
+        extensions.configure<DetektExtension> {
+            buildUponDefaultConfig.set(true)
+            baseline.set(file("detekt-baseline.xml"))
         }
     }
 

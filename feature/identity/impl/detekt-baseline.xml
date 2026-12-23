@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>DestructuringDeclarationWithTooManyEntries:Pbkdf2PasswordHasher.kt:Pbkdf2PasswordHasher$val (scheme, storedIterations, salt, derived) = hash.encoded.split("$")</ID>
+    <ID>LongMethod:HouseholdRoutes.kt:fun Route.householdRoutes(households: Households)</ID>
+    <ID>MaxLineLength:HouseholdInvitationRepository.kt:StoredInvitation$*</ID>
+    <ID>MaxLineLength:HouseholdInvitationRepositoryImpl.kt:HouseholdInvitationRepositoryImpl$.</ID>
+    <ID>MaxLineLength:HouseholdInvitationRepositoryTest.kt:HouseholdInvitationRepositoryTest$fun</ID>
+    <ID>MaxLineLength:HouseholdInvitationRepositoryTest.kt:HouseholdInvitationRepositoryTest$listOf(IssuedInvitation("invitation-new", DONGHOON, 100), IssuedInvitation("invitation-old", DONGHOON, 100))</ID>
+    <ID>MaxLineLength:HouseholdMembershipRepository.kt:HouseholdMembershipRepository$/** The members of the household [userId] belongs to with their roles, ordered by name; empty when [userId] is in none. */</ID>
+    <ID>MaxLineLength:HouseholdMembershipRepositoryImpl.kt:HouseholdMembershipRepositoryImpl$(HouseholdMemberTable.householdId eq householdId.value) and (HouseholdMemberTable.userId eq userId.value)</ID>
+    <ID>MaxLineLength:HouseholdMembershipRepositoryTest.kt:HouseholdMembershipRepositoryTest$assertEquals(HouseholdMembership(HOME, DONGHOON.userId, 1, HouseholdRole.ADMIN), households.findMembershipOf(DONGHOON.userId))</ID>
+    <ID>MaxLineLength:HouseholdRoutesTest.kt:HouseholdRoutesTest$"""{"invitations":[{"invitationId":"invitation-1","invitedBy":"김동훈","expiresAt":"2026-11-23T00:00:00Z"}]}"""</ID>
+    <ID>MaxLineLength:HouseholdRoutesTest.kt:HouseholdRoutesTest$assertEquals(HttpStatusCode.Forbidden, client.delete(invitationRoute("invitation-1")) { bearerAuth(API_TOKEN) }.status)</ID>
+    <ID>MaxLineLength:HouseholdRoutesTest.kt:HouseholdRoutesTest$assertEquals(HttpStatusCode.Forbidden, client.post(ROUTE_HOUSEHOLD_INVITATIONS) { bearerAuth(API_TOKEN) }.status)</ID>
+    <ID>MaxLineLength:HouseholdRoutesTest.kt:HouseholdRoutesTest$assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", created)</ID>
+    <ID>MaxLineLength:HouseholdRoutesTest.kt:HouseholdRoutesTest$assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", joined)</ID>
+    <ID>MaxLineLength:HouseholdRoutesTest.kt:HouseholdRoutesTest$assertJson("""{"members":[{"userId":"member-1","name":"김동훈","role":"ADMIN"},{"userId":"member-2","name":"홍승민","role":"MEMBER"}]}""", response)</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertEquals(listOf(invitation.invitationId), service.pendingInvitations(DONGHOON.userId).map { it.invitationId })</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertEquals(listOf(second.invitationId, first.invitationId), service.pendingInvitations(DONGHOON.userId).map { it.invitationId })</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;AlreadyInHouseholdException> { service.join(SEUNGMIN.userId, service.invite(GUEST.userId).code) }</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;LastAdminException> { service.changeRole(DONGHOON.userId, DONGHOON.userId, HouseholdRole.MEMBER) }</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;NotAHouseholdMemberException> { service.changeRole(DONGHOON.userId, GUEST.userId, HouseholdRole.MEMBER) }</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;PermissionDeniedException> { service.changeRole(SEUNGMIN.userId, SEUNGMIN.userId, HouseholdRole.ADMIN) }</ID>
+    <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;PermissionDeniedException> { service.revokeInvitation(SEUNGMIN.userId, invitation.invitationId) }</ID>
+    <ID>MaxLineLength:HttpLoginRoutes.kt:call.issueSessionCookie(withContext(Dispatchers.IO) { authentication.login(request.name, request.password()) })</ID>
+    <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$assertEquals(HttpStatusCode.NoContent, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)</ID>
+    <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$assertEquals(HttpStatusCode.Unauthorized, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)</ID>
+    <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_KEY) to MACHINE.userId), authentication::resolveSession)</ID>
+    <ID>MaxLineLength:IdentitySchemaTest.kt:IdentitySchemaTest$assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*IDENTITY_TABLES) })</ID>
+    <ID>MaxLineLength:Invitations.kt:/** An invitation to [household] stored under [codeHash], issued by [invitedBy] at time 0 and usable until [expiresAt]. */</ID>
+    <ID>MaxLineLength:Invitations.kt:internal</ID>
+    <ID>MaxLineLength:UserAuthenticationService.kt:UserAuthenticationService$override fun resolveSession(sessionId: String): UserId?</ID>
+    <ID>NewLineAtEndOfFile:PasswordHash.kt:com.homeassistant.feature.identity.port.outbound.PasswordHash.kt</ID>
+    <ID>NewLineAtEndOfFile:Pbkdf2PasswordHasher.kt:com.homeassistant.feature.identity.adapter.outbound.password.Pbkdf2PasswordHasher.kt</ID>
+    <ID>TooManyFunctions:HouseholdService.kt:HouseholdService : HouseholdsHouseholdMemberships</ID>
+  </CurrentIssues>
+</SmellBaseline>

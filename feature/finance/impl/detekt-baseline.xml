@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:FinanceImportRoutesTest.kt:FinanceImportRoutesTest$JsonSerializer.json.parseToJsonElement(bodyAsText()).jsonObject.getValue("savedTransactionCount").jsonPrimitive.int</ID>
+    <ID>MaxLineLength:FinanceMcpToolsTest.kt:FinanceMcpToolsTest$fun</ID>
+    <ID>MaxLineLength:FinanceRoutingFlowRoutes.kt:call.respond(HttpStatusCode.BadRequest, mapOf("error" to "scope must be one of ${SCOPES.keys.joinToString()}"))</ID>
+    <ID>MaxLineLength:FinanceRoutingFlowRoutesTest.kt:FinanceRoutingFlowRoutesTest$for</ID>
+    <ID>MaxLineLength:FinanceRoutingFlowRoutesTest.kt:FinanceRoutingFlowRoutesTest.RecordingRoutingFlow$/** Answers Alex without a routing account and the operator with [SALARY] in and [RENT] out, keeping each request. */</ID>
+    <ID>MaxLineLength:FinanceSchemaTest.kt:FinanceSchemaTest$assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*FINANCE_TABLES) })</ID>
+    <ID>MaxLineLength:FinanceSpendingRoutes.kt:call.respond(HttpStatusCode.BadRequest, mapOf("error" to "by must be one of ${GROUPINGS.keys.joinToString()}"))</ID>
+    <ID>MaxLineLength:FinanceSpendingRoutes.kt:call.respond(HttpStatusCode.BadRequest, mapOf("error" to "scope must be one of ${SCOPES.keys.joinToString()}"))</ID>
+    <ID>MaxLineLength:FinanceSpendingRoutesTest.kt:FinanceSpendingRoutesTest$listOf(SpendingRequest(UserId("operator"), YearMonth.of(2026, 11), PAYMENT_METHOD, SpendingScope.HOUSEHOLD))</ID>
+    <ID>MaxLineLength:FinanceTransactionRepositoryImpl.kt:FinanceTransactionRepositoryImpl$.</ID>
+    <ID>MaxLineLength:FinanceTransactionRepositoryImpl.kt:FinanceTransactionRepositoryImpl$SpendingGrouping.PAYMENT_METHOD -> Coalesce(PaymentMethodSettingTable.alias, FinanceTransactionTable.paymentMethod)</ID>
+    <ID>MaxLineLength:FinanceTransactionRepositoryTest.kt:FinanceTransactionRepositoryTest$findMatching(FinanceTransactionCriteria(TransactionOwners.All(setOf(ownerId)), NOVEMBER_START, DECEMBER_START, category, descriptionContains))</ID>
+    <ID>MaxLineLength:FinanceTransactionRepositoryTest.kt:FinanceTransactionRepositoryTest$val household = FinanceTransactionCriteria(TransactionOwners.All(setOf(OWNER, UserId("member-2"))), NOVEMBER_START, DECEMBER_START)</ID>
+    <ID>MaxLineLength:FindMonthlyRoutingFlowServiceTest.kt:FindMonthlyRoutingFlowServiceTest.StoredLedger$override</ID>
+    <ID>MaxLineLength:FindMonthlySpendingServiceTest.kt:FindMonthlySpendingServiceTest.StoredLedger$override</ID>
+    <ID>MaxLineLength:FindTransactionsServiceTest.kt:FindTransactionsServiceTest$FinanceTransactionCriteria(TransactionOwners.All(setOf(MEMBER)), NOV_1.atStartOfDay(), NOV_30.plusDays(1).atStartOfDay(), "식비", "치킨")</ID>
+    <ID>MaxLineLength:FindTransactionsServiceTest.kt:FindTransactionsServiceTest.CriteriaRecordingLedger$override</ID>
+    <ID>MaxLineLength:FindTransactionsServiceTest.kt:FindTransactionsServiceTest.CriteriaRecordingLedger$private</ID>
+    <ID>MaxLineLength:ImportFinanceTransactionsServiceTest.kt:ImportFinanceTransactionsServiceTest$assertEquals(listOf(LUNCH), ledger.findMatching(FinanceTransactionCriteria(TransactionOwners.All(setOf(OWNER)), NOVEMBER_START, DECEMBER_START)))</ID>
+    <ID>MaxLineLength:ImportFinanceTransactionsServiceTest.kt:ImportFinanceTransactionsServiceTest.InMemoryLedger$.</ID>
+    <ID>MaxLineLength:ImportFinanceTransactionsServiceTest.kt:ImportFinanceTransactionsServiceTest.InMemoryLedger$override</ID>
+    <ID>MaxLineLength:PaymentMethodSettingRepositoryImpl.kt:PaymentMethodSettingRepositoryImpl$.</ID>
+    <ID>MaxLineLength:PaymentMethodSettingRoutesTest.kt:PaymentMethodSettingRoutesTest.RecordingSettings$settings.firstOrNull { it.paymentMethod == UNKNOWN }?.let { throw UnknownPaymentMethodException(it.paymentMethod) }</ID>
+    <ID>MaxLineLength:RoutingAccountRepositoryTest.kt:RoutingAccountRepositoryTest$fun</ID>
+    <ID>MaxLineLength:RoutingAccountsServiceTest.kt:RoutingAccountsServiceTest.InMemoryRoutingAccounts$override fun findOf(ownerIds: Set&lt;UserId>): List&lt;RoutingAccount></ID>
+    <ID>NewLineAtEndOfFile:BanksaladLedgerParser.kt:com.homeassistant.feature.finance.adapter.inbound.http.parser.BanksaladLedgerParser.kt</ID>
+    <ID>TooGenericExceptionCaught:PaymentMethodSettingRoutes.kt:error: Exception</ID>
+    <ID>TooGenericExceptionCaught:RoutingAccountRoutes.kt:error: Exception</ID>
+    <ID>TooManyFunctions:FinanceTransactionRepositoryImpl.kt:FinanceTransactionRepositoryImpl : FinanceTransactionRepository</ID>
+  </CurrentIssues>
+</SmellBaseline>

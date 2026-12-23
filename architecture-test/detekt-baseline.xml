@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:AdapterUseCaseDependencyTest.kt:AdapterUseCaseDependencyTest.Companion$val APPLICATION_PACKAGE = Regex("""com\.homeassistant\.(feature|platform)\.[\w.]+\.(usecase|collaborator)\..+""")</ID>
+    <ID>MaxLineLength:InboundAdapterDependencyTest.kt:InboundAdapterDependencyTest$/** The api package of the feature or platform module that [module] belongs to, such as `com.homeassistant.feature.memory.api`. */</ID>
+    <ID>MaxLineLength:InboundAdapterDependencyTest.kt:InboundAdapterDependencyTest$fun</ID>
+    <ID>MaxLineLength:ModuleAdapters.kt:ModuleAdapters$/** The package of the module that owns the adapter package [packageName], such as `com.homeassistant.feature.todo`. */</ID>
+    <ID>MaxLineLength:ModuleAdapters.kt:ModuleAdapters$private val ADAPTER_PACKAGE = Regex("""(com\.homeassistant\.(feature|platform)\.[\w.]+?)\.adapter\.(inbound|outbound)(\..+)?""")</ID>
+    <ID>MaxLineLength:OutboundAdapterDependencyTest.kt:OutboundAdapterDependencyTest$fun</ID>
+  </CurrentIssues>
+</SmellBaseline>

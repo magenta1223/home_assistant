@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:Households.kt:PendingInvitation$/** Invitation [invitationId] that [invitedBy] issued and that can still be used until [expiresAt]; its code is secret. */</ID>
+  </CurrentIssues>
+</SmellBaseline>

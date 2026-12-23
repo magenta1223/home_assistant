@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:DeliverNotificationsService.kt:DeliverNotificationsService$outbox.markFailed(waiting.id, error, clock.instant() + FIRST_RETRY_DELAY.multipliedBy(1L shl (failedAttempts - 1)))</ID>
+    <ID>MaxLineLength:NotificationSchemaTest.kt:NotificationSchemaTest$assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*NOTIFICATION_TABLES) })</ID>
+    <ID>MaxLineLength:WebPushSender.kt:WebPushSender$private val applicationServerKey = Base64.getUrlEncoder().withoutPadding().encodeToString(vapidKeys.applicationServerKey)</ID>
+    <ID>TooGenericExceptionCaught:PushSubscriptionRoutes.kt:error: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

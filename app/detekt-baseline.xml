@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:AppRoutes.kt:*</ID>
+    <ID>MaxLineLength:ApplicationServices.kt:ApplicationServices$/** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */</ID>
+    <ID>MaxLineLength:ApplicationServicesFactory.kt:ApplicationServicesFactory$*</ID>
+    <ID>MaxLineLength:ApplicationServicesFactory.kt:ApplicationServicesFactory$/** Composition root: builds each feature module once and hands their use cases and runtimes to [ApplicationServices]. */</ID>
+    <ID>MaxLineLength:ApplicationServicesFactory.kt:ApplicationServicesFactory$runtimes</ID>
+    <ID>MaxLineLength:FinanceModule.kt:FinanceModule$/** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */</ID>
+    <ID>MaxLineLength:HouseholdMembershipGuardTest.kt:HouseholdMembershipGuardTest$households = FixedHouseholds { listOf(HouseholdMember(RegisteredUser(it, "운영자"), HouseholdRole.ADMIN)) }</ID>
+    <ID>MaxLineLength:MemoryMethod.kt:MemoryMethod.Companion$?:</ID>
+    <ID>MaxLineLength:XMemoryModule.kt:XMemoryModule$/** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */</ID>
+    <ID>MayBeConstant:HouseholdMembershipGuardTest.kt:HouseholdMembershipGuardTest.Companion$val IMPORT_JOB_ROUTE = "/api/knowledge/import/jobs/7"</ID>
+    <ID>TooGenericExceptionCaught:Application.kt:failure: Exception</ID>
+    <ID>WildcardImport:RetiredEpisodeTreeRoutesTest.kt:import kotlin.test.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

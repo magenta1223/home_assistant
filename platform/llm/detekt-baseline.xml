@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ClaudeCommandLine.kt:ClaudeCommandLine$argument.isNotEmpty() &amp;&amp; argument.none { it == ' ' || it == '\t' || it == '"' }</ID>
+    <ID>MagicNumber:ClaudeChatClient.kt:ClaudeChatClient$1_000_000</ID>
+    <ID>MaxLineLength:ClaudeChatClientTest.kt:ClaudeChatClientTest$Files.walk(temporaryDirectory).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }</ID>
+    <ID>MaxLineLength:ClaudeChatClientTest.kt:ClaudeChatClientTest.RecordingRunner$override</ID>
+    <ID>MaxLineLength:ClaudeCliCompletionClient.kt:ClaudeCliCompletionClient$val output = runner.run(command, workingDirectory, ClaudeStreamJson.userMessage(userMessage, images), timeout)</ID>
+    <ID>MaxLineLength:ClaudeCliCompletionClientTest.kt:ClaudeCliCompletionClientTest.RecordingRunner$override</ID>
+    <ID>MaxLineLength:ClaudeCommandLine.kt:ClaudeCommandLine$if (isWindows(osName)) command.mapIndexed { index, arg -> if (index == 0) arg else windowsQuote(arg) } else command</ID>
+    <ID>MaxLineLength:ClaudeStreamJsonTest.kt:ClaudeStreamJsonTest$assertEquals(Base64.getEncoder().encodeToString(byteArrayOf(1, 2)), source.getValue("data").jsonPrimitive.content)</ID>
+    <ID>MaxLineLength:ClaudeStreamJsonTest.kt:ClaudeStreamJsonTest$val content = Json.parseToJsonElement(line).jsonObject.getValue("message").jsonObject.getValue("content").jsonArray</ID>
+    <ID>MaxLineLength:ClaudeStreamJsonTest.kt:ClaudeStreamJsonTest$val failed = ClaudeStreamJson.result("""{"type":"result","subtype":"success","is_error":true,"result":"auth"}""")!!</ID>
+    <ID>NewLineAtEndOfFile:ChatClient.kt:com.homeassistant.platform.llm.ChatClient.kt</ID>
+    <ID>ThrowsCount:ClaudeChatClient.kt:ClaudeChatClient$override fun send(chatId: String, prompt: String, toolServer: McpToolServer?): Result&lt;String></ID>
+    <ID>ThrowsCount:ClaudeChatClient.kt:ClaudeChatClient$private fun runTurn(id: String, prompt: String, toolServer: McpToolServer?): String</ID>
+  </CurrentIssues>
+</SmellBaseline>

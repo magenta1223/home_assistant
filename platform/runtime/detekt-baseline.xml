@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:AbstractRuntime.kt:AbstractRuntime$/** Marks a resource that died on its own while [RuntimeState.STARTING] or [RuntimeState.RUNNING] as [RuntimeState.FAILED]. */</ID>
+    <ID>MaxLineLength:AbstractRuntime.kt:AbstractRuntime$/** Opens the resources and returns once they are ready. A throw leaves [RuntimeState.FAILED]; [onStop] is not called, so release what was opened before throwing. */</ID>
+    <ID>MaxLineLength:Runtime.kt:Runtime$/** Blocks until [RuntimeState.RUNNING]. On failure it leaves [RuntimeState.FAILED] and throws the cause. Only valid in [RuntimeState.NEW]. */</ID>
+    <ID>NewLineAtEndOfFile:JsonSerializer.kt:com.homeassistant.platform.runtime.serialization.JsonSerializer.kt</ID>
+  </CurrentIssues>
+</SmellBaseline>

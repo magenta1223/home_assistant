@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:RetryPolicy.kt:RetryPolicy.Companion$/** Retries a minute after a failure, reclaims work in progress for ten minutes, and gives up after five claims. */</ID>
+    <ID>MaxLineLength:RetryPolicyTest.kt:RetryPolicyTest$assertEquals(ClaimWindow(retryBefore = 9_000, staleProcessingBefore = 5_000, maxAttempts = 3), policy.claimWindowAt(10_000))</ID>
+    <ID>MaxLineLength:RetryPolicyTest.kt:RetryPolicyTest$assertFailsWith&lt;IllegalArgumentException> { RetryPolicy(retryDelayMillis = -1, processingLeaseMillis = 1, maxAttempts = 1) }</ID>
+    <ID>MaxLineLength:RetryPolicyTest.kt:RetryPolicyTest$assertFailsWith&lt;IllegalArgumentException> { RetryPolicy(retryDelayMillis = 0, processingLeaseMillis = 0, maxAttempts = 1) }</ID>
+    <ID>MaxLineLength:RetryPolicyTest.kt:RetryPolicyTest$assertFailsWith&lt;IllegalArgumentException> { RetryPolicy(retryDelayMillis = 0, processingLeaseMillis = 1, maxAttempts = 0) }</ID>
+    <ID>MaxLineLength:UnitOfWork.kt:UnitOfWork$/** Runs [work] in one transaction and returns its result; an exception thrown by [work] rolls back every write in it. */</ID>
+    <ID>MaxLineLength:UnitOfWork.kt:UnitOfWork$/** Runs the reads and writes of one use case as a single atomic unit: all of its writes commit together, or none does. */</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -14,6 +14,7 @@ poi = "5.4.1"
 mcpKotlinSdk = "0.9.0"
 konsist = "0.18.1"
 webpush = "1.2.0"
+detekt = "2.0.0-alpha.1"
 
 [libraries]
 # Ktor server
@@ -63,3 +64,4 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 node = { id = "com.github.node-gradle.node", version = "7.1.0" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }

@@ -1,0 +1,269 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ForbiddenComment:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$//TODO: restore</ID>
+    <ID>MagicNumber:EmbeddingVector.kt:EmbeddingVector.Companion$1e-9</ID>
+    <ID>MagicNumber:EpisodeRepositoryImpl.kt:EpisodeRepositoryImpl$0xff</ID>
+    <ID>MagicNumber:GroupOrganizationScorer.kt:GroupOrganizationScorer$1e-9</ID>
+    <ID>MagicNumber:GroupRepositoryImpl.kt:GroupRepositoryImpl$0xFF</ID>
+    <ID>MagicNumber:HttpAssetDownloader.kt:HttpAssetDownloader$10</ID>
+    <ID>MagicNumber:HttpAssetDownloader.kt:HttpAssetDownloader$100</ID>
+    <ID>MagicNumber:HttpAssetDownloader.kt:HttpAssetDownloader$200</ID>
+    <ID>MagicNumber:HttpAssetDownloader.kt:HttpAssetDownloader$299</ID>
+    <ID>MagicNumber:HttpAssetDownloader.kt:HttpAssetDownloader$30</ID>
+    <ID>MagicNumber:OllamaEmbeddingSetup.kt:OllamaEmbeddingSetup$10</ID>
+    <ID>MagicNumber:OllamaEmbeddingSetup.kt:OllamaEmbeddingSetup$200</ID>
+    <ID>MagicNumber:OllamaEmbeddingSetup.kt:OllamaEmbeddingSetup$299</ID>
+    <ID>MagicNumber:OllamaServerRuntime.kt:OllamaEndpoint.Companion$65535</ID>
+    <ID>MagicNumber:OllamaServerRuntime.kt:OllamaServerRuntime$120</ID>
+    <ID>MagicNumber:OllamaServerRuntime.kt:OllamaServerRuntime$200</ID>
+    <ID>MagicNumber:OllamaServerRuntime.kt:OllamaServerRuntime$299</ID>
+    <ID>MagicNumber:OllamaServerRuntime.kt:OllamaServerRuntime$30</ID>
+    <ID>MagicNumber:OllamaServerRuntime.kt:OllamaServerRuntime$90</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponents.kt:AssignEpisodeToComponents$*</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest$assertEquals(listOf(Component(1, "홍승민은 임신기간 단축근로를 한다", 1, AccessControl.HOUSEHOLD, HouseholdId("household-1"))), fixture.components)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture$fun</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture$fun episode(id: Int)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture$return Component(components.size + 1, statement, 50 + components.size, access, HouseholdId("household-1")).also(components::add)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture$val service = AssignEpisodeToComponents(componentRepository, episodeEmbeddings, componentEmbeddings, extractor, knownLimit)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture.&lt;no name provided>$Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD, HouseholdId("household-1")).also(components::add)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture.&lt;no name provided>$override fun findCovering(access: AccessControl, household: HouseholdId)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture.&lt;no name provided>$override fun save(embedding: Embedding&lt;ComponentEmbeddingKey>)</ID>
+    <ID>MaxLineLength:AssignEpisodeToComponentsTest.kt:AssignEpisodeToComponentsTest.Fixture.&lt;no name provided>$override fun save(embedding: Embedding&lt;EpisodeEmbeddingKey>)</ID>
+    <ID>MaxLineLength:AssignWaitingEpisodes.kt:AssignWaitingEpisodes$*</ID>
+    <ID>MaxLineLength:BackboneSelection.kt:BackboneSelection$*</ID>
+    <ID>MaxLineLength:BackboneSelection.kt:BackboneSelection$fun</ID>
+    <ID>MaxLineLength:CanonicalEpisodeBatchRepositoryTest.kt:CanonicalEpisodeBatchRepositoryTest$runBlocking { extractEpisodes.extract(USER, MemorySource(SOURCE, sources.memoryRecordsOf(records.map { it.id }))) }</ID>
+    <ID>MaxLineLength:CanonicalEpisodeBatchRepositoryTest.kt:CanonicalEpisodeBatchRepositoryTest$val first = repository.save(EpisodeBatch(USER, firstRequest, sources.memoryRecordsOf(records.map { it.id })))</ID>
+    <ID>MaxLineLength:CanonicalEpisodeBatchRepositoryTest.kt:CanonicalEpisodeBatchRepositoryTest$val records = listOf(sources.store("content-one", SUBMITTER, source = SOURCE), sources.store("content-two", SUBMITTER, source = SOURCE))</ID>
+    <ID>MaxLineLength:CanonicalEpisodeBatchRepositoryTest.kt:CanonicalEpisodeBatchRepositoryTest$val retried = repository.save(EpisodeBatch(USER, firstRequest, sources.memoryRecordsOf(records.map { it.id })))</ID>
+    <ID>MaxLineLength:Component.kt:Component$/** True when [requester] may read it; [ownerHousehold] is the members of its source episode's household, as [AccessControl.isVisibleTo]. */</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueue.kt:ComponentAssignmentQueue$*</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepository.kt:ComponentAssignmentQueueRepository$ComponentExtractionTable.select(ComponentExtractionTable.episodeId).where { ComponentExtractionTable.episodeId eq episodeId }.any()</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepository.kt:ComponentAssignmentQueueRepository$val</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepository.kt:ComponentAssignmentQueueRepository$val ready = claimable(ComponentAssignmentQueueTable.status, ComponentAssignmentQueueTable.updatedAt, ComponentAssignmentQueueTable.attempts, window)</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$ComponentAssignmentQueueTable.selectAll().where { ComponentAssignmentQueueTable.episodeId eq episodeId }.singleOrNull()</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$QueueRow(it[ComponentAssignmentQueueTable.status], it[ComponentAssignmentQueueTable.attempts], it[ComponentAssignmentQueueTable.lastError])</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$assertTrue(ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, window = ClaimWindow(0, -1, 5)).isEmpty())</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$assertTrue(queue.claimReady(10, now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt - 1, 0, 2)).isEmpty())</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$val record = sources.store(contents.joinToString(), SUBMITTER, AccessControl.restricted(listOf(user)), source = MemorySourceDescriptor("test", key))</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$val task = ComponentAssignmentQueueRepository(db).claimReady(10, now = 0, window = ClaimWindow(0, -1, 5)).single()</ID>
+    <ID>MaxLineLength:ComponentAssignmentQueueRepositoryTest.kt:ComponentAssignmentQueueRepositoryTest$val task = queue.claimReady(10, now = 1_000L * attempt, window = ClaimWindow(1_000L * attempt, 0, 2)).single()</ID>
+    <ID>MaxLineLength:ComponentEmbeddingKey.kt:ComponentEmbeddingKey.Companion$/** The key a Component's vector is cached under in [space]; a statement never changes, so its fingerprint is the version. */</ID>
+    <ID>MaxLineLength:ComponentEmbeddingRepositoryImpl.kt:ComponentEmbeddingRepositoryImpl$ComponentEmbeddingTable.selectAll().where { ComponentEmbeddingTable.key inList keys.map(::key) }.map { decode(it) }</ID>
+    <ID>MaxLineLength:ComponentEmbeddingRepositoryImpl.kt:ComponentEmbeddingRepositoryImpl$val component = ComponentTable.selectAll().where { ComponentTable.id eq embedding.key.componentId }.singleOrNull()</ID>
+    <ID>MaxLineLength:ComponentEmbeddingRepositoryImpl.kt:ComponentEmbeddingRepositoryImpl.Companion$/** The vector version of a Component row: its statement never changes, so the fingerprint identifies the vector. */</ID>
+    <ID>MaxLineLength:ComponentExtractorImpl.kt:ComponentExtractorImpl$*</ID>
+    <ID>MaxLineLength:ComponentExtractorImpl.kt:ComponentExtractorImpl$if (known.isEmpty()) return@runBlocking statements(COLD_START, ColdStartInput(episode.title, episode.content).encodeToString())</ID>
+    <ID>MaxLineLength:ComponentExtractorImpl.kt:ComponentExtractorImpl$val</ID>
+    <ID>MaxLineLength:ComponentExtractorImplTest.kt:ComponentExtractorImplTest.RecordingClient$override suspend</ID>
+    <ID>MaxLineLength:ComponentRepositoryImpl.kt:ComponentRepositoryImpl$if (ids.isEmpty()) emptyList() else components(ComponentTable.selectAll().where { ComponentTable.id inList ids })</ID>
+    <ID>MaxLineLength:ComponentRepositoryImpl.kt:ComponentRepositoryImpl$notExists(GroupMembershipTable.selectAll().where { GroupMembershipTable.componentId eq ComponentTable.id })</ID>
+    <ID>MaxLineLength:ComponentRepositoryImpl.kt:ComponentRepositoryImpl$private fun fromEpisodes(episodes: Op&lt;Boolean>): List&lt;Component></ID>
+    <ID>MaxLineLength:ComponentRepositoryImpl.kt:ComponentRepositoryImpl$require(EpisodeTable.select(EpisodeTable.id).where { EpisodeTable.id eq episodeId }.any()) { "episode reference does not exist" }</ID>
+    <ID>MaxLineLength:ComponentRepositoryImpl.kt:ComponentRepositoryImpl$val access = AccessControl(visibility, if (visibility == Visibility.HOUSEHOLD) emptySet() else viewers[id].orEmpty().toSet())</ID>
+    <ID>MaxLineLength:ComponentRepositoryTest.kt:ComponentRepositoryTest$assertEquals(expected, ComponentRepositoryImpl(DatabaseFactory.init(path)).findVisibleTo(outsiderViewer(UserId("a"))))</ID>
+    <ID>MaxLineLength:ComponentRepositoryTest.kt:ComponentRepositoryTest$assertEquals(listOf("fact"), repository.findCovering(AccessControl.HOUSEHOLD, TEST_HOUSEHOLD).map { it.statement })</ID>
+    <ID>MaxLineLength:ComponentRepositoryTest.kt:ComponentRepositoryTest$assertEquals(stored.filter { it.isVisibleTo(user, creatorHousehold) }, repository.findVisibleTo(if (user in creatorHousehold) householdMemberViewer(user) else outsiderViewer(user)))</ID>
+    <ID>MaxLineLength:ComponentRepositoryTest.kt:ComponentRepositoryTest$fun</ID>
+    <ID>MaxLineLength:ComponentRepositoryTest.kt:ComponentRepositoryTest$val expected = listOf(Component(saved[0].id, "first fact", episode, ab, HouseholdId("household-1")), Component(saved[1].id, "second fact", episode, ab, HouseholdId("household-1")))</ID>
+    <ID>MaxLineLength:ComponentSearcher.kt:ComponentSearcher$*</ID>
+    <ID>MaxLineLength:ComponentSearcher.kt:ComponentSearcher$private</ID>
+    <ID>MaxLineLength:ComponentSearcher.kt:ComponentSearcher$val kept = backbone.select(candidateComponents(viewer, question, vectors), vectors, question, settings.componentLimit)</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest$EmbeddingVector.normalized(listOf(kotlin.math.cos(Math.toRadians(angle)), kotlin.math.sin(Math.toRadians(angle))))</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest$private</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest$val matches = fixture.searcher(ComponentSearchSettings(groupPool = 1, groupLimit = 2, componentPool = 1)).search(a, east)</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest.Fixture.&lt;no name provided>$override fun findCovering(access: AccessControl, household: HouseholdId)</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest.Fixture.&lt;no name provided>$override fun findVisibleTo(viewer: Viewer)</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest.Fixture.&lt;no name provided>$override fun save(embedding: Embedding&lt;ComponentEmbeddingKey>)</ID>
+    <ID>MaxLineLength:ComponentSearcherTest.kt:ComponentSearcherTest.Fixture.&lt;no name provided>$val visible = stored.group.componentIds.filter { byId.getValue(it).isVisibleTo(viewer.userId, ownerHousehold = setOf(viewer.userId)) }.toSet()</ID>
+    <ID>MaxLineLength:ComponentTest.kt:ComponentTest$assertFailsWith&lt;IllegalArgumentException> { Component(1, " ", 10, AccessControl.HOUSEHOLD, HouseholdId("household-1")) }</ID>
+    <ID>MaxLineLength:ComponentTest.kt:ComponentTest$assertFailsWith&lt;IllegalArgumentException> { Component(1, "fact", 0, AccessControl.HOUSEHOLD, HouseholdId("household-1")) }</ID>
+    <ID>MaxLineLength:DistributionInstaller.kt:DistributionInstaller$"Not enough disk space to install ${manifest.productName} v${manifest.version}: requiredBytes=${manifest.minimumFreeSpaceBytes} availableBytes=$availableSpace"</ID>
+    <ID>MaxLineLength:DistributionInstaller.kt:DistributionInstaller$check(destination.startsWith(target)) { "Unsafe path in ${manifest.productName} archive: ${entry.name}" }</ID>
+    <ID>MaxLineLength:DistributionInstaller.kt:DistributionInstaller$val absDistRoot = if(distributionRoot.isAbsolute) distributionRoot else distributionRoot.toAbsolutePath().normalize()</ID>
+    <ID>MaxLineLength:EmbeddingGeometry.kt:EmbeddingGeometry$/** The [k] ids whose vectors are nearest to [center], nearest first with their cosine; an equal cosine keeps the smaller id. */</ID>
+    <ID>MaxLineLength:EmbeddingRepositoryTest.kt:EmbeddingRepositoryTest$fun</ID>
+    <ID>MaxLineLength:EmbeddingRepositoryTest.kt:EmbeddingRepositoryTest$val found = repository.findAll(stored.map { it.key } + ComponentEmbeddingKey.of(unembedded.id, unembedded.statement, space))</ID>
+    <ID>MaxLineLength:EmbeddingRepositoryTest.kt:EmbeddingRepositoryTest$val found = repository.findAll(stored.map { it.key } + EpisodeEmbeddingKey.of(unembedded.id, unembedded.content, space))</ID>
+    <ID>MaxLineLength:EmbeddingRepositoryTest.kt:EmbeddingRepositoryTest$val record = sources.store("source-$name", SUBMITTER, AccessControl.HOUSEHOLD, source = MemorySourceDescriptor("test", name))</ID>
+    <ID>MaxLineLength:EmbeddingVectorCodec.kt:EmbeddingVectorCodec$/** JSON text of stored vectors, shared by every table that stores one; domain and application remain independent of JSON. */</ID>
+    <ID>MaxLineLength:EmbeddingVectorCodec.kt:EmbeddingVectorCodec$fun decode(value: String): EmbeddingVector</ID>
+    <ID>MaxLineLength:Episode.kt:Episode$/** True when [requester] may read it; [ownerHousehold] is the members of the household it belongs to, as [AccessControl.isVisibleTo]. */</ID>
+    <ID>MaxLineLength:EpisodeAccessCondition.kt:EpisodeAccessCondition$sharedWith(sameHousehold) or (sameHousehold and (EpisodeTable.id inSubQuery viewedByAll(access.allowedUserIds)))</ID>
+    <ID>MaxLineLength:EpisodeAnalysisOutputModels.kt:EpisodeAnalysisLlmResponse$@property:SerialDescription("Evidence-backed atomic episodes. Return an empty array when there are no reusable episodes.")</ID>
+    <ID>MaxLineLength:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$ComponentAssignmentQueueTable.selectAll().where { ComponentAssignmentQueueTable.episodeId eq episodeId }.singleOrNull()</ID>
+    <ID>MaxLineLength:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$QueueRow(it[ComponentAssignmentQueueTable.status], it[ComponentAssignmentQueueTable.attempts], it[ComponentAssignmentQueueTable.lastError])</ID>
+    <ID>MaxLineLength:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$assertEquals(setOf(1, 2), GroupRepositoryImpl(db).findSnapshot(TEST_HOUSEHOLD).groups.flatMap { it.group.componentIds }.toSet())</ID>
+    <ID>MaxLineLength:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$fun</ID>
+    <ID>MaxLineLength:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$val record = sources.store(contents.joinToString(), SUBMITTER, access, source = MemorySourceDescriptor("test", key))</ID>
+    <ID>MaxLineLength:EpisodeEmbeddingRepositoryImpl.kt:EpisodeEmbeddingRepositoryImpl$EpisodeEmbeddingTable.selectAll().where { EpisodeEmbeddingTable.key eq key(key) }.singleOrNull()?.let { decode(it) }</ID>
+    <ID>MaxLineLength:EpisodeEmbeddingRepositoryImpl.kt:EpisodeEmbeddingRepositoryImpl$EpisodeEmbeddingTable.selectAll().where { EpisodeEmbeddingTable.key inList keys.map(::key) }.map { decode(it) }</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueue.kt:EpisodeExtractionQueue$*</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueueRepository.kt:EpisodeExtractionQueueRepository$source = MemorySourceDescriptor(first[SourceRecordExtractionTable.sourceType], first[SourceRecordExtractionTable.sourceName])</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueueRepository.kt:EpisodeExtractionQueueRepository$val ready = claimable(SourceRecordExtractionTable.status, SourceRecordExtractionTable.updatedAt, SourceRecordExtractionTable.attempts, window)</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueueRepository.kt:EpisodeExtractionQueueRepository$val recordIds = readyRecords(ready and sameSourceAndSubmitter(first)).map { it[SourceRecordExtractionTable.sourceRecordId] }</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueueRepositoryTest.kt:EpisodeExtractionQueueRepositoryTest$/** Stores [drafts] as records of [source] that [submittedBy] wrote, queues them for extraction and returns their ids. */</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueueRepositoryTest.kt:EpisodeExtractionQueueRepositoryTest$assertTrue(queue.markFailed(claim(queue, now = now, retryBefore = now, maxAttempts = 2).claimId, "model unavailable", now))</ID>
+    <ID>MaxLineLength:EpisodeExtractionQueueRepositoryTest.kt:EpisodeExtractionQueueRepositoryTest$private</ID>
+    <ID>MaxLineLength:EpisodeExtractorImplTest.kt:EpisodeExtractorImplTest$it</ID>
+    <ID>MaxLineLength:EpisodeRepository.kt:EpisodeRepository$*</ID>
+    <ID>MaxLineLength:EpisodeRepository.kt:EpisodeRepository$/** Stored canonical episodes. Every condition is applied by the storage, so no caller filters what it has already read. */</ID>
+    <ID>MaxLineLength:EpisodeRepositoryTest.kt:EpisodeRepositoryTest$private</ID>
+    <ID>MaxLineLength:EpisodeRepositoryTest.kt:EpisodeRepositoryTest$val first = sourceRecords.store("first", SUBMITTER, AccessControl.restricted(listOf(member1, member2)), source = MemorySourceDescriptor("test", "first"))</ID>
+    <ID>MaxLineLength:EpisodeRepositoryTest.kt:EpisodeRepositoryTest$val record = sourceRecords.store("episode", SUBMITTER, source = MemorySourceDescriptor(type = "test", name = "created-at"))</ID>
+    <ID>MaxLineLength:EpisodeRepositoryTest.kt:EpisodeRepositoryTest$val record = sourceRecords.store("private", SUBMITTER, AccessControl.restricted(listOf(uploader, participant)), source = MemorySourceDescriptor(type = "test", name = "visibility"))</ID>
+    <ID>MaxLineLength:EpisodeRepositoryTest.kt:EpisodeRepositoryTest$val second = sourceRecords.store("second", SUBMITTER, AccessControl.restricted(listOf(member2, member3)), source = MemorySourceDescriptor("test", "second"))</ID>
+    <ID>MaxLineLength:EpisodeRepositoryUseCaseIntegrationTest.kt:EpisodeRepositoryUseCaseIntegrationTest$val evidence = sources.store(content, SUBMITTER, access, source = MemorySourceDescriptor(type = "test", name = content))</ID>
+    <ID>MaxLineLength:EpisodeRepositoryUseCaseIntegrationTest.kt:EpisodeRepositoryUseCaseIntegrationTest$val hiddenEpisode = db.saveEpisode(UserId("member-2"), "hidden", AccessControl.restricted(listOf(UserId("member-2"))))</ID>
+    <ID>MaxLineLength:EpisodeSearcher.kt:EpisodeSearcher$val vectors = embeddings.prepareAll(readable.mapValues { it.value.content }).associate { it.key.episodeId to it.vector }</ID>
+    <ID>MaxLineLength:EpisodeSearcherTest.kt:EpisodeSearcherTest.Fixture.&lt;no name provided>$override fun save(embedding: Embedding&lt;EpisodeEmbeddingKey>)</ID>
+    <ID>MaxLineLength:ExtractEpisodes.kt:ExtractEpisodes$/** Stores [batch]'s Episodes, queues each for Component assignment, and takes its records off the extraction queue. */</ID>
+    <ID>MaxLineLength:ExtractEpisodesTest.kt:ExtractEpisodesTest.Companion$MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), SOURCE, UserId("member"), 0)</ID>
+    <ID>MaxLineLength:ExtractEpisodesTest.kt:ExtractEpisodesTest.RecordingAssignmentQueue$override fun markCompleted(taskId: Int, expectedAttempt: Int, now: Long)</ID>
+    <ID>MaxLineLength:ExtractEpisodesTest.kt:ExtractEpisodesTest.RecordingAssignmentQueue$override fun markFailed(taskId: Int, expectedAttempt: Int, error: String, now: Long)</ID>
+    <ID>MaxLineLength:ExtractEpisodesTest.kt:ExtractEpisodesTest.RecordingEpisodeRepository$Episode(index + 1, batch.createdBy.value, proposal.title, proposal.content, AccessControl.HOUSEHOLD, proposal.evidenceIds, 0)</ID>
+    <ID>MaxLineLength:GroupMergePolicy.kt:GroupMerge$data</ID>
+    <ID>MaxLineLength:GroupMergePolicy.kt:GroupMergePolicy$*</ID>
+    <ID>MaxLineLength:GroupMergePolicy.kt:GroupMergePolicy$.</ID>
+    <ID>MaxLineLength:GroupMergePolicy.kt:GroupMergePolicy$GroupMerge(minOf(single.id, target.id), maxOf(single.id, target.id), before, scorer.score(merged, vectors))</ID>
+    <ID>MaxLineLength:GroupMergePolicy.kt:GroupMergePolicy$fun</ID>
+    <ID>MaxLineLength:GroupMergePolicy.kt:GroupMergePolicy$return</ID>
+    <ID>MaxLineLength:GroupMergePolicyTest.kt:GroupMergePolicyTest$4 to vector(1.0, 1.0)</ID>
+    <ID>MaxLineLength:GroupMergePolicyTest.kt:GroupMergePolicyTest$assertEquals(1 to 4, assertNotNull(policy.decide(groups, centroids, vectors)).let { it.survivor to it.absorbed })</ID>
+    <ID>MaxLineLength:GroupMergePolicyTest.kt:GroupMergePolicyTest$assertEquals(2 to 3, assertNotNull(policy.decide(groups, centroids, vectors)).let { it.survivor to it.absorbed })</ID>
+    <ID>MaxLineLength:GroupMergePolicyTest.kt:GroupMergePolicyTest$groups.associate { group -> group.id to EmbeddingGeometry.centroid(group.componentIds.sorted().map(vectors::getValue)) }</ID>
+    <ID>MaxLineLength:GroupMergePolicyTest.kt:GroupMergePolicyTest$val groups = listOf(Group(1, setOf(1, 2)), Group(2, setOf(4, 5, 6, 11, 12)), Group(3, setOf(7, 8, 9)), Group(4, setOf(10)))</ID>
+    <ID>MaxLineLength:GroupMergePolicyTest.kt:GroupMergePolicyTest$val vectors = mapOf(1 to east, 2 to vector(1.0, 0.1), 3 to vector(1.0, 0.05), 4 to vector(1.0, 0.08), 5 to north, 6 to north, 7 to north)</ID>
+    <ID>MaxLineLength:GroupPlacementPolicy.kt:GroupPlacementPolicy$val</ID>
+    <ID>MaxLineLength:GroupPoliciesTest.kt:GroupPoliciesTest$assertEquals(2.0 / 3, scorer.score(listOf(setOf(1), setOf(2), setOf(3)), mapOf(1 to x, 2 to x, 3 to y)).semantics, 1e-12)</ID>
+    <ID>MaxLineLength:GroupPoliciesTest.kt:GroupPoliciesTest$assertEquals(GroupPlacement.Attach(2), GroupPlacementPolicy(GroupPolicySettings()).decide(x, linkedMapOf(9 to x, 2 to x)))</ID>
+    <ID>MaxLineLength:GroupPoliciesTest.kt:GroupPoliciesTest$assertEquals(split, policy.decide(components.keys.reversed().toSet(), emptyList(), components.toList().reversed().toMap()))</ID>
+    <ID>MaxLineLength:GroupPoliciesTest.kt:GroupPoliciesTest$val split = assertIs&lt;GroupSplit.Divided>(GroupSplitPolicy(GroupPolicySettings(maxComponents = 2)).decide(components.keys, emptyList(), components))</ID>
+    <ID>MaxLineLength:GroupRepository.kt:GroupChangeConflict$/** A [GroupChange] lost to a concurrent change: an expected Group revision no longer matches or another write held the store. */</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$.</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$ComponentEmbeddingTable.key inList change.embeddings.values.map { ComponentEmbeddingRepositoryImpl.key(it.key) }</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$ComponentPartition(change.resultingGroups.map { it.componentIds }).requireConserves(consumed + change.incomingComponentIds)</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$GroupMembershipTable.groupId inSubQuery GroupTable.select(GroupTable.id).where { GroupTable.householdId eq household.value }</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$if</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$val</ID>
+    <ID>MaxLineLength:GroupRepositoryImpl.kt:GroupRepositoryImpl$val assignedIncoming = GroupMembershipTable.selectAll().where { GroupMembershipTable.componentId inList change.incomingComponentIds }.any()</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$/** Places up to [limit] unplaced Components one by one, as the assignment worker does, and returns how many it tried. */</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$@Test</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$assertEquals(embeddings.getValue(1), restarted.save(embeddings.getValue(1).copy(vector = EmbeddingVector.normalized(listOf(0.0, 1.0)))))</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$assertEquals(listOf(Group(ourGroup, setOf(1, 2))), repository.findSnapshot(TEST_HOUSEHOLD).groups.map { it.group })</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$assertEquals(listOf(Group(pair, setOf(1, 2, 3))), repository.findSnapshot(TEST_HOUSEHOLD).groups.map { it.group })</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$assertFailsWith&lt;GroupChangeConflict> { repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings)) }</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$db.write { exec("CREATE TRIGGER fail_group BEFORE INSERT ON component_group_memberships BEGIN SELECT RAISE(ABORT, 'forced'); END") }</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$it.copy(resultingGroups = it.resultingGroups.map { result -> result.copy(centroid = EmbeddingVector.normalized(listOf(0.0, 1.0))) })</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$repository.save(change(expected = mapOf(theirGroup to 1L), incoming = setOf(4), parts = listOf(setOf(3, 4)), embeddings = theirs, retain = theirGroup))</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$repository.save(change(incoming = theirs.keys, parts = listOf(theirs.keys), embeddings = theirs, household = NEIGHBORS))</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$runCatching { repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings)) }</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val first = repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings)).single().id</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val id = repository.save(change(incoming = setOf(1), parts = listOf(setOf(1)), embeddings = embeddings)).single().id</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val ids = committed.map { components.save(EpisodeComponents(it.id, listOf("knowledge of ${it.content}"))).single().id }.toSet()</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val ourGroup = repository.save(change(incoming = setOf(1, 2), parts = listOf(setOf(1, 2)), embeddings = ours)).single().id</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val pair = repository.save(change(incoming = setOf(1, 2), parts = listOf(setOf(1, 2)), embeddings = embeddings)).single().id</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val record = sources.store("original", SUBMITTER, AccessControl.restricted(listOf(user)), source = MemorySourceDescriptor("test", "private"))</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val second = repository.save(change(incoming = setOf(2), parts = listOf(setOf(2)), embeddings = embeddings)).single().id</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val single = repository.save(change(incoming = setOf(3), parts = listOf(setOf(3)), embeddings = embeddings)).single().id</ID>
+    <ID>MaxLineLength:GroupRepositoryTest.kt:GroupRepositoryTest$val theirGroup = repository.save(change(incoming = setOf(3), parts = listOf(setOf(3)), embeddings = theirs, household = NEIGHBORS)).single().id</ID>
+    <ID>MaxLineLength:GroupSplitCandidateGenerator.kt:GroupSplitCandidateGenerator$EmbeddingGeometry.cosine(components.getValue(current), components.getValue(it)) >= settings.splitThreshold</ID>
+    <ID>MaxLineLength:HouseholdVisibilityTest.kt:HouseholdVisibilityTest$ComponentRepositoryImpl(db).findCovering(AccessControl.HOUSEHOLD, HOME).map { db.contentOf(it.sourceEpisodeId) }</ID>
+    <ID>MaxLineLength:HouseholdVisibilityTest.kt:HouseholdVisibilityTest$EpisodeBatch(creator, listOf(EpisodeProposal("title", content, listOf(record.id))), sources.memoryRecordsOf(listOf(record.id)))</ID>
+    <ID>MaxLineLength:HouseholdVisibilityTest.kt:HouseholdVisibilityTest$val record = sources.store(content, creator, household = household, source = MemorySourceDescriptor("test", content))</ID>
+    <ID>MaxLineLength:MemoryMcpToolsTest.kt:MemoryMcpToolsTest$assertEquals("## Components\n- 현관 비밀번호 is 1234\n## Episodes\n- [savedAt=1970-01-01T00:00:01Z] 현관 비밀번호 바꿈", result.text())</ID>
+    <ID>MaxLineLength:MemoryReference.kt:private fun episodeLine(episode: FoundEpisode): String</ID>
+    <ID>MaxLineLength:MergeSmallGroups.kt:MergeSmallGroups$*</ID>
+    <ID>MaxLineLength:MergeSmallGroupsTest.kt:MergeSmallGroupsTest$val store = Store(mapOf(1 to setOf(1, 2), 2 to setOf(3), 3 to setOf(4), 4 to setOf(5, 6), 5 to setOf(7), 6 to setOf(8)))</ID>
+    <ID>MaxLineLength:OllamaServerRuntime.kt:OllamaServerRuntime$*</ID>
+    <ID>MaxLineLength:OllamaServerRuntime.kt:OllamaServerRuntime$JsonSerializer.json.encodeToString(OllamaEmbedRequest(model = model, input = input.trim(), dimensions = vectorSize))</ID>
+    <ID>MaxLineLength:OrganizeComponentIntoGroups.kt:OrganizeComponentIntoGroups$*</ID>
+    <ID>MaxLineLength:OrganizeComponentIntoGroups.kt:OrganizeComponentIntoGroups$ResultingGroup(target, ids, EmbeddingGeometry.centroid(ids.sorted().map { allEmbeddings.getValue(it).vector }))</ID>
+    <ID>MaxLineLength:OrganizeComponentIntoGroupsTest.kt:OrganizeComponentIntoGroupsTest$private fun saved(change: GroupChange)</ID>
+    <ID>MaxLineLength:OrganizeComponentIntoGroupsTest.kt:OrganizeComponentIntoGroupsTest.Fixture$fun organize(id: Int)</ID>
+    <ID>MaxLineLength:PrepareComponentEmbedding.kt:PrepareComponentEmbedding$*</ID>
+    <ID>MaxLineLength:PrepareComponentEmbedding.kt:PrepareComponentEmbedding$return statements.map { (key, statement) -> stored[key] ?: store.save(Embedding(key, generator.embedDocument(statement))) }</ID>
+    <ID>MaxLineLength:PrepareEpisodeEmbedding.kt:PrepareEpisodeEmbedding$*</ID>
+    <ID>MaxLineLength:PrepareEpisodeEmbedding.kt:PrepareEpisodeEmbedding$/** Provides an episode's vector for Component placement, generating and storing it only when its content is not stored yet. */</ID>
+    <ID>MaxLineLength:PrepareEpisodeEmbedding.kt:PrepareEpisodeEmbedding$fun</ID>
+    <ID>MaxLineLength:PrepareEpisodeEmbedding.kt:PrepareEpisodeEmbedding$return contents.map { (key, content) -> stored[key] ?: store.save(Embedding(key, generator.embedDocument(content))) }</ID>
+    <ID>MaxLineLength:PrepareEpisodeEmbedding.kt:PrepareEpisodeEmbedding$val contents = contentsByEpisodeId.entries.associate { (id, content) -> EpisodeEmbeddingKey.of(id, content, space) to content }</ID>
+    <ID>MaxLineLength:QueueStoredSourceRecordsTest.kt:QueueStoredSourceRecordsTest$QueueStoredSourceRecords(sourceRecords, queue, Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC)).queue(listOf(1, 2))</ID>
+    <ID>MaxLineLength:QueueStoredSourceRecordsTest.kt:QueueStoredSourceRecordsTest.RecordingQueue$override fun markFailed(claimId: String, error: String, now: Long): Boolean</ID>
+    <ID>MaxLineLength:SourceImportRecordContentsTest.kt:SourceImportRecordContentsTest$MemorySourceRecord(3, "message 3", restricted, HOUSEHOLD, MemorySourceDescriptor("test", "chat"), UserId("member"), 1_000)</ID>
+    <ID>MaxLineLength:SourceImportRecordContentsTest.kt:SourceImportRecordContentsTest.&lt;no name provided>$StoredSourceRecord(it, SourceDescriptor("test", "chat"), UserId("member"), HOUSEHOLD, 1_000, "message $it", restricted)</ID>
+    <ID>MaxLineLength:SourceRecordExtractionTable.kt:SourceRecordExtractionTable$/** How far xMemory's Episode extraction of each queued source record has come, with the source, submitter and recorded time it claims by. */</ID>
+    <ID>MaxLineLength:UpdateMemoryWorker.kt:UpdateMemoryWorker$* Runs [com.homeassistant.feature.memory.api.port.inbound.UpdateMemory] every [intervalSeconds] and logs what each round changed.</ID>
+    <ID>MaxLineLength:XMemorySchemaTest.kt:XMemorySchemaTest$assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*XMEMORY_TABLES) })</ID>
+    <ID>MaxLineLength:XMemorySchemaTest.kt:XMemorySchemaTest.Companion$EpisodeEmbeddingTable</ID>
+    <ID>MaxLineLength:XMemorySearchServiceTest.kt:XMemorySearchServiceTest.Memory$fun service()</ID>
+    <ID>MaxLineLength:XMemorySearchServiceTest.kt:XMemorySearchServiceTest.Memory.&lt;no name provided>$override fun findCovering(access: AccessControl, household: HouseholdId)</ID>
+    <ID>MaxLineLength:XMemorySearchServiceTest.kt:XMemorySearchServiceTest.Memory.&lt;no name provided>$override fun findVisibleTo(viewer: Viewer)</ID>
+    <ID>MaxLineLength:XMemorySearchServiceTest.kt:XMemorySearchServiceTest.Memory.&lt;no name provided>$override fun save(embedding: Embedding&lt;ComponentEmbeddingKey>)</ID>
+    <ID>MaxLineLength:XMemorySearchServiceTest.kt:XMemorySearchServiceTest.Memory.&lt;no name provided>$override fun save(embedding: Embedding&lt;EpisodeEmbeddingKey>)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest$assertEquals(listOf(SourceMemorizationResult(source(1), SourceMemorizationOutcome.Memorized(1))), update.sources)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest$fun</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture$MemorySourceRecord(id, "message $id", AccessControl.HOUSEHOLD, HouseholdId("household-1"), source(id), UserId("member"), 0)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture$private fun episode(id: Int)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture$private fun unplacedComponent(id: Int)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture.&lt;no name provided>$Component(components.size + 1, it, extraction.episodeId, AccessControl.HOUSEHOLD, HouseholdId("household-1")).also(components::add)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture.&lt;no name provided>$Episode(id, batch.createdBy.value, proposal.title, proposal.content, AccessControl.HOUSEHOLD, proposal.evidenceIds, NOW)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture.&lt;no name provided>$override fun findCovering(access: AccessControl, household: HouseholdId)</ID>
+    <ID>MaxLineLength:XMemoryUpdateServiceTest.kt:XMemoryUpdateServiceTest.Fixture.&lt;no name provided>$override fun markFailed(claimId: String, error: String, now: Long): Boolean</ID>
+    <ID>NewLineAtEndOfFile:AssetDownloader.kt:com.homeassistant.feature.memory.xmemory.adapter.outbound.distribution.downloader.AssetDownloader.kt</ID>
+    <ID>NewLineAtEndOfFile:ComponentSearchSettings.kt:com.homeassistant.feature.memory.xmemory.collaborator.component.ComponentSearchSettings.kt</ID>
+    <ID>NewLineAtEndOfFile:EpisodeExtractor.kt:com.homeassistant.feature.memory.xmemory.port.outbound.episode.EpisodeExtractor.kt</ID>
+    <ID>NewLineAtEndOfFile:EpisodeSearcher.kt:com.homeassistant.feature.memory.xmemory.collaborator.episode.EpisodeSearcher.kt</ID>
+    <ID>NewLineAtEndOfFile:PinnedOllamaDistribution.kt:com.homeassistant.feature.memory.xmemory.adapter.outbound.embedding.ollama.install.PinnedOllamaDistribution.kt</ID>
+    <ID>NewLineAtEndOfFile:SourceRecordsStoredSubscriber.kt:com.homeassistant.feature.memory.xmemory.adapter.inbound.event.SourceRecordsStoredSubscriber.kt</ID>
+    <ID>NewLineAtEndOfFile:UpdateMemoryWorker.kt:com.homeassistant.feature.memory.xmemory.adapter.inbound.scheduler.UpdateMemoryWorker.kt</ID>
+    <ID>ReturnCount:DistributionInstaller.kt:DistributionInstaller$private fun isInstalled(installationRoot: Path): Boolean</ID>
+    <ID>ReturnCount:EpisodeAnalysisOutputModels.kt:EpisodeAnalysisOutputContract$private fun stripJsonCodeFence(raw: String): String</ID>
+    <ID>ReturnCount:GroupOrganizationScorer.kt:GroupOrganizationScorer$fun score(parts: List&lt;Set&lt;Int>>, vectors: Map&lt;Int, EmbeddingVector>): OrganizationScore</ID>
+    <ID>ReturnCount:GroupSplitPolicy.kt:GroupSplitPolicy$private fun comparePartitions(first: ComponentPartition, second: ComponentPartition): Int</ID>
+    <ID>ReturnCount:OrganizeComponentIntoGroups.kt:OrganizeComponentIntoGroups$fun organize(component: Component)</ID>
+    <ID>TooGenericExceptionCaught:OllamaServerRuntime.kt:OllamaServerRuntime$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:OllamaServerRuntime.kt:OllamaServerRuntime$failure: Exception</ID>
+    <ID>TooManyFunctions:OllamaServerRuntime.kt:OllamaServerRuntime : AbstractRuntimeEmbeddingGenerator</ID>
+    <ID>UnusedParameter:CanonicalEpisodeBatchRepositoryTest.kt:CanonicalEpisodeBatchRepositoryTest$key: String</ID>
+    <ID>UnusedParameter:EpisodeExtractionQueueRepositoryTest.kt:EpisodeExtractionQueueRepositoryTest$db: SqliteDatabases</ID>
+    <ID>WildcardImport:AssignEpisodeToComponentsTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:BackboneSelectionTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:ComponentAssignmentQueueRepository.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:ComponentAssignmentQueueRepository.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:ComponentAssignmentQueueRepositoryTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:ComponentEmbeddingRepositoryImpl.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:ComponentEmbeddingRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:ComponentRepositoryImpl.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:ComponentRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:ComponentSearcherTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:EmbeddingVectorCodec.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:EpisodeComponentAssignmentTest.kt:import com.homeassistant.feature.memory.xmemory.domain.group.*</ID>
+    <ID>WildcardImport:EpisodeComponentAssignmentTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:EpisodeEmbeddingRepositoryImpl.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:EpisodeEmbeddingRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:EpisodeExtractionQueueRepository.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:EpisodeExtractionQueueRepository.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:EpisodeRepositoryImpl.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:EpisodeRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:EpisodeSearcherTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:GroupMergePolicyTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:GroupPoliciesTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:GroupRepositoryImpl.kt:import com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence.*</ID>
+    <ID>WildcardImport:GroupRepositoryImpl.kt:import com.homeassistant.feature.memory.xmemory.domain.group.*</ID>
+    <ID>WildcardImport:GroupRepositoryImpl.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:GroupRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:GroupRepositoryTest.kt:import com.homeassistant.feature.memory.xmemory.domain.group.*</ID>
+    <ID>WildcardImport:GroupRepositoryTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:GroupRepositoryTest.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:GroupRepositoryTest.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:MergeSmallGroupsTest.kt:import com.homeassistant.feature.memory.xmemory.domain.group.*</ID>
+    <ID>WildcardImport:MergeSmallGroupsTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:OrganizeComponentIntoGroups.kt:import com.homeassistant.feature.memory.xmemory.domain.group.*</ID>
+    <ID>WildcardImport:OrganizeComponentIntoGroupsTest.kt:import com.homeassistant.feature.memory.xmemory.domain.group.*</ID>
+    <ID>WildcardImport:OrganizeComponentIntoGroupsTest.kt:import kotlin.test.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

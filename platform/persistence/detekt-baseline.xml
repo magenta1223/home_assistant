@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:SchemaMigration.kt:SchemaMigration$statement.executeQuery("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table')").use { it.getBoolean(1) }</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$@Test</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("1:4"), query(file, "SELECT component_id || ':' || group_id FROM component_group_memberships"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("3:h1:HOUSEHOLD"), query(file, "SELECT id || ':' || household_id || ':' || visibility FROM source_import_jobs"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("episodes:9"), query(file, "SELECT name || ':' || seq FROM sqlite_sequence WHERE name = 'episodes'"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("first:ADMIN", "later:MEMBER"), query(file, "SELECT user_id || ':' || role FROM household_members ORDER BY user_id"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(query(file, "SELECT household_id FROM households"), query(file, "SELECT DISTINCT household_id FROM household_members"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$javaClass.getResource("/db/migration/V1__baseline.sql")!!.readText().split(";").filter { it.lines().any { line -> line.isNotBlank() &amp;&amp; !line.startsWith("--") } }</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$query(file, "SELECT source_record_id || ':' || status || ':' || source_type || ':' || source_name || ':' || submitted_by || ':' || recorded_at FROM xmemory_source_record_extractions ORDER BY source_record_id")</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$statement.executeQuery(sql).use { rows -> generateSequence { if (rows.next()) rows.getString(1) else null }.toList() }</ID>
+    <ID>MaxLineLength:SqliteDatabasesTest.kt:SqliteDatabasesTest$assertEquals(listOf("committed"), db.read { exec("SELECT key FROM probe") { rows -> generateSequence { rows.takeIf { it.next() }?.getString(1) }.toList() } })</ID>
+    <ID>MaxLineLength:SqliteDatabasesTest.kt:SqliteDatabasesTest$exec("SELECT key FROM probe") { rows -> generateSequence { rows.takeIf { it.next() }?.getString(1) }.toList() }.orEmpty()</ID>
+    <ID>MaxLineLength:SqliteDatabasesTest.kt:SqliteDatabasesTest$finally { listOf("", "-wal", "-shm").forEach { Files.deleteIfExists(path.resolveSibling(path.fileName.toString() + it)) } }</ID>
+  </CurrentIssues>
+</SmellBaseline>

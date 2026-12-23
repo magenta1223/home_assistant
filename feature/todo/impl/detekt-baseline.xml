@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:TodoMcpTools.kt:TodoMcpTools$override fun register(server: Server, owner: UserId)</ID>
+    <ID>MaxLineLength:TodoMcpTools.kt:?:</ID>
+    <ID>MaxLineLength:TodoMcpTools.kt:TodoMcpTools$/** Registers find_todos, create_todo and update_todo on [server], working on the todos [owner] can see as [owner]. */</ID>
+    <ID>MaxLineLength:TodoMcpTools.kt:TodoMcpTools$description</ID>
+    <ID>MaxLineLength:TodoMcpTools.kt:TodoMcpTools$string(PARENT_ID, "Optional. The id of the todo this is a subtask of; it is seen by whoever sees that one.")</ID>
+    <ID>MaxLineLength:TodoMcpTools.kt:TodoMcpTools$string(STATUS, "Optional. Comma-separated statuses among $STATUS_NAMES. Defaults to TODO,IN_PROGRESS.")</ID>
+    <ID>MaxLineLength:TodoMcpTools.kt:stringArgument(DUE)?.let { if (it == NONE) TodoChange.ClearDue else TodoChange.Reschedule(LocalDate.parse(it)) }</ID>
+    <ID>MaxLineLength:TodoNotifications.kt:TodoNotifications$Notification(recipient = todo.assignee ?: todo.createdBy, title = "오늘 마감인 할 일", body = todo.title, path = pathOf(todo))</ID>
+    <ID>MaxLineLength:TodoRepository.kt:TodoRepository$/** Records that the todo [id] was reminded of its due [day], leaving [notification] to be pushed in the same transaction. */</ID>
+    <ID>MaxLineLength:TodoRepository.kt:TodoRepository$/** The todo [id] followed by every subtask under it, parents before their subtasks; empty when [viewer] cannot see it. */</ID>
+    <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$todos.findVisibleMatching(TodoCriteria(viewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty()</ID>
+    <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$todos.save(topLevel("todo-3", AccessControl.HOUSEHOLD).copy(title = "장보기 100%", assignee = DONGHOON), emptyList())</ID>
+    <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "장보기", due = LocalDate.of(2026, 12, 9), assignee = SEUNGMIN)</ID>
+    <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$topLevel("todo-2", AccessControl.HOUSEHOLD).copy(title = "장보기 목록", due = LocalDate.of(2026, 12, 8), assignee = SEUNGMIN)</ID>
+    <ID>MaxLineLength:TodoRoutesTest.kt:TodoRoutesTest$listOf(TodoChange.Assign(UserId("seungmin")), TodoChange.ChangeStatus(TodoStatus.DONE), TodoChange.ClearDue)</ID>
+    <ID>MaxLineLength:TodoRoutesTest.kt:TodoRoutesTest$setBody("""{"changes":[{"type":"assign","assigneeId":"seungmin"},{"type":"status","status":"DONE"},{"type":"clear-due"}]}""")</ID>
+    <ID>MaxLineLength:TodosService.kt:TodosService$if (assignee !in members || !access.isVisibleTo(assignee, members)) throw AssigneeCannotSeeTodoException(assignee)</ID>
+    <ID>MaxLineLength:TodosService.kt:TodosService$override fun findAssignableMembers(requester: UserId): List&lt;RegisteredUser></ID>
+    <ID>TooManyFunctions:TodoRepositoryImpl.kt:TodoRepositoryImpl : TodoRepository</ID>
+    <ID>TooManyFunctions:TodosService.kt:TodosService : Todos</ID>
+  </CurrentIssues>
+</SmellBaseline>

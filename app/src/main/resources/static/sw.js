@@ -1,4 +1,13 @@
 // Shows each pushed notification, and opens its page when it is tapped. Served at the root so it controls every page.
+
+// A new version takes over at once: an installed app is rarely closed, so waiting for that would keep the old one.
+self.addEventListener('install', function (event) {
+  event.waitUntil(self.skipWaiting());
+});
+self.addEventListener('activate', function (event) {
+  event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener('push', function (event) {
   const message = event.data ? event.data.json() : { title: 'Home Second Brain', body: '', path: '/' };
   event.waitUntil(self.registration.showNotification(message.title, {

@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
-  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner, alertController,
-  onIonViewWillEnter,
+  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner, onIonViewWillEnter,
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
-import PageLayout from '../../layout/PageLayout.vue';
+import ListSkeleton from '../../layout/ListSkeleton.vue';
 import PageStatus from '../../layout/PageStatus.vue';
+import LoadFailure from '../../layout/LoadFailure.vue';
+import PageLayout from '../../layout/PageLayout.vue';
 import TodoTree from './TodoTree.vue';
 import TodoFilterButton from './TodoFilterButton.vue';
 import TodoDetailModal, { type TodoForm } from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
-import { isOutsideHousehold, listMembers, type HouseholdMember } from '../../api/household';
-import { askNotificationPermission, isPushEnabled, subscribeToPush } from '../../api/push';
+import { confirmDestructive, notify } from '../../prompts';
+import { membersQuery } from '../../queries';
+import { useViewActive } from '../../viewActive';
+import { isOutsideHousehold } from '../../api/household';
+import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
   changeTodo, changeTodoAccess, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoVisibility,
 } from '../../api/todos';
@@ -24,82 +29,77 @@ type Editing = { todo: Todo } | { parentId: string | null };
 
 const MISPLACED_ASSIGNEE = '담당자는 이 할 일을 볼 수 있는 구성원이어야 하고, 선택한 구성원에는 나를 포함해야 합니다.';
 
+const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
+/** What the key of every todo list starts with. */
+const TODOS_KEY = ['todos'];
+
 const route = useRoute();
 const router = useRouter();
-const members = ref<HouseholdMember[]>([]);
+const queryClient = useQueryClient();
+const active = useViewActive();
 const whose = ref<'all' | 'mine'>('all');
 const includeClosed = ref(false);
 /** The todo a notification opened the page at, shown alone with its subtasks; from ?id= in the address. */
 const focusedId = ref<string | null>(null);
-const tops = ref<Todo[]>([]);
-const all = ref<Todo[]>([]);
-const loaded = ref(false);
-const pushOffered = ref(false);
 /** The step turning on notifications waits on, shown on its row so a stuck step can be told apart. */
 const PUSH_STEPS = {
   asking: '알림 허용을 기다리는 중… 창이 뜨지 않으면 브라우저 설정의 사이트 알림에서 이 사이트를 허용하세요.',
   subscribing: '알림 받을 준비를 하는 중…',
 };
 const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
+const pushFailure = ref('');
 const editing = ref<Editing | null>(null);
-const saving = ref(false);
-const status = ref<{ message: string; tone?: 'error' | 'success' }>({ message: '' });
 
-onIonViewWillEnter(async () => {
+onIonViewWillEnter(() => {
   focusedId.value = typeof route.query.id === 'string' ? route.query.id : null;
-  try {
-    members.value = await listMembers();
-    await loadTodos();
-    pushOffered.value = !await isPushEnabled();
-  } catch (error) {
-    showFailure(error);
-  }
 });
 watch([whose, includeClosed], () => {
   focusedId.value = null;
-  loadTodos();
 });
 
-/**
- * Loads the focused todo with its subtasks, or the todos the filters ask for. A todo whose parent is not listed shows at
- * the top, so a filtered-out parent hides none of its subtasks. A caller in no household is sent to join one.
- */
-async function loadTodos() {
-  try {
-    if (focusedId.value) {
-      const tree = await findTodoTree(focusedId.value);
-      tops.value = tree.slice(0, 1);
-      all.value = tree;
-    } else {
-      const mineOnly = whose.value === 'mine';
-      const todos = await listTodos(includeClosed.value ? STATUSES.map((option) => option.value) : OPEN_STATUSES, mineOnly);
-      const ids = new Set(todos.map((todo) => todo.id));
-      tops.value = mineOnly ? todos : todos.filter((todo) => !todo.parentId || !ids.has(todo.parentId));
-      all.value = mineOnly ? [] : todos;
-    }
-    loaded.value = true;
-  } catch (error) {
-    if (isOutsideHousehold(error)) await router.replace('/family');
-    else showFailure(error, { 404: '이 할 일을 볼 수 없습니다.' });
-  }
+const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
+const { data: receivesPush } = useQuery({ ...pushQuery, enabled: active });
+onMounted(resendPushSubscription);
+
+/** The focused todo with its subtasks, or the todos the filters ask for; what is shown stays, dimmed, until they arrive. */
+const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
+  queryKey: [...TODOS_KEY, focusedId, whose, includeClosed],
+  queryFn: ({ signal }) => focusedId.value
+    ? loadFocused(focusedId.value, signal)
+    : loadFiltered(whose.value === 'mine', includeClosed.value, signal),
+  placeholderData: keepPreviousData,
+  enabled: active,
+});
+
+// A caller in no household is sent to join one.
+watch(error, (failure) => {
+  if (isOutsideHousehold(failure)) router.replace('/family');
+});
+
+async function loadFocused(id: string, signal: AbortSignal) {
+  const tree = await findTodoTree(id, signal);
+  return { tops: tree.slice(0, 1), all: tree };
+}
+
+/** A todo whose parent is not listed shows at the top, so a filtered-out parent hides none of its subtasks. */
+async function loadFiltered(mineOnly: boolean, withClosed: boolean, signal: AbortSignal) {
+  const todos = await listTodos(withClosed ? STATUSES.map((option) => option.value) : OPEN_STATUSES, mineOnly, signal);
+  if (mineOnly) return { tops: todos, all: [] };
+  const ids = new Set(todos.map((todo) => todo.id));
+  return { tops: todos.filter((todo) => !todo.parentId || !ids.has(todo.parentId)), all: todos };
 }
 
 const childrenOf = computed(() => {
   const children = new Map<string, Todo[]>();
-  for (const todo of all.value) {
+  for (const todo of shown.value?.all ?? []) {
     if (todo.parentId) children.set(todo.parentId, [...(children.get(todo.parentId) ?? []), todo]);
   }
   return children;
 });
 
 const groups = computed(() => STATUSES
-  .map((option) => ({ ...option, todos: tops.value.filter((todo) => todo.status === option.value) }))
+  .map((option) => ({ ...option, todos: (shown.value?.tops ?? []).filter((todo) => todo.status === option.value) }))
   .filter((group) => group.todos.length > 0));
-
-function focus(id: string | null) {
-  focusedId.value = id;
-  loadTodos();
-}
 
 const editedTodo = computed(() => editing.value && 'todo' in editing.value ? editing.value.todo : null);
 
@@ -113,24 +113,28 @@ const heading = computed(() => {
 const topLevel = computed(() => editing.value !== null &&
   ('todo' in editing.value ? editing.value.todo.access !== null : editing.value.parentId === null));
 
-async function save(form: TodoForm) {
-  saving.value = true;
-  try {
-    const edited = editing.value!;
-    if ('todo' in edited) await saveChanges(edited.todo, form);
-    else await createTodo(fieldsOf(form), edited.parentId ? { parentId: edited.parentId } : { access: accessOf(form) });
-    status.value = { message: 'todo' in edited ? '저장했습니다.' : '추가했습니다.', tone: 'success' };
+/** Saves what the sheet holds, then closes it. */
+const { mutate: save, isPending: saving } = useMutation({
+  mutationFn: (form: TodoForm) => submitForm(editing.value!, form),
+  onSuccess: () => {
+    notify(editedTodo.value ? '저장했습니다.' : '추가했습니다.', 'success');
     editing.value = null;
-    await loadTodos();
-  } catch (error) {
-    showFailure(error, {
-      400: MISPLACED_ASSIGNEE,
-      403: '공개 범위는 만든 사람이나 관리자만 바꿀 수 있습니다.',
-      409: '다른 사람이 먼저 고쳤습니다. 다시 열어 확인하세요.',
-    });
-  } finally {
-    saving.value = false;
-  }
+  },
+  onError: (failure) => notify(failureMessage(failure, {
+    400: MISPLACED_ASSIGNEE,
+    403: '공개 범위는 만든 사람이나 관리자만 바꿀 수 있습니다.',
+    409: '다른 사람이 먼저 고쳤습니다. 다시 열어 확인하세요.',
+  }), 'danger'),
+  onSettled: reloadTodos,
+});
+
+async function submitForm(edited: Editing, form: TodoForm) {
+  if ('todo' in edited) await saveChanges(edited.todo, form);
+  else await createTodo(fieldsOf(form), edited.parentId ? { parentId: edited.parentId } : { access: accessOf(form) });
+}
+
+function reloadTodos() {
+  queryClient.invalidateQueries({ queryKey: TODOS_KEY });
 }
 
 async function saveChanges(todo: Todo, form: TodoForm) {
@@ -174,43 +178,37 @@ function sameAccess(before: TodoAccess, after: TodoAccess): boolean {
     [...before.allowedUserIds].sort().join() === [...after.allowedUserIds].sort().join();
 }
 
-/** Asks first, then deletes the todo being edited with every subtask under it. */
-async function remove() {
-  const todo = editedTodo.value!;
-  const alert = await alertController.create({
-    header: '이 할 일과 그 아래 하위 할 일을 모두 삭제할까요?',
-    buttons: [{ text: '취소', role: 'cancel' }, { text: '삭제', role: 'destructive' }],
-  });
-  await alert.present();
-  if ((await alert.onDidDismiss()).role !== 'destructive') return;
-  try {
-    await deleteTodo(todo.id);
+/** Deletes a todo with every subtask under it, then closes the sheet. */
+const { mutate: remove, isPending: removing } = useMutation({
+  mutationFn: deleteTodo,
+  onSuccess: (_, id) => {
+    notify('삭제했습니다.', 'success');
     editing.value = null;
-    if (focusedId.value === todo.id) focusedId.value = null;
-    status.value = { message: '삭제했습니다.', tone: 'success' };
-    await loadTodos();
-  } catch (error) {
-    showFailure(error, { 403: '만든 사람이나 관리자만 삭제할 수 있습니다.' });
-  }
+    if (focusedId.value === id) focusedId.value = null;
+  },
+  onError: (failure) => notify(failureMessage(failure, { 403: '만든 사람이나 관리자만 삭제할 수 있습니다.' }), 'danger'),
+  onSettled: reloadTodos,
+});
+
+async function confirmRemoval() {
+  const { id } = editedTodo.value!;
+  if (await confirmDestructive('이 할 일과 그 아래 하위 할 일을 모두 삭제할까요?', '삭제')) remove(id);
 }
 
 async function turnOnPush() {
+  pushFailure.value = '';
   try {
     pushStep.value = 'asking';
     await askNotificationPermission();
     pushStep.value = 'subscribing';
     await subscribeToPush();
-    pushOffered.value = false;
-    status.value = { message: '이 기기에서 알림을 받습니다.', tone: 'success' };
-  } catch (error) {
-    status.value = { message: (error as Error).message, tone: 'error' };
+    queryClient.setQueryData(pushQuery.queryKey, true);
+    notify('이 기기에서 알림을 받습니다.', 'success');
+  } catch (failure) {
+    pushFailure.value = (failure as Error).message;
   } finally {
     pushStep.value = null;
   }
-}
-
-function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
-  status.value = { message: failureMessage(error, byStatus), tone: 'error' };
 }
 </script>
 
@@ -219,9 +217,8 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
     <template #actions>
       <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" />
     </template>
-    <page-status :message="status.message" :tone="status.tone" />
 
-    <ion-list v-if="pushOffered" inset>
+    <ion-list v-if="receivesPush === false" inset>
       <ion-list-header><ion-label>알림</ion-label></ion-list-header>
       <ion-item lines="none">
         <ion-note class="ion-text-wrap">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
@@ -231,12 +228,17 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
         <ion-spinner v-if="pushStep" slot="end" />
       </ion-item>
     </ion-list>
+    <page-status tone="error" :message="pushFailure" />
 
-    <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="focus(null)">
+    <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="focusedId = null">
       <ion-icon slot="start" :icon="chevronBack" />전체로
     </ion-button>
 
-    <transition-group name="todo-group">
+    <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
+    <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
+    <list-skeleton v-else-if="!shown || !members" :rows="5" />
+
+    <transition-group v-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
       <ion-list v-for="group in groups" :key="group.value" inset>
         <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
         <todo-tree
@@ -245,11 +247,11 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
           :members="members"
           :depth="0"
           @open="editing = { todo: $event }"
-          @focus="focus"
+          @focus="focusedId = $event"
         />
       </ion-list>
     </transition-group>
-    <p v-if="loaded && groups.length === 0" class="empty">할 일이 없습니다.</p>
+    <p v-if="shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
       <ion-fab-button aria-label="새 할 일" @click="editing = { parentId: null }">
@@ -262,10 +264,10 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
       :heading="heading"
       :todo="editedTodo"
       :top-level="topLevel"
-      :members="members"
-      :saving="saving"
+      :members="members ?? []"
+      :busy="saving || removing"
       @save="save"
-      @delete="remove"
+      @delete="confirmRemoval"
       @add-subtask="editing = { parentId: editedTodo!.id }"
       @close="editing = null"
     />
@@ -275,13 +277,14 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
 <style scoped>
 .leave-focus { margin: 0 8px; }
 /* The last list scrolls clear of the floating add button, so the button never covers a todo. */
-ion-list:last-of-type { margin-bottom: 88px; }
-/* A status group fades in and out as a filter shows or hides all of its todos. */
-.todo-group-enter-active, .todo-group-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.groups:not(:empty) { margin-bottom: 88px; }
+/* The first list starts where its skeleton stood: Ionic and PageLayout drop the same margin when lists are not nested. */
+.groups:first-child > :first-child, .list-inset + .groups > :first-child { margin-top: 0; }
+.groups { position: relative; transition: opacity .18s ease; }
+.outdated { opacity: .5; }
+/* A status group fades in and out as a filter shows or hides all of its todos. One that leaves gives up its room at once,
+   so the others glide to their places instead of jumping when it is gone. */
+.todo-group-move, .todo-group-enter-active, .todo-group-leave-active { transition: opacity .2s ease, transform .2s ease; }
 .todo-group-enter-from, .todo-group-leave-to { opacity: 0; transform: translateY(8px); }
-.empty {
-  margin: 24px 20px;
-  color: var(--ion-color-medium);
-  text-align: center;
-}
+.todo-group-leave-active { position: absolute; left: 0; right: 0; }
 </style>

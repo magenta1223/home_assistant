@@ -39,7 +39,7 @@ function isOverdue(todo: Todo): boolean {
   <transition-group tag="ul" name="todo-row" class="todos" :class="{ nested: depth > 0 }">
     <li v-for="todo in todos" :key="todo.id">
       <button type="button" class="todo" :data-status="todo.status" @click="emit('open', todo)">
-        <span class="priority" :data-priority="todo.priority" :title="`우선순위 ${priorityOf(todo.priority).name}`">
+        <span class="priority" :data-priority="todo.priority" role="img" :aria-label="`우선순위 ${priorityOf(todo.priority).name}`">
           {{ priorityOf(todo.priority).mark }}
         </span>
         <span class="title">{{ todo.title }}</span>
@@ -66,11 +66,12 @@ function isOverdue(todo: Todo): boolean {
 </template>
 
 <style scoped>
-.todos { margin: 0; padding: 0; list-style: none; }
+.todos { position: relative; margin: 0; padding: 0; list-style: none; }
 .todos.nested { margin-left: 22px; border-left: 2px solid var(--ion-border-color, #c6c6c8); }
-/* A todo row slides in and fades out as a filter shows or hides it. */
-.todo-row-enter-active, .todo-row-leave-active { transition: opacity .2s ease, transform .2s ease; }
+/* A todo row slides in and fades out as a filter shows or hides it; one that leaves gives up its room at once. */
+.todo-row-move, .todo-row-enter-active, .todo-row-leave-active { transition: opacity .2s ease, transform .2s ease; }
 .todo-row-enter-from, .todo-row-leave-to { opacity: 0; transform: translateX(-12px); }
+.todo-row-leave-active { position: absolute; left: 0; right: 0; }
 .todos > li + li { border-top: .5px solid var(--ion-border-color, #c6c6c8); }
 .todo {
   display: grid;

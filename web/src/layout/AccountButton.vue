@@ -16,7 +16,7 @@ const openedBy = ref<Event | null>(null);
 const { mutate: logoutAndReload, isPending: loggingOut } = useMutation({
   mutationFn: logout,
   onSuccess: () => window.location.reload(),
-  onError: (error) => notify(failureMessage(error)),
+  onError: (error) => notify(failureMessage(error), 'danger'),
 });
 </script>
 

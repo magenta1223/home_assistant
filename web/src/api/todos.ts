@@ -44,14 +44,14 @@ export type TodoChange =
   | { type: 'clear-due' };
 
 /** The todos in [statuses], only those assigned to the caller when [mineOnly]; answers 403 to a caller in no household. */
-export async function listTodos(statuses: TodoStatus[], mineOnly: boolean): Promise<Todo[]> {
+export async function listTodos(statuses: TodoStatus[], mineOnly: boolean, signal?: AbortSignal): Promise<Todo[]> {
   const query = `?status=${statuses.join(',')}${mineOnly ? '&assignee=me' : ''}`;
-  return (await request<{ todos: Todo[] }>(`/api/todos${query}`)).todos;
+  return (await request<{ todos: Todo[] }>(`/api/todos${query}`, { signal })).todos;
 }
 
 /** A todo first, followed by every subtask under it; answers 404 when the caller may not see it. */
-export async function findTodoTree(id: string): Promise<Todo[]> {
-  return (await request<{ todos: Todo[] }>(`/api/todos/${encodeURIComponent(id)}`)).todos;
+export async function findTodoTree(id: string, signal?: AbortSignal): Promise<Todo[]> {
+  return (await request<{ todos: Todo[] }>(`/api/todos/${encodeURIComponent(id)}`, { signal })).todos;
 }
 
 /** Creates a todo; answers 400 when the assignee may not see it or the chosen members leave out the caller. */

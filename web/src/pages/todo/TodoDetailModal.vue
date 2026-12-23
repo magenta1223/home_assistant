@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import {
   IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal,
   IonNote, IonSelect, IonSelectOption, IonTextarea, IonTitle, IonToolbar,
 } from '@ionic/vue';
 import type { Todo, TodoPriority, TodoStatus, TodoVisibility } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
+import { confirmDestructive } from '../../prompts';
 import { PRIORITIES, STATUSES } from './todoOptions';
 
 /** What the form holds: '' for no assignee, no due date or no visibility chosen yet. */
@@ -30,16 +31,40 @@ const props = defineProps<{
   todo: Todo | null;
   topLevel: boolean;
   members: HouseholdMember[];
-  saving: boolean;
+  /** A save or a delete is running. */
+  busy: boolean;
 }>();
 
 const emit = defineEmits<{ save: [form: TodoForm]; delete: []; addSubtask: []; close: [] }>();
 
+const modal = ref<InstanceType<typeof IonModal> | null>(null);
 const form = reactive<TodoForm>(emptyForm());
 
 watch(() => [props.open, props.todo] as const, ([open]) => {
-  if (open) Object.assign(form, props.todo ? formOf(props.todo) : emptyForm());
+  if (open) Object.assign(form, openedForm());
 });
+
+/** The form as it opened: what is stored of the todo, or an empty form for a new one. */
+function openedForm(): TodoForm {
+  return props.todo ? formOf(props.todo) : emptyForm();
+}
+
+async function mayDiscard(): Promise<boolean> {
+  const edited = JSON.stringify(form) !== JSON.stringify(openedForm());
+  return !edited || await confirmDestructive('저장하지 않은 내용을 버릴까요?', '버리기');
+}
+
+/**
+ * The user closing the sheet, by its button or the backdrop, is refused while a save or a delete runs, and asked first when
+ * there are unsaved edits; the page closing it after a save has no role.
+ */
+async function canDismiss(_: unknown, role?: string): Promise<boolean> {
+  return role === undefined || (!props.busy && await mayDiscard());
+}
+
+async function addSubtask() {
+  if (await mayDiscard()) emit('addSubtask');
+}
 
 /** Saving needs a title and, for a top-level todo, who may see it, with at least one member when it is restricted. */
 const saveable = computed(() =>
@@ -59,25 +84,25 @@ function formOf(todo: Todo): TodoForm {
     assigneeId: todo.assigneeId ?? '',
     due: todo.due ?? '',
     visibility: todo.access?.visibility ?? '',
-    allowedUserIds: [...(todo.access?.allowedUserIds ?? [])],
+    allowedUserIds: [...(todo.access?.allowedUserIds ?? [])].sort(),
   };
 }
 
 function toggleAllowed(userId: string, allowed: boolean) {
-  form.allowedUserIds = allowed ? [...form.allowedUserIds, userId] : form.allowedUserIds.filter((id) => id !== userId);
+  form.allowedUserIds = allowed ? [...form.allowedUserIds, userId].sort() : form.allowedUserIds.filter((id) => id !== userId);
 }
 </script>
 
 <template>
-  <ion-modal :is-open="open" @did-dismiss="emit('close')">
+  <ion-modal ref="modal" :is-open="open" :can-dismiss="canDismiss" @did-dismiss="emit('close')">
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-button @click="emit('close')">닫기</ion-button>
+          <ion-button @click="modal?.$el.dismiss(undefined, 'cancel')">닫기</ion-button>
         </ion-buttons>
         <ion-title>{{ heading }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button strong :disabled="!saveable || saving" @click="emit('save', { ...form, allowedUserIds: [...form.allowedUserIds] })">저장</ion-button>
+          <ion-button strong :disabled="!saveable || busy" @click="emit('save', { ...form, allowedUserIds: [...form.allowedUserIds] })">저장</ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -133,10 +158,10 @@ function toggleAllowed(userId: string, allowed: boolean) {
       <ion-note v-else-if="todo" class="hint">하위 할 일은 최상위 할 일의 공개 범위를 따릅니다.</ion-note>
 
       <ion-list v-if="todo" inset>
-        <ion-item button @click="emit('addSubtask')">
+        <ion-item button :disabled="busy" @click="addSubtask">
           <ion-label color="primary">하위 할 일 추가</ion-label>
         </ion-item>
-        <ion-item button @click="emit('delete')">
+        <ion-item button :disabled="busy" @click="emit('delete')">
           <ion-label color="danger">삭제</ion-label>
         </ion-item>
       </ion-list>

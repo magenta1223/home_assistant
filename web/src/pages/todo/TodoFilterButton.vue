@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { IonButton, IonIcon, IonItem, IonList, IonPopover } from '@ionic/vue';
-import { checkmark, filterCircle, filterCircleOutline } from 'ionicons/icons';
+import { IonButton, IonCheckbox, IonIcon, IonItem, IonList, IonPopover } from '@ionic/vue';
+import { filterCircle, filterCircleOutline } from 'ionicons/icons';
 
 /** The filter menu of the todo list: only the caller's todos, and closed todos shown too. The icon fills while any is on. */
 const whose = defineModel<'all' | 'mine'>('whose', { required: true });
@@ -27,17 +27,12 @@ function toggleClosed() {
   </ion-button>
   <ion-popover class="menu" :arrow="false" :is-open="openedBy !== null" :event="openedBy" @did-dismiss="openedBy = null">
     <ion-list lines="none">
-      <ion-item button :detail="false" @click="toggleMine">
-        <ion-icon slot="start" :icon="checkmark" :class="{ unchecked: whose !== 'mine' }" />내 할 일만
+      <ion-item>
+        <ion-checkbox :checked="whose === 'mine'" justify="space-between" @ion-change="toggleMine">내 할 일만</ion-checkbox>
       </ion-item>
-      <ion-item button :detail="false" @click="toggleClosed">
-        <ion-icon slot="start" :icon="checkmark" :class="{ unchecked: !includeClosed }" />완료·취소 표시
+      <ion-item>
+        <ion-checkbox :checked="includeClosed" justify="space-between" @ion-change="toggleClosed">완료·취소 표시</ion-checkbox>
       </ion-item>
     </ion-list>
   </ion-popover>
 </template>
-
-<style scoped>
-/* An unchecked row keeps the checkmark's room, so the labels line up as in an iOS menu. */
-.unchecked { visibility: hidden; }
-</style>

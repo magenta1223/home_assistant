@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions } from '@tanstack/vue-query';
 import { findSession } from './api/auth';
 import { HttpError } from './api/http';
+import { listMembers } from './api/household';
 
 /**
  * The data the pages read from the server. A failure that may pass, such as a lost connection, is tried again; an answer
@@ -21,4 +22,10 @@ export const queryClient = new QueryClient({
 export const sessionQuery = queryOptions({
   queryKey: ['session'],
   queryFn: ({ signal }) => findSession(signal),
+});
+
+/** The members of the caller's household; empty when they are in none. */
+export const membersQuery = queryOptions({
+  queryKey: ['members'],
+  queryFn: ({ signal }) => listMembers(signal),
 });

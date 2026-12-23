@@ -20,8 +20,8 @@ export interface UnusedInvitation {
 }
 
 /** The members of the caller's household. */
-export async function listMembers(): Promise<HouseholdMember[]> {
-  return (await request<{ members: HouseholdMember[] }>('/api/household/members')).members;
+export async function listMembers(signal?: AbortSignal): Promise<HouseholdMember[]> {
+  return (await request<{ members: HouseholdMember[] }>('/api/household/members', { signal })).members;
 }
 
 /** Gives a member another role; answers 409 when it would leave the household without an admin. */

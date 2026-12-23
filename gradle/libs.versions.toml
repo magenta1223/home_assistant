@@ -64,4 +64,5 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 node = { id = "com.github.node-gradle.node", version = "7.1.0" }
+cpd = { id = "de.aaschmid.cpd", version = "4.0" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }

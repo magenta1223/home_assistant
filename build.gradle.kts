@@ -1,3 +1,4 @@
+import de.aaschmid.gradle.plugins.cpd.Cpd
 import dev.detekt.gradle.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
@@ -6,6 +7,22 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ktor) apply false
     alias(libs.plugins.detekt) apply false
+    alias(libs.plugins.cpd)
+}
+
+allprojects {
+    repositories {
+        mavenCentral()
+    }
+}
+
+cpd {
+    language = "kotlin"
+    minimumTokenCount = 100
+}
+
+tasks.named<Cpd>("cpdCheck") {
+    source = files(subprojects.map { it.fileTree("src/main") }).asFileTree.matching { include("**/*.kt") }
 }
 
 tasks.register("setupEmbedding") {
@@ -49,10 +66,6 @@ subprojects {
     group = "com.homeassistant" + parent!!.path.replace(':', '.').removeSuffix(".")
     version = "1.0.0"
 
-    repositories {
-        mavenCentral()
-    }
-
     plugins.withId("org.jetbrains.kotlin.jvm") {
         extensions.configure<KotlinJvmProjectExtension> {
             jvmToolchain(21)
@@ -63,6 +76,7 @@ subprojects {
             buildUponDefaultConfig.set(true)
             baseline.set(file("detekt-baseline.xml"))
         }
+        tasks.named("check") { dependsOn(":cpdCheck") }
     }
 
     tasks.withType<JavaCompile>().configureEach {

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a push unless every check passes.
+
+exec ./gradlew --quiet check

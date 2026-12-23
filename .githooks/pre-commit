@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses a commit whose staged diff has no review recorded by scripts/review-change.ps1, then runs the fast checks.
+# A commit that stages nothing new, such as a message-only amend, has nothing to review. The full test suite runs in pre-push.
+
+patch_id=$(git diff --cached | git patch-id --stable | cut -d ' ' -f 1)
+if ! git diff --cached --quiet && [ ! -f "$(git rev-parse --git-common-dir)/quality-gate/$patch_id" ]; then
+    echo "No review recorded for this staged diff. Run scripts/review-change.ps1 first." >&2
+    exit 1
+fi
+
+exec ./gradlew --quiet detekt cpdCheck :web:lintWebApp :architecture-test:test

@@ -3,7 +3,9 @@ node_modules/
 .idea/
 .venv/
 __pycache__/
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 *.sqlite
 .worktrees/
 .gradle/

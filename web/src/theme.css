@@ -102,8 +102,11 @@ ion-tab-button.tab-selected ion-icon {
   text-align: center;
 }
 
+/* Someone who asked their device for less motion gets none from the app's own styles; IONIC_CONFIG in main.ts turns off
+   Ionic's page and overlay transitions. */
 @media (prefers-reduced-motion: reduce) {
-  ion-tabs ion-router-outlet > .ion-page > ion-content,
-  ion-tab-bar,
-  ion-tab-button.tab-selected ion-icon { animation: none; }
+  *, ::before, ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

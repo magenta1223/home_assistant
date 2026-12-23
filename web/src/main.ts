@@ -26,6 +26,7 @@ const IONIC_CONFIG = {
   mode: 'ios',
   scrollAssist: false,
   scrollPadding: false,
+  animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
 } as const;
 
 markOnScreenKeyboard();

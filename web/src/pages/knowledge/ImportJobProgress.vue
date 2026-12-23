@@ -25,7 +25,7 @@ const analysisDetail = computed(() => {
 <template>
   <div class="job" :data-job="job.status">
     <div class="mark" aria-hidden="true" />
-    <h1>{{ title }}</h1>
+    <div role="status"><h1>{{ title }}</h1></div>
     <p class="sub">{{ sourceName }}</p>
     <ol class="timeline">
       <li data-state="done">

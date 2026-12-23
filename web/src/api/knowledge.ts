@@ -39,6 +39,6 @@ export function submitImport(knowledgeImport: KnowledgeImport): Promise<Accepted
 }
 
 /** Where the analysis of a submitted import stands. */
-export function findImportJob(jobId: number): Promise<ImportJob> {
-  return request(`/api/knowledge/import/jobs/${jobId}`);
+export function findImportJob(jobId: number, signal?: AbortSignal): Promise<ImportJob> {
+  return request(`/api/knowledge/import/jobs/${jobId}`, { signal });
 }

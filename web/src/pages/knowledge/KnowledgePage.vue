@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useMutation, useQuery } from '@tanstack/vue-query';
 import {
   IonButton, IonCheckbox, IonIcon, IonInput, IonItem, IonLabel, IonList, IonNote, IonProgressBar, IonRadio, IonRadioGroup,
-  IonSegment, IonSegmentButton, IonTextarea, IonToolbar, onIonViewDidLeave, onIonViewWillEnter,
+  IonSegment, IonSegmentButton, IonSpinner, IonTextarea, IonToolbar, onIonViewWillEnter,
 } from '@ionic/vue';
 import { chatbubbleOutline, chevronBack, createOutline, documentOutline } from 'ionicons/icons';
+import ActionFailure from '../../layout/ActionFailure.vue';
+import ListSkeleton from '../../layout/ListSkeleton.vue';
+import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
-import PageStatus from '../../layout/PageStatus.vue';
 import ImportJobProgress from './ImportJobProgress.vue';
 import { MAX_FILE_BYTES, fileSize, isTextFile, readUpload, type Upload } from './uploadFile';
 import { takeSharedKakaoExport } from './sharedKakaoExport';
-import { listMembers, type HouseholdMember } from '../../api/household';
-import { findImportJob, submitImport, type AcceptedImport, type ImportJob } from '../../api/knowledge';
+import { failureMessage } from '../../format';
+import { membersQuery } from '../../queries';
+import { useViewActive } from '../../viewActive';
+import { findImportJob, submitImport, type AcceptedImport } from '../../api/knowledge';
 
 type Kind = 'KAKAO' | 'DOCUMENT' | 'TEXT';
 
@@ -50,29 +55,38 @@ const JOB_POLL_MILLIS = 3000;
 const route = useRoute();
 const router = useRouter();
 const fileInput = ref<HTMLInputElement | null>(null);
-const members = ref<HouseholdMember[]>([]);
+const active = useViewActive();
 const step = ref(1);
 const kind = ref<Kind | null>(null);
 const upload = ref<Upload | null>(null);
+/** The chosen file while it is read; null once it is read or dropped, so a dropped file is not taken. */
+const reading = ref<File | null>(null);
 const text = ref('');
 const sourceName = ref('');
 const audience = ref<'restricted' | 'household'>('restricted');
 const allowedUserIds = ref<string[]>([]);
 const error = ref('');
-const submitting = ref(false);
-const submitted = ref<{ accepted: AcceptedImport; job: ImportJob } | null>(null);
-let pollTimer: ReturnType<typeof setTimeout> | undefined;
+const accepted = ref<AcceptedImport | null>(null);
 
-/**
- * Loads the members who may be chosen to see the record; a caller in no household is sent to join one. Opened from the
- * share sheet, it starts on the shared KakaoTalk export.
- */
-onIonViewWillEnter(async () => {
-  members.value = await listMembers();
-  if (members.value.length === 0) await router.replace('/family');
-  else if (route.query.shared === 'kakao') await openSharedKakaoExport();
+/** The members who may be chosen to see the record; a caller in no household is sent to join one. */
+const { data: members, error: membersError, isFetching: loadingMembers, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
+watch([active, members, loadingMembers], ([onScreen, loaded, loading]) => {
+  if (onScreen && !loading && loaded?.length === 0) router.replace('/family');
 });
-onIonViewDidLeave(stopPolling);
+
+/** Where the analysis of the submitted record stands, asked again while the page is open until it completes or fails or cannot be asked. */
+const { data: job, error: jobError, refetch: reloadJob } = useQuery({
+  queryKey: ['importJob', computed(() => accepted.value?.jobId)],
+  queryFn: ({ signal }) => findImportJob(accepted.value!.jobId, signal),
+  enabled: computed(() => active.value && accepted.value !== null),
+  refetchInterval: ({ state: { status, data } }) =>
+    status === 'error' || data?.status === 'COMPLETED' || data?.status === 'FAILED' ? false : JOB_POLL_MILLIS,
+});
+
+// Opened from the share sheet, the page starts on the shared KakaoTalk export.
+onIonViewWillEnter(async () => {
+  if (route.query.shared === 'kakao') await openSharedKakaoExport();
+});
 
 const takesFile = computed(() => kind.value !== null && KINDS[kind.value].accept !== undefined);
 const householdVisible = computed(() => audience.value === 'household');
@@ -82,27 +96,34 @@ const stepComplete = computed(() => {
   if (step.value === 1) return kind.value !== null;
   if (step.value === 2) return (upload.value !== null || (!takesFile.value && text.value.trim() !== '')) && sourceName.value.trim() !== '';
   if (step.value === 3) return householdVisible.value || allowedUserIds.value.length > 0;
-  return !submitting.value;
+  return true;
 });
 
 const nextLabel = computed(() => {
   if (step.value === 3 && !householdVisible.value && allowedUserIds.value.length > 0) return `${allowedUserIds.value.length}명 선택 · 다음`;
   if (step.value === INPUT_STEPS) return '분석하고 저장';
-  if (submitted.value) return '다른 기록 넣기';
+  if (accepted.value) return '다른 기록 넣기';
   return '다음';
 });
 
 const audienceSummary = computed(() => householdVisible.value
   ? '가족 모두'
-  : members.value.filter((member) => allowedUserIds.value.includes(member.userId)).map((member) => member.name).join(', '));
+  : (members.value ?? []).filter((member) => allowedUserIds.value.includes(member.userId)).map((member) => member.name).join(', '));
 
 function chooseKind(chosen: Kind) {
   kind.value = chosen;
-  upload.value = null;
+  dropUpload();
   text.value = '';
   sourceName.value = '';
   error.value = '';
   step.value = 2;
+}
+
+/** Lets go of the chosen file and of the record name taken from it; a name the user typed stays. */
+function dropUpload() {
+  if (upload.value && sourceName.value === nameOf(upload.value.file)) sourceName.value = '';
+  upload.value = null;
+  reading.value = null;
 }
 
 /** Starts a KakaoTalk record over on the export shared from the phone's share sheet, if one is waiting. */
@@ -132,8 +153,19 @@ async function acceptFile(file: File) {
     error.value = '카카오톡 내보내기는 .txt 파일만 사용할 수 있습니다.';
     return;
   }
-  upload.value = await readUpload(file);
-  if (!sourceName.value) sourceName.value = file.name.replace(/\.[^.]+$/, '');
+  dropUpload();
+  reading.value = file;
+  const read = await readUpload(file).catch(() => null);
+  if (reading.value !== file) return;
+  reading.value = null;
+  upload.value = read;
+  if (!read) error.value = '파일을 읽지 못했습니다. 다시 선택하세요.';
+  else if (!sourceName.value) sourceName.value = nameOf(file);
+}
+
+/** The name a record gets from its file: the file name without its extension. */
+function nameOf(file: File): string {
+  return file.name.replace(/\.[^.]+$/, '');
 }
 
 function toggleAllowed(userId: string, allowed: boolean) {
@@ -142,55 +174,38 @@ function toggleAllowed(userId: string, allowed: boolean) {
 
 /** Moves on: the next step, the submission after the last input step, or a fresh start after a submission. */
 function next() {
-  if (submitted.value) startOver();
+  if (accepted.value) startOver();
   else if (step.value === INPUT_STEPS) submit();
   else step.value += 1;
 }
 
-async function submit() {
-  submitting.value = true;
-  error.value = '';
-  try {
-    const accepted = await submitImport({
-      sourceType: kind.value === 'KAKAO' ? 'KAKAO' : 'TEXT',
-      sourceName: sourceName.value.trim(),
-      householdVisible: householdVisible.value,
-      allowedUserIds: householdVisible.value ? [] : allowedUserIds.value,
-      text: upload.value ? upload.value.text : text.value,
-      reference: upload.value?.reference ?? null,
-    });
-    submitted.value = { accepted, job: { status: 'PENDING' } };
+const FAILURES: Record<number, string> = {
+  400: '기록을 넣지 못했습니다. 파일 형식(PDF, PNG, JPEG, WebP, 텍스트)과 내용, 볼 수 있는 사람을 확인하세요.',
+  409: '이미 저장된 기록이 있어 넣지 못했습니다. 새 기록도 있다면 볼 수 있는 사람을 전과 같게 골라 다시 넣으세요.',
+  503: '기록 저장을 지금 사용할 수 없습니다. 잠시 후 다시 시도하세요.',
+};
+
+const { mutate: submit, isPending: submitting } = useMutation({
+  mutationFn: () => submitImport({
+    sourceType: kind.value === 'KAKAO' ? 'KAKAO' : 'TEXT',
+    sourceName: sourceName.value.trim(),
+    householdVisible: householdVisible.value,
+    allowedUserIds: householdVisible.value ? [] : allowedUserIds.value,
+    text: upload.value ? upload.value.text : text.value,
+    reference: upload.value?.reference ?? null,
+  }),
+  onMutate: () => { error.value = ''; },
+  onSuccess: (answer) => {
+    accepted.value = answer;
     step.value = INPUT_STEPS + 1;
-    pollJob(accepted.jobId);
-  } catch (failure) {
-    error.value = `실패: ${(failure as Error).message || '저장하지 못했습니다.'}`;
-  } finally {
-    submitting.value = false;
-  }
-}
-
-/** Checks the submitted analysis every JOB_POLL_MILLIS until it completes or fails, or the page is left. */
-function pollJob(jobId: number) {
-  pollTimer = setTimeout(async () => {
-    try {
-      submitted.value!.job = await findImportJob(jobId);
-    } catch (failure) {
-      submitted.value!.job = { status: 'FAILED', lastError: (failure as Error).message || '분석 상태를 확인하지 못했습니다.' };
-    }
-    const { status } = submitted.value!.job;
-    if (status !== 'COMPLETED' && status !== 'FAILED') pollJob(jobId);
-  }, JOB_POLL_MILLIS);
-}
-
-function stopPolling() {
-  clearTimeout(pollTimer);
-}
+  },
+  onError: (failure) => { error.value = failureMessage(failure, FAILURES); },
+});
 
 function startOver() {
-  stopPolling();
-  submitted.value = null;
+  accepted.value = null;
   kind.value = null;
-  upload.value = null;
+  dropUpload();
   text.value = '';
   sourceName.value = '';
   audience.value = 'restricted';
@@ -202,11 +217,11 @@ function startOver() {
 <template>
   <page-layout title="지식 주입">
     <div class="wizard">
-      <div v-if="!submitted" class="progress">
-        <ion-button v-if="step > 1" fill="clear" size="small" aria-label="이전" @click="step -= 1">
+      <div v-if="!accepted" class="progress">
+        <ion-button v-if="step > 1" fill="clear" size="small" aria-label="이전" :disabled="submitting" @click="step -= 1">
           <ion-icon slot="icon-only" :icon="chevronBack" />
         </ion-button>
-        <ion-progress-bar :value="step / INPUT_STEPS" />
+        <ion-progress-bar aria-label="입력 단계" :value="step / INPUT_STEPS" />
         <span class="step-count">{{ step }}/{{ INPUT_STEPS }}</span>
       </div>
 
@@ -232,7 +247,11 @@ function startOver() {
           <template v-if="takesFile">
             <input ref="fileInput" type="file" hidden :accept="KINDS[kind].accept" @change="pickFile">
             <ion-list inset class="flush">
-              <ion-item v-if="upload" button @click="fileInput?.click()">
+              <ion-item v-if="reading">
+                <ion-label><h2>{{ reading.name }}</h2><p>파일을 읽는 중…</p></ion-label>
+                <ion-spinner slot="end" />
+              </ion-item>
+              <ion-item v-else-if="upload" button @click="fileInput?.click()">
                 <ion-icon slot="start" :icon="documentOutline" color="primary" />
                 <ion-label><h2>{{ upload.file.name }}</h2><p>{{ fileSize(upload.file.size) }}</p></ion-label>
                 <ion-note slot="end">바꾸기</ion-note>
@@ -253,7 +272,7 @@ function startOver() {
               <ion-input v-model="sourceName" label="이 기록의 이름" label-placement="stacked" placeholder="예: 가족 대화 2026-11" :maxlength="200" helper-text="나중에 출처로 보여요." />
             </ion-item>
           </ion-list>
-          <page-status :message="error" tone="error" />
+          <action-failure :message="error" />
         </section>
 
         <section v-else-if="step === 3" key="audience">
@@ -263,38 +282,43 @@ function startOver() {
             <ion-segment-button value="restricted"><ion-label>골라서</ion-label></ion-segment-button>
             <ion-segment-button value="household"><ion-label>가족 공개</ion-label></ion-segment-button>
           </ion-segment>
-          <ion-list v-if="!householdVisible" inset class="flush">
-            <ion-item v-for="member in members" :key="member.userId">
-              <ion-checkbox
-                :checked="allowedUserIds.includes(member.userId)"
-                justify="space-between"
-                @ion-change="toggleAllowed(member.userId, $event.detail.checked)"
-              >{{ member.name }}</ion-checkbox>
-            </ion-item>
-          </ion-list>
+          <template v-if="!householdVisible">
+            <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
+            <list-skeleton v-else-if="!members" :rows="2" class="flush" />
+            <ion-list v-if="members" inset class="flush">
+              <ion-item v-for="member in members" :key="member.userId">
+                <ion-checkbox
+                  :checked="allowedUserIds.includes(member.userId)"
+                  justify="space-between"
+                  @ion-change="toggleAllowed(member.userId, $event.detail.checked)"
+                >{{ member.name }}</ion-checkbox>
+              </ion-item>
+            </ion-list>
+          </template>
         </section>
 
         <section v-else-if="step === INPUT_STEPS && kind" key="confirm">
           <h1>이대로 넣을까요?</h1>
           <p class="sub">분석은 서버에서 진행돼요.</p>
           <ion-list inset class="flush">
-            <ion-item button detail @click="step = 1"><ion-label><p>종류</p><h2>{{ KINDS[kind].name }}</h2></ion-label></ion-item>
-            <ion-item button detail @click="step = 2"><ion-label><p>내용</p><h2>{{ upload ? upload.file.name : `${text.trim().length}자` }}</h2></ion-label></ion-item>
-            <ion-item button detail @click="step = 2"><ion-label><p>이름</p><h2>{{ sourceName.trim() }}</h2></ion-label></ion-item>
-            <ion-item button detail @click="step = 3"><ion-label><p>볼 수 있는 사람</p><h2>{{ audienceSummary }}</h2></ion-label></ion-item>
+            <ion-item button detail :disabled="submitting" @click="step = 1"><ion-label><p>종류</p><h2>{{ KINDS[kind].name }}</h2></ion-label></ion-item>
+            <ion-item button detail :disabled="submitting" @click="step = 2"><ion-label><p>내용</p><h2>{{ upload ? upload.file.name : `${text.trim().length}자` }}</h2></ion-label></ion-item>
+            <ion-item button detail :disabled="submitting" @click="step = 2"><ion-label><p>이름</p><h2>{{ sourceName.trim() }}</h2></ion-label></ion-item>
+            <ion-item button detail :disabled="submitting" @click="step = 3"><ion-label><p>볼 수 있는 사람</p><h2>{{ audienceSummary }}</h2></ion-label></ion-item>
           </ion-list>
-          <page-status :message="error" tone="error" />
+          <action-failure :message="error" />
         </section>
 
-        <section v-else-if="submitted" key="job">
-          <import-job-progress :source-name="sourceName.trim()" :accepted="submitted.accepted" :job="submitted.job" />
+        <section v-else-if="accepted" key="job">
+          <load-failure v-if="jobError" :message="failureMessage(jobError)" @retry="reloadJob" />
+          <import-job-progress :source-name="sourceName.trim()" :accepted="accepted" :job="job ?? { status: 'PENDING' }" />
         </section>
       </transition>
     </div>
 
     <template #footer>
       <ion-toolbar class="cta">
-        <ion-button expand="block" :disabled="!stepComplete" @click="next">{{ nextLabel }}</ion-button>
+        <ion-button expand="block" :disabled="!stepComplete || submitting" @click="next">{{ nextLabel }}</ion-button>
       </ion-toolbar>
     </template>
   </page-layout>

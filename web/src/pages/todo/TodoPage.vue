@@ -7,7 +7,7 @@ import {
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
-import PageStatus from '../../layout/PageStatus.vue';
+import ActionFailure from '../../layout/ActionFailure.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import TodoTree from './TodoTree.vue';
@@ -228,7 +228,7 @@ async function turnOnPush() {
         <ion-spinner v-if="pushStep" slot="end" />
       </ion-item>
     </ion-list>
-    <page-status tone="error" :message="pushFailure" />
+    <action-failure :message="pushFailure" />
 
     <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="focusedId = null">
       <ion-icon slot="start" :icon="chevronBack" />전체로

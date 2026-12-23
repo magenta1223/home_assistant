@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useMutation } from '@tanstack/vue-query';
 import { IonButton, IonContent, IonHeader, IonInput, IonItem, IonList, IonNote, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
-import PageStatus from '../layout/PageStatus.vue';
+import ActionFailure from '../layout/ActionFailure.vue';
 import { login, signUp } from '../api/auth';
 import { failureMessage } from '../format';
 
@@ -45,7 +45,7 @@ const { mutate: enter, isPending: submitting, error } = useMutation({
           </ion-item>
         </ion-list>
         <ion-note class="hint">처음이면 이름과 8자 이상의 비밀번호로 가입하세요. 이 기기에 한 번 로그인하면 이후에는 자동으로 연결됩니다.</ion-note>
-        <page-status tone="error" :message="error ? failureMessage(error, FAILURES) : ''" />
+        <action-failure :message="error ? failureMessage(error, FAILURES) : ''" />
         <div class="actions">
           <ion-button type="submit" expand="block" :disabled="submitting">로그인</ion-button>
           <ion-button fill="clear" expand="block" :disabled="submitting" @click="enter(signUp)">가입</ion-button>

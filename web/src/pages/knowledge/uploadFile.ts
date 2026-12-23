@@ -10,9 +10,8 @@ export type Upload =
 
 /** Reads [file] as text when it is a text file, or as a reference file otherwise. */
 export async function readUpload(file: File): Promise<Upload> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (isTextFile(file)) return { file, text: decodeText(bytes), reference: null };
-  return { file, text: '', reference: { fileName: file.name, mediaType: file.type, contentBase64: encodeBase64(bytes) } };
+  if (isTextFile(file)) return { file, text: decodeText(new Uint8Array(await file.arrayBuffer())), reference: null };
+  return { file, text: '', reference: { fileName: file.name, mediaType: file.type, contentBase64: await readBase64(file) } };
 }
 
 export function isTextFile(file: File): boolean {
@@ -25,13 +24,14 @@ export function fileSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
 
-function encodeBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return btoa(binary);
+// The browser encodes off the main thread here, so a large file does not freeze the page; a data URL is "data:<type>;base64,<content>".
+function readBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve((reader.result as string).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
 
 /** Text in UTF-16 with a byte order mark, UTF-8, or, failing that, EUC-KR, which older Korean exports use. */

@@ -6,7 +6,7 @@ import { arrowUpCircle } from 'ionicons/icons';
 import PageLayout from '../layout/PageLayout.vue';
 import { ask, prepareConversation } from '../api/chat';
 import { isOutsideHousehold } from '../api/household';
-import { HttpError } from '../api/http';
+import { failureMessage } from '../format';
 
 interface Message {
   speaker: 'user' | 'assistant';
@@ -38,7 +38,10 @@ async function prepare() {
   }
 }
 
-/** Sends the question and shows the answer in place of a waiting bubble; a caller in no household is sent to join one. */
+/**
+ * Sends the question and shows the answer, or why there is none, in place of a waiting bubble. A caller in no household
+ * is sent to join one.
+ */
 async function send() {
   const text = question.value.trim();
   if (!canSend.value) return;
@@ -51,12 +54,13 @@ async function send() {
     answer.text = await ask(text);
     answer.state = undefined;
   } catch (error) {
-    if (isOutsideHousehold(error)) return router.replace('/family');
-    answer.text = failureText(error);
+    answer.text = failureMessage(error, FAILURES);
     answer.state = 'failed';
+    if (isOutsideHousehold(error)) router.replace('/family');
   } finally {
     sending.value = false;
-    await showNewest();
+    await nextTick();
+    layout.value?.followBottom();
   }
 }
 
@@ -66,14 +70,12 @@ const FAILURES: Record<number, string> = {
   503: '대화 서비스를 지금 사용할 수 없습니다. 잠시 후 다시 시도하세요.',
 };
 
-function failureText(error: unknown): string {
-  if (!(error instanceof HttpError)) return '서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.';
-  return FAILURES[error.status] ?? (error.message || '답변을 가져오지 못했습니다.');
-}
-
-/** Enter sends; Shift+Enter, or Enter while composing Korean, adds a line. */
+/**
+ * Enter sends; Shift+Enter, or Enter while composing Korean, adds a line. A touch keyboard has no Shift+Enter, so there
+ * Enter adds a line and the button sends.
+ */
 function sendOnEnter(event: KeyboardEvent) {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || matchMedia('(pointer: coarse)').matches) return;
   event.preventDefault();
   send();
 }

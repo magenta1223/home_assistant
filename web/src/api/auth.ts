@@ -1,4 +1,4 @@
-import { httpErrorOf, jsonRequest, request, send } from './http';
+import { HttpError, jsonRequest, request, send } from './http';
 
 /** The login session of this device and what its user may do in their household. */
 export interface Session {
@@ -9,7 +9,7 @@ export interface Session {
 export async function findSession(signal?: AbortSignal): Promise<Session | null> {
   const response = await send('/api/auth/session', { signal });
   if (response.status === 401) return null;
-  if (!response.ok) throw await httpErrorOf(response);
+  if (!response.ok) throw new HttpError(response.status);
   return response.json();
 }
 
@@ -32,5 +32,5 @@ export async function logout(): Promise<void> {
 // A 401 here refuses the credentials; it does not end a session as it does for request().
 async function submitCredentials(url: string, name: string, password: string): Promise<void> {
   const response = await send(url, jsonRequest('POST', { name, password }));
-  if (!response.ok) throw await httpErrorOf(response);
+  if (!response.ok) throw new HttpError(response.status);
 }

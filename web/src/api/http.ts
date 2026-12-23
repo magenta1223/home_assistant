@@ -1,9 +1,9 @@
-/** An API answer outside 2xx, with its status and the error message the server sent, if any. */
+/** An API answer outside 2xx. */
 export class HttpError extends Error {
   readonly status: number;
 
-  constructor(status: number, serverMessage: string) {
-    super(serverMessage);
+  constructor(status: number) {
+    super(`HTTP ${status}`);
     this.status = status;
   }
 }
@@ -36,7 +36,7 @@ export function send(url: string, { signal, timeoutMillis = ANSWER_TIMEOUT_MILLI
 export async function request<T>(url: string, options?: RequestOptions): Promise<T> {
   const response = await send(url, options);
   if (response.status === 401) unauthorizedHandler();
-  if (!response.ok) throw await httpErrorOf(response);
+  if (!response.ok) throw new HttpError(response.status);
   const body = await response.text();
   return (body ? JSON.parse(body) : undefined) as T;
 }
@@ -44,10 +44,4 @@ export async function request<T>(url: string, options?: RequestOptions): Promise
 /** A request that sends [body] as JSON with [method]. */
 export function jsonRequest(method: string, body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-}
-
-/** The error a non-2xx [response] stands for, with the message its JSON body carries, if any. */
-export async function httpErrorOf(response: Response): Promise<HttpError> {
-  const body = await response.json().catch(() => ({}));
-  return new HttpError(response.status, typeof body.error === 'string' ? body.error : '');
 }

@@ -10,14 +10,33 @@ import AccountButton from './AccountButton.vue';
  */
 defineProps<{ title: string }>();
 
+/** How far from its end, in pixels, the content still counts as scrolled to the end. */
+const BOTTOM_MARGIN = 40;
+
 const content = ref<InstanceType<typeof IonContent> | null>(null);
+let followsBottom = true;
 
 /** Scrolls the content to its end, such as the newest message. */
 function scrollToBottom() {
+  followsBottom = true;
   content.value?.$el.scrollToBottom(300);
 }
 
-defineExpose({ scrollToBottom });
+/** Scrolls to the end again after the content grew, unless the user has scrolled up to read. */
+function followBottom() {
+  if (followsBottom) scrollToBottom();
+}
+
+/**
+ * Follows the bottom from now on when a scroll stopped there. An on-screen keyboard shrinks the page without scrolling
+ * it, so it changes nothing here.
+ */
+async function noteScrollEnd(event: Event) {
+  const { scrollTop, clientHeight, scrollHeight } = await (event.target as HTMLIonContentElement).getScrollElement();
+  followsBottom = scrollHeight - scrollTop - clientHeight <= BOTTOM_MARGIN;
+}
+
+defineExpose({ scrollToBottom, followBottom });
 </script>
 
 <template>
@@ -31,7 +50,7 @@ defineExpose({ scrollToBottom });
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content ref="content" class="page-content" fullscreen>
+    <ion-content ref="content" class="page-content" fullscreen scroll-events @ion-scroll-end="noteScrollEnd">
       <slot />
     </ion-content>
     <ion-footer v-if="$slots.footer" class="ion-no-border">

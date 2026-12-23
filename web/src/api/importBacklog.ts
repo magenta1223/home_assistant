@@ -15,6 +15,6 @@ export interface ImportBacklog {
 }
 
 /** The household's import analysis queue: received records are analyzed later, so failures and a growing queue show here. */
-export function findImportBacklog(): Promise<ImportBacklog> {
-  return request('/api/admin/import-jobs');
+export function findImportBacklog(signal?: AbortSignal): Promise<ImportBacklog> {
+  return request('/api/admin/import-jobs', { signal });
 }

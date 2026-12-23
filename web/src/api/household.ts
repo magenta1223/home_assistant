@@ -40,8 +40,8 @@ export function createInvitation(): Promise<CreatedInvitation> {
 }
 
 /** The invitations nobody has used yet. */
-export async function listUnusedInvitations(): Promise<UnusedInvitation[]> {
-  return (await request<{ invitations: UnusedInvitation[] }>('/api/household/invitations')).invitations;
+export async function listUnusedInvitations(signal?: AbortSignal): Promise<UnusedInvitation[]> {
+  return (await request<{ invitations: UnusedInvitation[] }>('/api/household/invitations', { signal })).invitations;
 }
 
 /** Revokes an unused invitation. */

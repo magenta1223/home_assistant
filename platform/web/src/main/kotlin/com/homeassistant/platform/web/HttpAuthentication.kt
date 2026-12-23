@@ -8,7 +8,6 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
-import io.ktor.server.auth.Principal
 import io.ktor.server.auth.bearer
 import io.ktor.server.auth.principal
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +27,7 @@ val HTTP_AUTHENTICATION_NAMES = arrayOf(HTTP_API_KEY_AUTH_NAME, HTTP_SESSION_AUT
 /** The user a protected call was authenticated as. */
 data class HttpUserPrincipal(
     val userId: UserId,
-) : Principal
+)
 
 /** The user that authentication resolved for this call; only a route inside an `authenticate` block may ask. */
 fun ApplicationCall.authenticatedUserId(): UserId =

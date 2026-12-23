@@ -52,7 +52,10 @@ subprojects {
     }
 
     plugins.withId("org.jetbrains.kotlin.jvm") {
-        extensions.configure<KotlinJvmProjectExtension> { jvmToolchain(21) }
+        extensions.configure<KotlinJvmProjectExtension> {
+            jvmToolchain(21)
+            compilerOptions { allWarningsAsErrors.set(true) }
+        }
     }
 
     tasks.withType<JavaCompile>().configureEach {

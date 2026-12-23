@@ -64,7 +64,8 @@ export interface MonthlyRoutingFlow {
 export interface PaymentMethodSetting {
   paymentMethod: string;
   shared: boolean;
-  alias: string | null;
+  /** Left out when it has none. */
+  alias?: string;
 }
 
 /** The month's spending of [scope], grouped by category or payment method; month is yyyy-MM. */
@@ -78,19 +79,18 @@ export function findMonthlyRoutingFlow(month: string, scope: SpendingScope, sign
 }
 
 /** The caller's payment methods with whether each is shown to the household and its alias. */
-export async function listPaymentMethodSettings(): Promise<PaymentMethodSetting[]> {
-  return (await request<{ paymentMethods: PaymentMethodSetting[] }>('/api/finance/payment-methods')).paymentMethods;
+export async function listPaymentMethodSettings(signal?: AbortSignal): Promise<PaymentMethodSetting[]> {
+  return (await request<{ paymentMethods: PaymentMethodSetting[] }>('/api/finance/payment-methods', { signal })).paymentMethods;
 }
 
-/** Stores the payment method settings and returns them as saved; answers 400 for an alias over 30 characters. */
-export async function savePaymentMethodSettings(settings: PaymentMethodSetting[]): Promise<PaymentMethodSetting[]> {
-  return (await request<{ paymentMethods: PaymentMethodSetting[] }>('/api/finance/payment-methods',
-    jsonRequest('PUT', { paymentMethods: settings }))).paymentMethods;
+/** Stores the payment method settings; answers 400 for an alias over 30 characters. */
+export function savePaymentMethodSettings(settings: PaymentMethodSetting[]): Promise<void> {
+  return request('/api/finance/payment-methods', jsonRequest('PUT', { paymentMethods: settings }));
 }
 
 /** The payment method the caller designated as their routing account, or null. */
-export async function findRoutingAccount(): Promise<string | null> {
-  return (await request<{ routingAccount: { paymentMethod: string } | null }>('/api/finance/routing-account')).routingAccount?.paymentMethod ?? null;
+export async function findRoutingAccount(signal?: AbortSignal): Promise<string | null> {
+  return (await request<{ routingAccount: { paymentMethod: string } | null }>('/api/finance/routing-account', { signal })).routingAccount?.paymentMethod ?? null;
 }
 
 /** Designates the caller's routing account. */

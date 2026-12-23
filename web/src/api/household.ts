@@ -50,13 +50,13 @@ export function revokeInvitation(invitationId: string): Promise<void> {
 }
 
 /** Starts a household with the caller as its admin; answers 409 when the caller is already in one. */
-export async function createHousehold(): Promise<HouseholdMember[]> {
-  return (await request<{ members: HouseholdMember[] }>('/api/household', { method: 'POST' })).members;
+export function createHousehold(): Promise<void> {
+  return request('/api/household', { method: 'POST' });
 }
 
 /** Joins the household of an invitation code; answers 400 for a wrong, used or expired code and 409 when already in one. */
-export async function joinHousehold(code: string): Promise<HouseholdMember[]> {
-  return (await request<{ members: HouseholdMember[] }>('/api/household/join', jsonRequest('POST', { code }))).members;
+export function joinHousehold(code: string): Promise<void> {
+  return request('/api/household/join', jsonRequest('POST', { code }));
 }
 
 /** Whether a household-only route refused the caller because they are in no household yet. */

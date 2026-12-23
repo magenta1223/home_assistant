@@ -68,13 +68,13 @@ export interface PaymentMethodSetting {
 }
 
 /** The month's spending of [scope], grouped by category or payment method; month is yyyy-MM. */
-export function findMonthlySpending(month: string, grouping: SpendingGrouping, scope: SpendingScope): Promise<MonthlySpending> {
-  return request(`/api/finance/spending?month=${month}&by=${grouping}&scope=${scope}`);
+export function findMonthlySpending(month: string, grouping: SpendingGrouping, scope: SpendingScope, signal?: AbortSignal): Promise<MonthlySpending> {
+  return request(`/api/finance/spending?month=${month}&by=${grouping}&scope=${scope}`, { signal });
 }
 
 /** What came into and went out of each member's routing account in the month; month is yyyy-MM. */
-export function findMonthlyRoutingFlow(month: string, scope: SpendingScope): Promise<MonthlyRoutingFlow> {
-  return request(`/api/finance/routing-flow?month=${month}&scope=${scope}`);
+export function findMonthlyRoutingFlow(month: string, scope: SpendingScope, signal?: AbortSignal): Promise<MonthlyRoutingFlow> {
+  return request(`/api/finance/routing-flow?month=${month}&scope=${scope}`, { signal });
 }
 
 /** The caller's payment methods with whether each is shown to the household and its alias. */

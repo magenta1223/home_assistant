@@ -95,6 +95,13 @@ ion-tab-button.tab-selected ion-icon {
   50% { transform: scale(1.18); }
 }
 
+/* A page that has nothing to list, or may not list it, says so in the middle. */
+.notice {
+  margin: 24px 20px;
+  color: var(--ion-color-medium);
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ion-tabs ion-router-outlet > .ion-page > ion-content,
   ion-tab-bar,

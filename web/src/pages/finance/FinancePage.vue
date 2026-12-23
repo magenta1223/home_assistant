@@ -1,52 +1,55 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonAccordionGroup, IonLabel, IonSegment, IonSegmentButton, onIonViewWillEnter } from '@ionic/vue';
+import { keepPreviousData, useQuery } from '@tanstack/vue-query';
+import { IonAccordionGroup, IonLabel, IonSegment, IonSegmentButton } from '@ionic/vue';
+import ListSkeleton from '../../layout/ListSkeleton.vue';
+import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
-import PageStatus from '../../layout/PageStatus.vue';
 import MoneyGroup from './MoneyGroup.vue';
 import TransactionRow from './TransactionRow.vue';
-import { money } from '../../format';
+import { failureMessage, money } from '../../format';
 import { isOutsideHousehold } from '../../api/household';
+import { useViewActive } from '../../viewActive';
 import {
-  findMonthlyRoutingFlow, findMonthlySpending, type MemberRoutingFlow, type MonthlyRoutingFlow, type MonthlySpending,
-  type RoutingFlowGroup, type SpendingGroup, type SpendingScope, type SpendingTransaction,
+  findMonthlyRoutingFlow, findMonthlySpending, type MemberRoutingFlow, type RoutingFlowGroup, type SpendingGroup,
+  type SpendingScope, type SpendingTransaction,
 } from '../../api/finance';
 
 type View = 'category' | 'paymentMethod' | 'routingFlow';
 
 const router = useRouter();
-const thisMonth = currentMonth();
 const scope = ref<SpendingScope>('household');
 const view = ref<View>('category');
-const spending = ref<MonthlySpending | null>(null);
-const routingFlow = ref<MonthlyRoutingFlow | null>(null);
-const status = ref<{ message: string; tone?: 'error' }>({ message: '' });
-
-onIonViewWillEnter(load);
-watch([scope, view], load);
 
 /**
- * Loads this month's spending for the chosen scope, grouped as the view asks, and the routing flow when that view is
- * chosen; the spending stays on top in every view. What is shown stays until the new figures arrive. A caller in no
- * household is sent to join one.
+ * This month's spending of the chosen scope, grouped as the view asks, and the routing flow when that view is chosen;
+ * the spending stays on top in every view. What is shown stays, dimmed, until the figures of a new choice arrive or fail
+ * to load, and carries the choice it answers, so the page never shows one choice's figures as another's.
  */
-async function load() {
-  if (!spending.value) status.value = { message: '불러오는 중…' };
-  try {
-    const showsFlow = view.value === 'routingFlow';
-    const [loadedSpending, loadedFlow] = await Promise.all([
-      findMonthlySpending(thisMonth, view.value === 'routingFlow' ? 'category' : view.value, scope.value),
-      showsFlow ? findMonthlyRoutingFlow(thisMonth, scope.value) : null,
-    ]);
-    spending.value = loadedSpending;
-    routingFlow.value = loadedFlow;
-    status.value = { message: !showsFlow && loadedSpending.groups.length === 0 ? '이번 달 지출이 없습니다.' : '' };
-  } catch (error) {
-    if (isOutsideHousehold(error)) await router.replace('/family');
-    else status.value = { message: '지출을 불러오지 못했습니다. 잠시 후 다시 시도하세요.', tone: 'error' };
-  }
+const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
+  queryKey: ['spending', scope, view],
+  queryFn: ({ signal }) => loadMonth(scope.value, view.value, signal),
+  placeholderData: keepPreviousData,
+  enabled: useViewActive(),
+});
+
+async function loadMonth(ofScope: SpendingScope, ofView: View, signal: AbortSignal) {
+  const month = currentMonth();
+  const [spending, routingFlow] = await Promise.all([
+    findMonthlySpending(month, ofView === 'routingFlow' ? 'category' : ofView, ofScope, signal),
+    ofView === 'routingFlow' ? findMonthlyRoutingFlow(month, ofScope, signal) : null,
+  ]);
+  return { scope: ofScope, view: ofView, spending, routingFlow };
 }
+
+// A caller in no household is sent to join one.
+watch(error, (failure) => {
+  if (isOutsideHousehold(failure)) router.replace('/family');
+});
+
+const spending = computed(() => shown.value?.spending ?? null);
+const routingFlow = computed(() => shown.value?.routingFlow ?? null);
 
 const heading = computed(() => {
   if (!spending.value) return '';
@@ -66,6 +69,20 @@ const summary = computed(() => {
   return `${count}건${members}${otherCurrencies}`;
 });
 
+/** The open group; the first one when the figures of another choice appear. */
+const openGroup = ref<string>();
+watch([() => shown.value?.scope, () => shown.value?.view], () => {
+  const first = spending.value?.groups[0];
+  openGroup.value = first && groupKey(first.name, first.currency);
+}, { immediate: true });
+
+const hasNoSpending = computed(() => !routingFlow.value && spending.value?.groups.length === 0);
+
+/** Tells a group apart from one of the same name in another currency. */
+function groupKey(name: string, currency: string): string {
+  return name + currency;
+}
+
 /** The share of the largest KRW spending, which is the most negative total; other currencies show no bar. */
 function shareOfLargest(group: SpendingGroup): number {
   const largest = Math.min(0, ...wonGroups.value.map((won) => won.total));
@@ -77,7 +94,7 @@ function spendingMeta(group: SpendingGroup): string {
 }
 
 function spendingDetail(transaction: SpendingTransaction): string {
-  const where = view.value === 'paymentMethod'
+  const where = shown.value?.view === 'paymentMethod'
     ? [`${transaction.majorCategory} > ${transaction.minorCategory}`]
     : [transaction.minorCategory, transaction.paymentMethod].filter(Boolean);
   return [transaction.owner, shortTime(transaction.occurredAt), ...where, transaction.memo && `메모: ${transaction.memo}`]
@@ -129,9 +146,9 @@ function currentMonth(): string {
 <template>
   <page-layout title="지출">
     <div class="summary">
-      <div class="month">{{ heading }}</div>
-      <div v-if="total" class="total">{{ total }}</div>
-      <div class="count">{{ summary }}</div>
+      <div class="month" :class="{ outdated }">{{ heading }}</div>
+      <div class="total" :class="{ outdated }">{{ total }}</div>
+      <div class="count" :class="{ outdated }">{{ summary }}</div>
       <ion-segment v-model="scope" aria-label="누구의 지출">
         <ion-segment-button value="household"><ion-label>가족 전체</ion-label></ion-segment-button>
         <ion-segment-button value="mine"><ion-label>나</ion-label></ion-segment-button>
@@ -142,13 +159,24 @@ function currentMonth(): string {
         <ion-segment-button value="routingFlow"><ion-label>자금 흐름</ion-label></ion-segment-button>
       </ion-segment>
     </div>
-    <page-status :message="status.message" :tone="status.tone" />
+    <load-failure v-if="error && !isOutsideHousehold(error)" :message="failureMessage(error)" @retry="refetch" />
+    <list-skeleton v-else-if="!shown" :rows="5" />
 
     <transition name="swap" mode="out-in">
-      <ion-accordion-group v-if="spending && !routingFlow" :key="`${scope}-${view}`" :value="spending.groups[0]?.name" expand="inset">
+      <p v-if="shown && hasNoSpending" :key="`${shown.scope}-${shown.view}-empty`" class="notice" :class="{ outdated }">이번 달 지출이 없습니다.</p>
+
+      <ion-accordion-group
+        v-else-if="shown && !routingFlow"
+        :key="`${shown.scope}-${shown.view}`"
+        class="figures"
+        :class="{ outdated }"
+        v-model="openGroup"
+        expand="inset"
+      >
         <money-group
-          v-for="group in spending.groups"
-          :key="group.name + group.currency"
+          v-for="group in shown.spending.groups"
+          :key="groupKey(group.name, group.currency)"
+          :value="groupKey(group.name, group.currency)"
           :name="group.name"
           :total="money(group.total, group.currency)"
           :meta="spendingMeta(group)"
@@ -165,7 +193,7 @@ function currentMonth(): string {
         </money-group>
       </ion-accordion-group>
 
-      <div v-else-if="routingFlow" :key="`${scope}-flow`">
+      <div v-else-if="shown && routingFlow" :key="`${shown.scope}-${shown.view}`" class="figures" :class="{ outdated }">
         <p class="flow-intro">routing 계좌에 들어온 돈과 나간 돈</p>
         <section v-for="flow in routingFlow.flows" :key="flow.owner ?? ''" class="flow">
           <div class="flow-owner">{{ flow.owner || '나' }}</div>
@@ -186,7 +214,8 @@ function currentMonth(): string {
             <ion-accordion-group>
               <money-group
                 v-for="group in flow.outgoing"
-                :key="group.majorCategory + group.currency"
+                :key="groupKey(group.majorCategory, group.currency)"
+                :value="groupKey(group.majorCategory, group.currency)"
                 :name="group.majorCategory"
                 :total="money(group.total, group.currency)"
                 :meta="`${group.count}건 · ${Math.round(outgoingShare(flow, group) * 100)}%`"
@@ -220,9 +249,12 @@ function currentMonth(): string {
   gap: 8px;
   margin: 0 20px 12px;
 }
+.month, .total, .count { min-height: 1lh; }
 .month { color: var(--ion-color-medium); font-size: 13px; font-weight: 600; }
 .total { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .count { margin-bottom: 4px; color: var(--ion-color-medium); font-size: 12px; }
+.month, .total, .count, .notice, .figures { transition: opacity .18s ease; }
+.outdated { opacity: .5; }
 .flow-intro { margin: 4px 20px 8px; color: var(--ion-color-medium); font-size: 13px; }
 .swap-enter-active, .swap-leave-active { transition: opacity .18s ease, transform .18s ease; }
 .swap-enter-from { opacity: 0; transform: translateY(6px); }

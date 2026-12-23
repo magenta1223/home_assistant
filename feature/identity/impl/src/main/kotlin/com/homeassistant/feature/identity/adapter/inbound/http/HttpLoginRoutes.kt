@@ -1,11 +1,14 @@
 package com.homeassistant.feature.identity.adapter.inbound.http
 
 import com.homeassistant.feature.identity.api.domain.Password
+import com.homeassistant.feature.identity.api.domain.Permission
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.api.port.inbound.InvalidCredentialsException
 import com.homeassistant.feature.identity.api.port.inbound.LoginSession
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.identity.api.port.inbound.UserNameTakenException
 import com.homeassistant.platform.web.HTTP_SESSION_COOKIE
+import com.homeassistant.platform.web.authenticatedUserId
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
@@ -50,10 +53,12 @@ fun Route.publicLoginRoutes(authentication: UserAuthentication) {
     }
 }
 
-/** Answers whether the caller is authenticated. */
-fun Route.sessionStatusRoute() {
+/** Tells an authenticated caller whether they may manage their household's members, as [memberships] grants. */
+fun Route.sessionStatusRoute(memberships: HouseholdMemberships) {
     get(HTTP_SESSION_ROUTE) {
-        call.respond(HttpStatusCode.NoContent)
+        val userId = call.authenticatedUserId()
+        val canManageMembers = withContext(Dispatchers.IO) { memberships.isGranted(userId, Permission.MANAGE_MEMBERS) }
+        call.respond(HttpStatusCode.OK, HttpSessionResponse(canManageMembers))
     }
 }
 
@@ -94,6 +99,9 @@ private data class HttpUserResponse(
     val userId: String,
     val name: String,
 )
+
+@Serializable
+private data class HttpSessionResponse(val canManageMembers: Boolean)
 
 const val HTTP_SESSION_ROUTE = "/api/auth/session"
 const val HTTP_SIGNUP_ROUTE = "/api/auth/signup"

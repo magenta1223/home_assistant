@@ -1,5 +1,6 @@
+import type { RouteLocationNormalized } from 'vue-router';
 import { createRouter, createWebHistory } from '@ionic/vue-router';
-import { isSignedIn } from './session';
+import { queryClient, sessionQuery } from './queries';
 import TabsLayout from './layout/TabsLayout.vue';
 import LoginPage from './pages/LoginPage.vue';
 import ConversationPage from './pages/ConversationPage.vue';
@@ -9,13 +10,7 @@ import FamilyPage from './pages/FamilyPage.vue';
 import KnowledgePage from './pages/knowledge/KnowledgePage.vue';
 import AdminPage from './pages/AdminPage.vue';
 
-declare module 'vue-router' {
-  interface RouteMeta {
-    /** Open without logging in. */
-    public?: boolean;
-  }
-}
-
+const LOGIN_PATH = '/login';
 /** The page the bare address and any unknown path open. */
 const HOME_PATH = '/conversation';
 
@@ -23,7 +18,7 @@ const HOME_PATH = '/conversation';
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/login', component: LoginPage, meta: { public: true } },
+    { path: LOGIN_PATH, component: LoginPage },
     {
       path: '/',
       component: TabsLayout,
@@ -41,5 +36,14 @@ export const router = createRouter({
   ],
 });
 
-router.beforeEach(async (to) =>
-  to.meta.public || await isSignedIn() ? true : { path: '/login', query: { redirect: to.fullPath } });
+// Without a login every page opens the login page, and with one the login page opens the page that asked for it.
+router.beforeEach(async (to) => {
+  const session = await queryClient.query({ ...sessionQuery, staleTime: 'static' });
+  if (to.path === LOGIN_PATH) return session ? requestedPath(to) : true;
+  return session ? true : { path: LOGIN_PATH, query: { redirect: to.fullPath } };
+});
+
+/** The page a login page was opened for. */
+function requestedPath(login: RouteLocationNormalized): string {
+  return typeof login.query.redirect === 'string' ? login.query.redirect : HOME_PATH;
+}

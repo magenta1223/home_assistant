@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { useQueryClient } from '@tanstack/vue-query';
 import { IonButton, IonItem, IonLabel, IonList, IonListHeader } from '@ionic/vue';
 import PageLayout from '../layout/PageLayout.vue';
 import PageStatus from '../layout/PageStatus.vue';
 import { dateTime, failureMessage } from '../format';
+import { sessionQuery } from '../queries';
 import { findImportBacklog, type ImportBacklog } from '../api/importBacklog';
 import {
   changeMemberRole,
@@ -17,6 +19,7 @@ import {
   type UnusedInvitation,
 } from '../api/household';
 
+const queryClient = useQueryClient();
 const status = ref('');
 const backlog = ref<ImportBacklog | null>(null);
 const members = ref<HouseholdMember[] | null>(null);
@@ -43,6 +46,12 @@ async function loadMembers() {
   members.value = await listMembers();
 }
 
+/** Loads the members again, and asks again what the user may do, which a change to their own role changes. */
+async function reloadMembership() {
+  queryClient.invalidateQueries(sessionQuery);
+  await loadMembers();
+}
+
 async function loadInvitations() {
   invitations.value = await listUnusedInvitations();
 }
@@ -66,11 +75,11 @@ function memberFailure(error: unknown): string {
 }
 
 function toggleRole(member: HouseholdMember) {
-  return run(`role:${member.userId}`, () => changeMemberRole(member.userId, member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'), loadMembers, memberFailure);
+  return run(`role:${member.userId}`, () => changeMemberRole(member.userId, member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'), reloadMembership, memberFailure);
 }
 
 function remove(member: HouseholdMember) {
-  return run(`remove:${member.userId}`, () => removeMember(member.userId), loadMembers, memberFailure);
+  return run(`remove:${member.userId}`, () => removeMember(member.userId), reloadMembership, memberFailure);
 }
 
 function invite() {

@@ -19,21 +19,24 @@ export function onUnauthorized(handler: () => void): void {
 }
 
 /** What an API call sends and how long it waits for the answer. */
-export interface RequestOptions extends Omit<RequestInit, 'signal'> {
+export interface RequestOptions extends RequestInit {
   timeoutMillis?: number;
+}
+
+/** Sends a request and returns whatever the server answers; fails when no answer comes in time or [signal] aborts it. */
+export function send(url: string, { signal, timeoutMillis = ANSWER_TIMEOUT_MILLIS, ...init }: RequestOptions = {}): Promise<Response> {
+  const timeout = AbortSignal.timeout(timeoutMillis);
+  return fetch(url, { ...init, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
 }
 
 /**
  * Calls an API route and returns its JSON body, or undefined for an answer with no body, such as 204 No Content or a bare
  * 201 Created; throws {@link HttpError} for any non-2xx answer, and the browser's own error when none comes.
  */
-export async function request<T>(
-  url: string,
-  { timeoutMillis = ANSWER_TIMEOUT_MILLIS, ...init }: RequestOptions = {},
-): Promise<T> {
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMillis) });
+export async function request<T>(url: string, options?: RequestOptions): Promise<T> {
+  const response = await send(url, options);
   if (response.status === 401) unauthorizedHandler();
-  if (!response.ok) throw new HttpError(response.status, await serverMessageOf(response));
+  if (!response.ok) throw await httpErrorOf(response);
   const body = await response.text();
   return (body ? JSON.parse(body) : undefined) as T;
 }
@@ -43,7 +46,8 @@ export function jsonRequest(method: string, body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-async function serverMessageOf(response: Response): Promise<string> {
+/** The error a non-2xx [response] stands for, with the message its JSON body carries, if any. */
+export async function httpErrorOf(response: Response): Promise<HttpError> {
   const body = await response.json().catch(() => ({}));
-  return typeof body.error === 'string' ? body.error : '';
+  return new HttpError(response.status, typeof body.error === 'string' ? body.error : '');
 }

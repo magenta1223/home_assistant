@@ -51,10 +51,10 @@ class FixedHouseholds(
     override fun changeRole(userId: UserId, memberId: UserId, role: HouseholdRole) = error("unused")
 }
 
-/** Puts the users [isMember] accepts in one household; a route under test asks nothing else of it. */
+/** Puts the users [isMember] accepts in one household, none of them granted anything. */
 class FixedHouseholdMemberships(private val isMember: (UserId) -> Boolean) : HouseholdMemberships {
     override fun householdOf(userId: UserId): HouseholdId? = if (isMember(userId)) HouseholdId("household") else null
-    override fun isGranted(userId: UserId, permission: Permission): Boolean = error("unused")
+    override fun isGranted(userId: UserId, permission: Permission): Boolean = false
 }
 
 /** Authentication a route under test never calls. */

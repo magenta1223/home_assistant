@@ -1,6 +1,8 @@
 package com.homeassistant.feature.identity.adapter.inbound.http
 
 import com.homeassistant.feature.identity.api.domain.Password
+import com.homeassistant.feature.identity.api.domain.Permission
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.identity.port.outbound.PasswordHash
 import com.homeassistant.feature.identity.port.outbound.PasswordHasher
 import com.homeassistant.feature.identity.port.outbound.StoredCredential
@@ -15,6 +17,7 @@ import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HTTP_SESSION_COOKIE
 import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.platform.web.configureHttpAuthentication
+import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
@@ -23,6 +26,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -37,6 +41,9 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -59,6 +66,19 @@ class HttpLoginRoutesTest {
         assertContains(setCookie, "Secure")
         assertContains(setCookie, "HttpOnly")
         assertContains(setCookie, "SameSite=Strict")
+    }
+
+    @Test
+    fun `the session tells whether its user may manage their household`() = testApplication {
+        application { configure(admins = setOf(MACHINE.userId)) }
+
+        val admin = client.get(HTTP_SESSION_ROUTE) { bearerAuth(API_KEY) }
+        postCredentials(HTTP_SIGNUP_ROUTE, "김동훈")
+        val cookie = sessionCookie(postCredentials(HTTP_LOGIN_ROUTE, "김동훈"))
+        val other = client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }
+
+        assertEquals(true, canManageMembersIn(admin))
+        assertEquals(false, canManageMembersIn(other))
     }
 
     @Test
@@ -105,7 +125,7 @@ class HttpLoginRoutesTest {
         postCredentials(HTTP_SIGNUP_ROUTE, "김동훈")
         val cookie = sessionCookie(postCredentials(HTTP_LOGIN_ROUTE, "김동훈"))
 
-        assertEquals(HttpStatusCode.NoContent, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)
+        assertEquals(HttpStatusCode.OK, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)
         assertEquals(HttpStatusCode.OK, client.get(PROTECTED_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)
 
         val logout = client.post(HTTP_LOGOUT_ROUTE) { header(HttpHeaders.Cookie, cookie) }
@@ -123,14 +143,17 @@ class HttpLoginRoutesTest {
         assertEquals(HttpStatusCode.Unauthorized, client.get(PROTECTED_ROUTE) { bearerAuth("unknown") }.status)
     }
 
-    private fun Application.configure() {
+    private suspend fun canManageMembersIn(session: HttpResponse): Boolean =
+        JsonSerializer.json.parseToJsonElement(session.bodyAsText()).jsonObject.getValue("canManageMembers").jsonPrimitive.boolean
+
+    private fun Application.configure(admins: Set<UserId> = emptySet()) {
         install(ContentNegotiation) { json(JsonSerializer.json) }
         val authentication = UserAuthenticationService(InMemoryUsers(), InMemorySessions(), PlainHasher)
         configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_KEY) to MACHINE.userId), authentication::resolveSession)
         routing {
             publicLoginRoutes(authentication)
             authenticate(*HTTP_AUTHENTICATION_NAMES) {
-                sessionStatusRoute()
+                sessionStatusRoute(Admins(admins))
                 get(PROTECTED_ROUTE) { call.respond(HttpStatusCode.OK) }
             }
         }
@@ -153,6 +176,12 @@ class HttpLoginRoutesTest {
         override fun hash(password: Password) = PasswordHash("hashed:${password.value}")
 
         override fun matches(password: Password, hash: PasswordHash) = hash == hash(password)
+    }
+
+    private class Admins(private val admins: Set<UserId>) : HouseholdMemberships {
+        override fun householdOf(userId: UserId): HouseholdId? = null
+
+        override fun isGranted(userId: UserId, permission: Permission) = userId in admins
     }
 
     private class InMemoryUsers : UserRepository {

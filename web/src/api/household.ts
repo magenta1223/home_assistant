@@ -49,11 +49,6 @@ export function revokeInvitation(invitationId: string): Promise<void> {
   return request(`/api/household/invitations/${encodeURIComponent(invitationId)}`, { method: 'DELETE' });
 }
 
-/** Whether the caller is a household admin: the admin import backlog answers only an admin. */
-export async function isHouseholdAdmin(): Promise<boolean> {
-  return (await fetch('/api/admin/import-jobs')).ok;
-}
-
 /** Starts a household with the caller as its admin; answers 409 when the caller is already in one. */
 export async function createHousehold(): Promise<HouseholdMember[]> {
   return (await request<{ members: HouseholdMember[] }>('/api/household', { method: 'POST' })).members;

@@ -1,27 +1,36 @@
-import { HttpError, jsonRequest } from './http';
+import { httpErrorOf, jsonRequest, request, send } from './http';
 
-/** Whether this device holds a valid login session. */
-export async function hasSession(): Promise<boolean> {
-  return (await fetch('/api/auth/session')).ok;
+/** The login session of this device and what its user may do in their household. */
+export interface Session {
+  canManageMembers: boolean;
 }
 
-/** Logs in on this device; throws with a message to show when the name or password is wrong. */
+/** This device's login session, or null when it is not logged in. */
+export async function findSession(signal?: AbortSignal): Promise<Session | null> {
+  const response = await send('/api/auth/session', { signal });
+  if (response.status === 401) return null;
+  if (!response.ok) throw await httpErrorOf(response);
+  return response.json();
+}
+
+/** Logs in on this device; answers 401 when the name or password is wrong. */
 export async function login(name: string, password: string): Promise<void> {
-  const response = await fetch('/api/auth/login', jsonRequest('POST', { name, password }));
-  if (!response.ok) throw new HttpError(response.status, '이름 또는 비밀번호가 올바르지 않습니다.');
+  await submitCredentials('/api/auth/login', name, password);
 }
 
-/** Creates an account and logs in with it; throws with the server's reason when the account cannot be created. */
+/** Creates an account and logs in with it; answers 400 for a name or password it cannot take and 409 for a taken name. */
 export async function signUp(name: string, password: string): Promise<void> {
-  const response = await fetch('/api/auth/signup', jsonRequest('POST', { name, password }));
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new HttpError(response.status, body.error || '요청을 처리하지 못했습니다.');
-  }
+  await submitCredentials('/api/auth/signup', name, password);
   await login(name, password);
 }
 
 /** Ends this device's login session. */
 export async function logout(): Promise<void> {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  await request('/api/auth/logout', { method: 'POST' });
+}
+
+// A 401 here refuses the credentials; it does not end a session as it does for request().
+async function submitCredentials(url: string, name: string, password: string): Promise<void> {
+  const response = await send(url, jsonRequest('POST', { name, password }));
+  if (!response.ok) throw await httpErrorOf(response);
 }

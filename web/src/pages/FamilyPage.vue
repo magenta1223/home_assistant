@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useQueryClient } from '@tanstack/vue-query';
 import {
   IonButton, IonCheckbox, IonChip, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonRadio, IonRadioGroup,
   onIonViewWillEnter,
@@ -7,11 +8,13 @@ import {
 import PageLayout from '../layout/PageLayout.vue';
 import PageStatus from '../layout/PageStatus.vue';
 import { failureMessage } from '../format';
+import { sessionQuery } from '../queries';
 import { createHousehold, joinHousehold, listMembers, type HouseholdMember } from '../api/household';
 import {
   designateRoutingAccount, findRoutingAccount, listPaymentMethodSettings, savePaymentMethodSettings, type PaymentMethodSetting,
 } from '../api/finance';
 
+const queryClient = useQueryClient();
 const members = ref<HouseholdMember[] | null>(null);
 const paymentMethods = ref<PaymentMethodSetting[] | null>(null);
 const routingAccount = ref<string | null>(null);
@@ -56,6 +59,7 @@ function showFailure(error: unknown, byStatus: Record<number, string> = {}) {
 function startHousehold() {
   return run(async () => {
     members.value = await createHousehold();
+    queryClient.invalidateQueries(sessionQuery);
     await loadPaymentMethods();
     return '';
   }, { 409: '이미 다른 가족과 함께입니다.' });
@@ -65,6 +69,7 @@ function join() {
   if (!joinCode.value.trim()) return;
   return run(async () => {
     members.value = await joinHousehold(joinCode.value);
+    queryClient.invalidateQueries(sessionQuery);
     joinCode.value = '';
     return '가족에 합류했습니다.';
   }, {

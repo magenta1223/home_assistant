@@ -108,7 +108,7 @@ fun Application.configureRoutes(
         get("/") { call.respondRedirect(ROUTE_HOME_PAGE) }
         publicLoginRoutes(authentication)
         authenticate(*HTTP_AUTHENTICATION_NAMES) {
-            sessionStatusRoute()
+            sessionStatusRoute(householdMemberships)
             householdRoutes(households)
             householdMembersOnly(householdMemberships) {
                 knowledgeInjectionRoutes(sourceImport)

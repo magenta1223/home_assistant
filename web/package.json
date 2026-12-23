@@ -9,6 +9,7 @@
   "dependencies": {
     "@ionic/vue": "^9.1.1",
     "@ionic/vue-router": "^9.1.1",
+    "@tanstack/vue-query": "^5.108.9",
     "ionicons": "^8.1.1",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6"

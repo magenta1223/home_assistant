@@ -1,0 +1,24 @@
+import { QueryClient, queryOptions } from '@tanstack/vue-query';
+import { findSession } from './api/auth';
+import { HttpError } from './api/http';
+
+/**
+ * The data the pages read from the server. A failure that may pass, such as a lost connection, is tried again; an answer
+ * that would stay the same, such as 403, is not. Requests go out even when the browser reports being offline, so the
+ * failure shows instead of an endless wait.
+ */
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      networkMode: 'always',
+      retry: (failures, error) => failures < 2 && !(error instanceof HttpError && error.status < 500),
+    },
+    mutations: { networkMode: 'always' },
+  },
+});
+
+/** The login session of this device, or null when it is not logged in; an admin changing the user's role changes it too. */
+export const sessionQuery = queryOptions({
+  queryKey: ['session'],
+  queryFn: ({ signal }) => findSession(signal),
+});

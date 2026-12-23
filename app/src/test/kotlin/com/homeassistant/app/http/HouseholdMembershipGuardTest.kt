@@ -55,7 +55,7 @@ class HouseholdMembershipGuardTest {
     fun `the session check is served without a household`() = testApplication {
         serveRoutes()
 
-        assertEquals(HttpStatusCode.NoContent, client.get(HTTP_SESSION_ROUTE) { bearerAuth(API_TOKEN) }.status)
+        assertEquals(HttpStatusCode.OK, client.get(HTTP_SESSION_ROUTE) { bearerAuth(API_TOKEN) }.status)
     }
 
     @Test

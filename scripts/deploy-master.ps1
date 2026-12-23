@@ -201,7 +201,7 @@ try {
     if ($requiresDeployment) {
         Push-Location -LiteralPath $repository
         try {
-            $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", "test")
+            $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", "test", "check")
         } finally {
             Pop-Location
         }

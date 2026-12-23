@@ -1,6 +1,6 @@
 # Windows master 자동 배포
 
-`scripts/deploy-master.ps1`은 하루에 한 번 `origin/master`를 확인한다. 새 커밋이 있으면 테스트하고
+`scripts/deploy-master.ps1`은 하루에 한 번 `origin/master`를 확인한다. 새 커밋이 있으면 테스트와 품질 검사를 하고
 배포본을 만든 뒤 `HomeSecondBrain` 예약 작업을 재시작한다. 새 커밋이 없어도 장기 실행 상태를
 초기화하기 위해 같은 예약 작업을 하루에 한 번 재시작한다. 배포 로그와 마지막 성공 SHA는
 gitignored `runtime/deploy/` 아래에 저장한다.
@@ -24,8 +24,8 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass `
   -File C:\homeServers\scripts\deploy-master.ps1
 ```
 
-첫 실행도 현재 SHA를 테스트하고 배포본을 만든 뒤 런타임 작업을 재시작하여 배포 완료로 기록한다.
-이후에는 `origin/master`가 바뀐 경우에만 테스트와 배포본 생성을 반복하지만, 런타임 작업은 매일
+첫 실행도 현재 SHA를 테스트·품질 검사하고 배포본을 만든 뒤 런타임 작업을 재시작하여 배포 완료로 기록한다.
+이후에는 `origin/master`가 바뀐 경우에만 테스트·품질 검사와 배포본 생성을 반복하지만, 런타임 작업은 매일
 재시작한다.
 
 ## 작업 스케줄러 설정
@@ -44,7 +44,8 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass `
 
 - 현재 branch가 `master`가 아니거나 worktree가 dirty하면 중단한다.
 - local `master`가 `origin/master`로 fast-forward될 수 없으면 중단한다.
-- 전체 테스트가 실패하면 실행 중인 런타임 작업을 재시작하거나 배포본을 변경하지 않는다.
+- 전체 테스트나 품질 검사(`gradlew check`)가 실패하면 실행 중인 런타임 작업을 재시작하거나
+  배포본을 변경하지 않는다.
 - 런타임 종료를 시작한 뒤 배포본 생성, 작업 시작 또는 health 확인이 실패하면 현재 설치된
   배포본으로 런타임 작업을 복구하고 `/health`를 다시 확인한다. 원래 실패와 복구 실패는 별도로
   기록한다.

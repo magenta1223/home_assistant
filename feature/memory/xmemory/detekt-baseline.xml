@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ForbiddenComment:EpisodeComponentAssignmentTest.kt:EpisodeComponentAssignmentTest$//TODO: restore</ID>
-    <ID>MagicNumber:EmbeddingVector.kt:EmbeddingVector.Companion$1e-9</ID>
     <ID>MagicNumber:EpisodeRepositoryImpl.kt:EpisodeRepositoryImpl$0xff</ID>
     <ID>MagicNumber:GroupOrganizationScorer.kt:GroupOrganizationScorer$1e-9</ID>
     <ID>MagicNumber:GroupRepositoryImpl.kt:GroupRepositoryImpl$0xFF</ID>

@@ -29,7 +29,7 @@ class GroupPoliciesTest {
     @Test fun `semantic score matches cohesion and handles single group zero MAD and empty organization`() {
         val scorer = GroupOrganizationScorer()
         assertEquals(OrganizationScore(0.0, 0.0), scorer.score(emptyList(), emptyMap()))
-        assertEquals(kotlin.math.sqrt(0.5), scorer.score(listOf(setOf(1, 2)), mapOf(1 to x, 2 to y)).semantics, 1e-12)
+        assertEquals(kotlin.math.sqrt(0.5), scorer.score(listOf(setOf(1, 2)), mapOf(1 to x, 2 to y)).semantics, 1e-7)
         assertEquals(1.0, scorer.score(listOf(setOf(1), setOf(2)), mapOf(1 to x, 2 to x)).semantics)
         assertEquals(1.0, scorer.score(listOf(setOf(1), setOf(2)), mapOf(1 to x, 2 to y)).semantics)
         assertEquals(2.0 / 3, scorer.score(listOf(setOf(1), setOf(2), setOf(3)), mapOf(1 to x, 2 to x, 3 to y)).semantics, 1e-12)
@@ -85,8 +85,8 @@ class GroupPoliciesTest {
         val original = mutableListOf(Double.MAX_VALUE, Double.MAX_VALUE)
         val vector = EmbeddingVector.normalized(original)
         original[0] = 0.0
-        assertEquals(kotlin.math.sqrt(0.5), vector.values().first(), 1e-12)
-        assertEquals(vector, EmbeddingVector.restore(vector.values()))
+        assertEquals(kotlin.math.sqrt(0.5).toFloat(), vector[0])
+        assertEquals(vector, EmbeddingVector.restore(FloatArray(vector.dimension) { vector[it] }))
     }
 
     private fun vector(vararg values: Double) = EmbeddingVector.normalized(values.toList())

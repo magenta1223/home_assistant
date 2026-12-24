@@ -26,10 +26,8 @@
     <ID>MaxLineLength:PaymentMethodSettingRepositoryImpl.kt:PaymentMethodSettingRepositoryImpl$.</ID>
     <ID>MaxLineLength:PaymentMethodSettingRoutesTest.kt:PaymentMethodSettingRoutesTest.RecordingSettings$settings.firstOrNull { it.paymentMethod == UNKNOWN }?.let { throw UnknownPaymentMethodException(it.paymentMethod) }</ID>
     <ID>MaxLineLength:RoutingAccountRepositoryTest.kt:RoutingAccountRepositoryTest$fun</ID>
-    <ID>MaxLineLength:RoutingAccountsServiceTest.kt:RoutingAccountsServiceTest.InMemoryRoutingAccounts$override fun findOf(ownerIds: Set&lt;UserId>): List&lt;RoutingAccount></ID>
     <ID>NewLineAtEndOfFile:BanksaladLedgerParser.kt:com.homeassistant.feature.finance.adapter.inbound.http.parser.BanksaladLedgerParser.kt</ID>
     <ID>TooGenericExceptionCaught:PaymentMethodSettingRoutes.kt:error: Exception</ID>
-    <ID>TooGenericExceptionCaught:RoutingAccountRoutes.kt:error: Exception</ID>
     <ID>TooManyFunctions:FinanceTransactionRepositoryImpl.kt:FinanceTransactionRepositoryImpl : FinanceTransactionRepository</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -1,6 +1,7 @@
 package com.homeassistant.feature.finance.adapter.inbound.http
 
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
+import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.PaymentMethodSettings
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
@@ -59,10 +60,24 @@ class PaymentMethodSettingRoutesTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(listOf(PaymentMethodSetting(OPERATOR, "신용카드", shared = true, alias = null)), settings.saved)
+        assertTrue(settings.designated.isEmpty())
     }
 
     @Test
-    fun `an unknown payment method or a too long alias is a bad request`() = testApplication {
+    fun `the routing account the caller designates is saved as theirs with the choices`() = testApplication {
+        val settings = RecordingSettings()
+        configure(settings)
+
+        val response = save(
+            """{"paymentMethods":[{"paymentMethod":"신용카드","shared":true}],"routingAccount":{"paymentMethod":"체크카드"}}""",
+        )
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(listOf(RoutingAccount(OPERATOR, "체크카드")), settings.designated)
+    }
+
+    @Test
+    fun `an unknown payment method, a too long alias or a blank routing account is a bad request`() = testApplication {
         val settings = RecordingSettings()
         configure(settings)
 
@@ -73,6 +88,10 @@ class PaymentMethodSettingRoutesTest {
         assertEquals(
             HttpStatusCode.BadRequest,
             save("""{"paymentMethods":[{"paymentMethod":"신용카드","shared":true,"alias":"${"가".repeat(31)}"}]}""").status,
+        )
+        assertEquals(
+            HttpStatusCode.BadRequest,
+            save("""{"paymentMethods":[],"routingAccount":{"paymentMethod":" "}}""").status,
         )
         assertTrue(settings.saved.isEmpty())
     }
@@ -100,18 +119,23 @@ class PaymentMethodSettingRoutesTest {
     }
 
 
-    /** Lists two fixed payment methods, refuses [UNKNOWN], and keeps what it saved. */
+    /** Lists two fixed payment methods, refuses [UNKNOWN], and keeps what it was asked to save. */
     private class RecordingSettings : PaymentMethodSettings {
         val saved = mutableListOf<PaymentMethodSetting>()
+        val designated = mutableListOf<RoutingAccount>()
 
         override fun listOf(userId: UserId): List<PaymentMethodSetting> = listOf(
             PaymentMethodSetting(userId, "신용카드", shared = true, alias = "식비"),
             PaymentMethodSetting(userId, "체크카드", shared = false, alias = null),
         )
 
-        override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> {
+        override fun save(
+            settings: List<PaymentMethodSetting>,
+            routingAccount: RoutingAccount?,
+        ): List<PaymentMethodSetting> {
             settings.firstOrNull { it.paymentMethod == UNKNOWN }?.let { throw UnknownPaymentMethodException(it.paymentMethod) }
             saved += settings
+            routingAccount?.let { designated += it }
             return settings
         }
     }

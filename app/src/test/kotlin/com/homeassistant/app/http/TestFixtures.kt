@@ -79,13 +79,15 @@ val UnusedMonthlyRoutingFlow = FindMonthlyRoutingFlow { _, _, _ -> error("unused
 /** Payment method settings a route under test never reads or saves. */
 object UnusedPaymentMethodSettings : PaymentMethodSettings {
     override fun listOf(userId: UserId): List<PaymentMethodSetting> = error("unused")
-    override fun save(settings: List<PaymentMethodSetting>): List<PaymentMethodSetting> = error("unused")
+    override fun save(
+        settings: List<PaymentMethodSetting>,
+        routingAccount: RoutingAccount?,
+    ): List<PaymentMethodSetting> = error("unused")
 }
 
-/** Routing accounts a route under test never reads or designates. */
+/** Routing accounts a route under test never reads. */
 object UnusedRoutingAccounts : RoutingAccounts {
     override fun findOf(userId: UserId): RoutingAccount? = error("unused")
-    override fun designate(account: RoutingAccount): RoutingAccount = error("unused")
 }
 
 /** A chat a route under test never asks. */

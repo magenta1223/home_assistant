@@ -83,17 +83,18 @@ export async function listPaymentMethodSettings(signal?: AbortSignal): Promise<P
   return (await request<{ paymentMethods: PaymentMethodSetting[] }>('/api/finance/payment-methods', { signal })).paymentMethods;
 }
 
-/** Stores the payment method settings; answers 400 for an alias over 30 characters. */
-export function savePaymentMethodSettings(settings: PaymentMethodSetting[]): Promise<void> {
-  return request('/api/finance/payment-methods', jsonRequest('PUT', { paymentMethods: settings }));
+/**
+ * Stores the payment method settings with the payment method the caller designates as their routing account, all or none;
+ * null leaves the routing account as it is. Answers 400 for an alias over 30 characters.
+ */
+export async function savePaymentMethodSettings(settings: PaymentMethodSetting[], routingAccount: string | null): Promise<void> {
+  await request('/api/finance/payment-methods', jsonRequest('PUT', {
+    paymentMethods: settings,
+    routingAccount: routingAccount && { paymentMethod: routingAccount },
+  }));
 }
 
 /** The payment method the caller designated as their routing account, or null. */
 export async function findRoutingAccount(signal?: AbortSignal): Promise<string | null> {
   return (await request<{ routingAccount: { paymentMethod: string } | null }>('/api/finance/routing-account', { signal })).routingAccount?.paymentMethod ?? null;
-}
-
-/** Designates the caller's routing account. */
-export async function designateRoutingAccount(paymentMethod: string): Promise<void> {
-  await request('/api/finance/routing-account', jsonRequest('PUT', { paymentMethod }));
 }

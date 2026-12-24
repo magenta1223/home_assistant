@@ -2,7 +2,6 @@ package com.homeassistant.feature.finance.adapter.inbound.http
 
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.RoutingAccounts
-import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -10,13 +9,9 @@ import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
-import io.ktor.client.request.put
-import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.auth.authenticate
@@ -26,58 +21,25 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class RoutingAccountRoutesTest {
     @Test
     fun `the routing account needs an authenticated user`() = testApplication {
-        configure(RecordingRoutingAccounts())
+        configure(StoredRoutingAccounts(RoutingAccount(OPERATOR, "생활비통장")))
 
         assertEquals(HttpStatusCode.Unauthorized, client.get(ROUTE_FINANCE_ROUTING_ACCOUNT).status)
     }
 
     @Test
-    fun `a caller who has designated none has no routing account`() = testApplication {
-        configure(RecordingRoutingAccounts())
+    fun `the caller sees the routing account they designated, or none`() = testApplication {
+        configure(StoredRoutingAccounts(RoutingAccount(OPERATOR, "생활비통장")))
 
-        val response = client.get(ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(API_TOKEN) }
-
-        assertEquals(HttpStatusCode.OK, response.status)
-        assertJson("{}", response)
+        assertJson("""{"routingAccount":{"paymentMethod":"생활비통장"}}""", routingAccountSeenWith(API_TOKEN))
+        assertJson("{}", routingAccountSeenWith(OTHER_API_TOKEN))
     }
 
-    @Test
-    fun `the caller's designated payment method becomes their routing account`() = testApplication {
-        val routingAccounts = RecordingRoutingAccounts()
-        configure(routingAccounts)
-
-        val response = designate("""{"paymentMethod":"생활비통장"}""")
-
-        assertEquals(HttpStatusCode.OK, response.status)
-        assertJson("""{"paymentMethod":"생활비통장"}""", response)
-        assertJson(
-            """{"routingAccount":{"paymentMethod":"생활비통장"}}""",
-            client.get(ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(API_TOKEN) },
-        )
-        assertEquals(listOf(RoutingAccount(OPERATOR, "생활비통장")), routingAccounts.designated)
-    }
-
-    @Test
-    fun `an unknown or blank payment method is a bad request`() = testApplication {
-        val routingAccounts = RecordingRoutingAccounts()
-        configure(routingAccounts)
-
-        assertEquals(HttpStatusCode.BadRequest, designate("""{"paymentMethod":"$UNKNOWN"}""").status)
-        assertEquals(HttpStatusCode.BadRequest, designate("""{"paymentMethod":"  "}""").status)
-        assertTrue(routingAccounts.designated.isEmpty())
-    }
-
-    private suspend fun ApplicationTestBuilder.designate(body: String): HttpResponse =
-        client.put(ROUTE_FINANCE_ROUTING_ACCOUNT) {
-            bearerAuth(API_TOKEN)
-            contentType(ContentType.Application.Json)
-            setBody(body)
-        }
+    private suspend fun ApplicationTestBuilder.routingAccountSeenWith(token: String): HttpResponse =
+        client.get(ROUTE_FINANCE_ROUTING_ACCOUNT) { bearerAuth(token) }
 
     private suspend fun assertJson(expected: String, response: HttpResponse) {
         assertEquals(
@@ -89,28 +51,24 @@ class RoutingAccountRoutesTest {
     private fun ApplicationTestBuilder.configure(routingAccounts: RoutingAccounts) {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
-            configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR)) { null }
+            configureHttpAuthentication(
+                mapOf(
+                    HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR,
+                    HttpApiKeyConfig.hash(OTHER_API_TOKEN) to UserId("other"),
+                ),
+            ) { null }
             routing { authenticate(*HTTP_AUTHENTICATION_NAMES) { routingAccountRoutes(routingAccounts) } }
         }
     }
 
-
-    /** Refuses [UNKNOWN] and keeps every routing account it was asked to designate. */
-    private class RecordingRoutingAccounts : RoutingAccounts {
-        val designated = mutableListOf<RoutingAccount>()
-
-        override fun findOf(userId: UserId): RoutingAccount? = designated.lastOrNull { it.ownerId == userId }
-
-        override fun designate(account: RoutingAccount): RoutingAccount {
-            if (account.paymentMethod == UNKNOWN) throw UnknownPaymentMethodException(account.paymentMethod)
-            designated += account
-            return account
-        }
+    /** Knows only the routing account [designated]. */
+    private class StoredRoutingAccounts(private val designated: RoutingAccount) : RoutingAccounts {
+        override fun findOf(userId: UserId): RoutingAccount? = designated.takeIf { it.ownerId == userId }
     }
 
     private companion object {
         const val API_TOKEN = "test-token"
-        const val UNKNOWN = "남의통장"
+        const val OTHER_API_TOKEN = "other-test-token"
         val OPERATOR = UserId("operator")
     }
 }

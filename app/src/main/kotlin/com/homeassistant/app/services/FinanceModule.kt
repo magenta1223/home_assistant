@@ -41,9 +41,12 @@ internal class FinanceModule(db: SqliteDatabases, households: Households) {
     /** Finds a user's own transactions, which agents look up with the context tools during a turn. */
     val findTransactions = FindTransactionsService(transactions)
 
-    /** Keeps which payment methods each user shares with their household and what they call them. */
-    val paymentMethodSettings = PaymentMethodSettingsService(paymentMethods)
+    /**
+     * Keeps which payment methods each user shares with their household, what they call them, and which one is their
+     * routing account.
+     */
+    val paymentMethodSettings = PaymentMethodSettingsService(paymentMethods, routingAccountStore, unitOfWork = db)
 
-    /** Keeps the routing account each user designated among the payment methods they used. */
-    val routingAccounts = RoutingAccountsService(routingAccountStore, paymentMethods)
+    /** Tells which routing account each user designated. */
+    val routingAccounts = RoutingAccountsService(routingAccountStore)
 }

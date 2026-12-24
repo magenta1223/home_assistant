@@ -37,9 +37,12 @@ class ApplicationServices internal constructor(
     val findMonthlySpending: FindMonthlySpending,
     /** Shows how money flowed through the routing account of a user, or of each member of their household, in a month. */
     val findMonthlyRoutingFlow: FindMonthlyRoutingFlow,
-    /** Keeps which payment methods each user shares with their household and what they call them. */
+    /**
+     * Keeps which payment methods each user shares with their household, what they call them, and which one is their
+     * routing account.
+     */
     val paymentMethodSettings: PaymentMethodSettings,
-    /** Keeps the routing account each user designated. */
+    /** Tells which routing account each user designated. */
     val routingAccounts: RoutingAccounts,
     /** Forms households by invitation. */
     val households: Households,

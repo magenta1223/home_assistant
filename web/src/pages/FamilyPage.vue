@@ -13,7 +13,7 @@ import { membersQuery, sessionQuery } from '../queries';
 import { useViewActive } from '../viewActive';
 import { createHousehold, joinHousehold } from '../api/household';
 import {
-  designateRoutingAccount, findRoutingAccount, listPaymentMethodSettings, savePaymentMethodSettings, type PaymentMethodSetting,
+  findRoutingAccount, listPaymentMethodSettings, savePaymentMethodSettings, type PaymentMethodSetting,
 } from '../api/finance';
 
 /** The caller's payment methods and which of them is their routing account, null for none. */
@@ -79,10 +79,7 @@ function reloadHousehold() {
 }
 
 const { mutate: saveSettings, isPending: saving } = useMutation({
-  mutationFn: async ({ methods, routingAccount }: PaymentSettings) => {
-    await savePaymentMethodSettings(methods);
-    if (routingAccount) await designateRoutingAccount(routingAccount);
-  },
+  mutationFn: ({ methods, routingAccount }: PaymentSettings) => savePaymentMethodSettings(methods, routingAccount),
   onSuccess: async (_, submitted) => {
     queryClient.setQueryData(paymentSettingsQuery.queryKey, submitted);
     await queryClient.invalidateQueries(paymentSettingsQuery);

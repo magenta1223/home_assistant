@@ -40,7 +40,7 @@ class TodoMcpToolsTest {
         assertEquals(
             """
             1 todos found.
-            - todo-1 | 분리수거 | TODO | NONE | due 2026-12-09 | 동훈 | top-level
+            - todo-1 | 분리수거 | TODO | NONE | due 2026-12-09 | 동훈 | top-level | version 1
             """.trimIndent(),
             result.text(),
         )
@@ -73,13 +73,14 @@ class TodoMcpToolsTest {
         assertTrue(todos.drafts.isEmpty())
     }
     @Test
-    fun `update_todo makes the asked changes`() = testApplication {
+    fun `update_todo makes the asked changes to the version it names`() = testApplication {
         val todos = RecordingTodos()
         application { serveContextTools(OWNER, TodoMcpTools(todos)) }
 
-        callTool("update_todo", """{"id":"todo-1","status":"done","assignee":"none"}""")
+        callTool("update_todo", """{"id":"todo-1","version":"1","status":"done","assignee":"none"}""")
 
         assertEquals(listOf(listOf(TodoChange.ChangeStatus(TodoStatus.DONE), TodoChange.Unassign)), todos.changes)
+        assertEquals(listOf(1L), todos.expectedVersions)
     }
 
     /** Keeps what it was asked and finds one todo assigned to the owner. */
@@ -87,6 +88,7 @@ class TodoMcpToolsTest {
         val drafts = mutableListOf<TodoDraft>()
         val searches = mutableListOf<TodoSearch>()
         val changes = mutableListOf<List<TodoChange>>()
+        val expectedVersions = mutableListOf<Long>()
 
         override fun create(requester: UserId, draft: TodoDraft): Todo {
             drafts += draft
@@ -100,12 +102,11 @@ class TodoMcpToolsTest {
 
         override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> = error("unused")
 
-        override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo {
+        override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
+            expectedVersions += expectedVersion
             this.changes += changes
             return ASSIGNED_TODO
         }
-
-        override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
 
         override fun delete(requester: UserId, id: TodoId) = error("unused")
 

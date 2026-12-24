@@ -31,6 +31,15 @@ class TodoTest {
     }
 
     @Test
+    fun `changing the access of a subtask is refused`() {
+        val subtask = TODO.copy(id = TodoId("todo-2"), placement = TodoPlacement.Subtask(TODO.id, TODO.id))
+
+        assertFailsWith<IllegalArgumentException> {
+            subtask.with(TodoChange.ChangeAccess(AccessControl.restricted(listOf(UserId("member-1")))), LATER)
+        }
+    }
+
+    @Test
     fun `a subtask's root is the top-level todo above it, and a top-level todo is its own root`() {
         val subtask = TODO.copy(id = TodoId("todo-2"), placement = TodoPlacement.Subtask(TODO.id, TODO.id))
 

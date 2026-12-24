@@ -8,6 +8,7 @@ import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.api.port.inbound.AssigneeCannotSeeTodoException
 import com.homeassistant.feature.todo.api.port.inbound.InvalidTodoAccessException
 import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
+import com.homeassistant.feature.todo.api.port.inbound.TodoChangedConcurrentlyException
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
@@ -74,7 +75,7 @@ class TodosServiceTest {
         val todo = service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.restricted(listOf(SEUNGMIN))))
 
         assertFailsWith<AssigneeCannotSeeTodoException> {
-            service.update(SEUNGMIN, todo.id, listOf(TodoChange.Assign(DONGHOON)))
+            service.update(SEUNGMIN, todo.id, todo.version, listOf(TodoChange.Assign(DONGHOON)))
         }
         assertFailsWith<AssigneeCannotSeeTodoException> {
             service.create(SEUNGMIN, topLevel("청소", AccessControl.HOUSEHOLD).copy(assignee = GUEST))
@@ -88,6 +89,7 @@ class TodosServiceTest {
         val done = service.update(
             DONGHOON,
             todo.id,
+            todo.version,
             listOf(TodoChange.Assign(DONGHOON), TodoChange.ChangeStatus(TodoStatus.DONE)),
         )
 
@@ -102,7 +104,15 @@ class TodosServiceTest {
         val byOther = service.create(DONGHOON, topLevel("장보기", AccessControl.HOUSEHOLD))
 
         assertFailsWith<PermissionDeniedException> { service.delete(SEUNGMIN, byOther.id) }
-        service.changeAccess(DONGHOON, todo.id, AccessControl.restricted(listOf(DONGHOON, SEUNGMIN)))
+        service.update(
+            DONGHOON,
+            todo.id,
+            todo.version,
+            listOf(TodoChange.ChangeAccess(AccessControl.restricted(listOf(DONGHOON, SEUNGMIN)))),
+        )
+        assertFailsWith<PermissionDeniedException> {
+            service.update(SEUNGMIN, byOther.id, byOther.version, listOf(TodoChange.ChangeAccess(ONLY_SEUNGMIN)))
+        }
         service.delete(SEUNGMIN, todo.id)
 
         assertEquals(listOf(byOther), service.find(SEUNGMIN, TodoSearch()))
@@ -114,8 +124,61 @@ class TodosServiceTest {
         service.create(SEUNGMIN, under(top.id, "짐 싸기").copy(assignee = DONGHOON))
 
         assertFailsWith<AssigneeCannotSeeTodoException> {
-            service.changeAccess(SEUNGMIN, top.id, AccessControl.restricted(listOf(SEUNGMIN)))
+            service.update(SEUNGMIN, top.id, top.version, listOf(TodoChange.ChangeAccess(ONLY_SEUNGMIN)))
         }
+    }
+
+    @Test
+    fun `narrowing access and taking the todo from whoever could no longer see it are one change`() {
+        val todo = service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.HOUSEHOLD).copy(assignee = DONGHOON))
+
+        val narrowed = service.update(
+            SEUNGMIN,
+            todo.id,
+            todo.version,
+            listOf(TodoChange.ChangeAccess(ONLY_SEUNGMIN), TodoChange.Assign(SEUNGMIN)),
+        )
+
+        assertEquals(TodoPlacement.TopLevel(ONLY_SEUNGMIN), narrowed.placement)
+        assertEquals(SEUNGMIN, narrowed.assignee)
+    }
+
+    @Test
+    fun `a refused access change leaves the other changes unmade`() {
+        val todo = service.create(DONGHOON, topLevel("장보기", AccessControl.HOUSEHOLD))
+
+        assertFailsWith<PermissionDeniedException> {
+            service.update(
+                SEUNGMIN,
+                todo.id,
+                todo.version,
+                listOf(TodoChange.Rename("장보기 목록"), TodoChange.ChangeAccess(ONLY_SEUNGMIN)),
+            )
+        }
+
+        assertEquals(listOf(todo), service.find(DONGHOON, TodoSearch()))
+    }
+
+    @Test
+    fun `a subtask has no access of its own to change`() {
+        val top = service.create(SEUNGMIN, topLevel("이사", AccessControl.HOUSEHOLD))
+        val subtask = service.create(SEUNGMIN, under(top.id, "짐 싸기"))
+
+        assertFailsWith<InvalidTodoAccessException> {
+            service.update(SEUNGMIN, subtask.id, subtask.version, listOf(TodoChange.ChangeAccess(ONLY_SEUNGMIN)))
+        }
+    }
+
+    @Test
+    fun `a change decided on an older version does not overwrite what was changed meanwhile`() {
+        val read = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD))
+        val changedMeanwhile = service.update(DONGHOON, read.id, read.version, listOf(TodoChange.Rename("분리수거 하기")))
+
+        assertFailsWith<TodoChangedConcurrentlyException> {
+            service.update(SEUNGMIN, read.id, read.version, listOf(TodoChange.Rename("재활용")))
+        }
+
+        assertEquals(listOf(changedMeanwhile), service.find(SEUNGMIN, TodoSearch()))
     }
 
     @Test
@@ -131,8 +194,8 @@ class TodosServiceTest {
     @Test
     fun `a member handed a todo by someone else is notified, and no one is for a todo they took themselves`() {
         val todo = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD).copy(assignee = DONGHOON))
-        service.update(DONGHOON, todo.id, listOf(TodoChange.Rename("분리수거 하기")))
-        service.update(SEUNGMIN, todo.id, listOf(TodoChange.Assign(SEUNGMIN)))
+        val renamed = service.update(DONGHOON, todo.id, todo.version, listOf(TodoChange.Rename("분리수거 하기")))
+        service.update(SEUNGMIN, todo.id, renamed.version, listOf(TodoChange.Assign(SEUNGMIN)))
 
         assertEquals(
             listOf(Notification(DONGHOON, "할 일이 맡겨졌어요", "분리수거", "/todo?id=${todo.id.value}")),
@@ -222,6 +285,7 @@ class TodosServiceTest {
         val DONGHOON = UserId("donghoon")
         val SEUNGMIN = UserId("seungmin")
         val GUEST = UserId("guest")
+        val ONLY_SEUNGMIN = AccessControl.restricted(listOf(SEUNGMIN))
         val HOUSEHOLDS = Households(
             mapOf(
                 DONGHOON to HouseholdId("home"),

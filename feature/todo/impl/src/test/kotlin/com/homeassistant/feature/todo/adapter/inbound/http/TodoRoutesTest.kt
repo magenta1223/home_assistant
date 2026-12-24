@@ -7,6 +7,7 @@ import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
+import com.homeassistant.feature.todo.api.port.inbound.TodoChangedConcurrentlyException
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
@@ -20,11 +21,14 @@ import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
@@ -34,7 +38,10 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
@@ -89,17 +96,59 @@ class TodoRoutesTest {
         val todos = RecordingTodos()
         configure(todos)
 
-        val response = client.patch("/api/todos/todo-1") {
-            bearerAuth(API_TOKEN)
-            contentType(ContentType.Application.Json)
-            setBody("""{"changes":[{"type":"assign","assigneeId":"seungmin"},{"type":"status","status":"DONE"},{"type":"clear-due"}]}""")
-        }
+        val response = change(
+            ifMatch = "\"$CURRENT_VERSION\"",
+            """{"type":"assign","assigneeId":"seungmin"},{"type":"status","status":"DONE"},{"type":"clear-due"},""" +
+                """{"type":"access","access":{"visibility":"RESTRICTED","allowedUserIds":["operator"]}}""",
+        )
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(
-            listOf(TodoChange.Assign(UserId("seungmin")), TodoChange.ChangeStatus(TodoStatus.DONE), TodoChange.ClearDue),
+            listOf(
+                TodoChange.Assign(UserId("seungmin")),
+                TodoChange.ChangeStatus(TodoStatus.DONE),
+                TodoChange.ClearDue,
+                TodoChange.ChangeAccess(AccessControl.restricted(listOf(OPERATOR))),
+            ),
             todos.changes.single(),
         )
+    }
+
+    @Test
+    fun `a change decided on an older version fails its precondition`() = testApplication {
+        configure(RecordingTodos())
+
+        val response = change("\"${CURRENT_VERSION - 1}\"", """{"type":"clear-due"}""")
+
+        assertEquals(HttpStatusCode.PreconditionFailed, response.status)
+    }
+
+    @Test
+    fun `a change that names no version is refused`() = testApplication {
+        val todos = RecordingTodos()
+        configure(todos)
+
+        assertEquals(428, change(ifMatch = null, """{"type":"clear-due"}""").status.value)
+        assertTrue(todos.changes.isEmpty())
+    }
+
+    @Test
+    fun `a change whose If-Match is not a version is a bad request`() = testApplication {
+        val todos = RecordingTodos()
+        configure(todos)
+
+        assertEquals(HttpStatusCode.BadRequest, change(ifMatch = "*", """{"type":"clear-due"}""").status)
+        assertTrue(todos.changes.isEmpty())
+    }
+
+    @Test
+    fun `a todo comes with the version its changes must name`() = testApplication {
+        configure(RecordingTodos())
+
+        val body = client.get("/api/todos/todo-1") { bearerAuth(API_TOKEN) }.bodyAsText()
+
+        val todo = JsonSerializer.json.parseToJsonElement(body).jsonObject.getValue("todos").jsonArray.single()
+        assertEquals(CURRENT_VERSION, todo.jsonObject.getValue("version").jsonPrimitive.long)
     }
 
     @Test
@@ -123,6 +172,15 @@ class TodoRoutesTest {
         assertEquals(HttpStatusCode.NotFound, client.get("/api/todos/hidden") { bearerAuth(API_TOKEN) }.status)
     }
 
+    /** Asks for [changes], comma-separated, to the todo `todo-1`, sending [ifMatch] as `If-Match` when it is given. */
+    private suspend fun ApplicationTestBuilder.change(ifMatch: String?, changes: String): HttpResponse =
+        client.patch("/api/todos/todo-1") {
+            bearerAuth(API_TOKEN)
+            contentType(ContentType.Application.Json)
+            ifMatch?.let { header(HttpHeaders.IfMatch, it) }
+            setBody("""{"changes":[$changes]}""")
+        }
+
     private fun ApplicationTestBuilder.configure(todos: Todos) {
         application {
             install(ContentNegotiation) { json(JsonSerializer.json) }
@@ -131,7 +189,7 @@ class TodoRoutesTest {
         }
     }
 
-    /** Keeps what it was asked; only the todo `hidden` cannot be seen. */
+    /** Keeps what it was asked; every todo is of [CURRENT_VERSION], and only the todo `hidden` cannot be seen. */
     private class RecordingTodos : Todos {
         val drafts = mutableListOf<TodoDraft>()
         val changes = mutableListOf<List<TodoChange>>()
@@ -150,12 +208,11 @@ class TodoRoutesTest {
         override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> =
             if (id == HIDDEN) throw TodoNotFoundException(id) else listOf(todo(id))
 
-        override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo {
+        override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
+            if (expectedVersion != CURRENT_VERSION) throw TodoChangedConcurrentlyException(id)
             this.changes += changes
             return todo(id)
         }
-
-        override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
 
         override fun delete(requester: UserId, id: TodoId) = error("unused")
 
@@ -174,12 +231,13 @@ class TodoRoutesTest {
             createdBy = OPERATOR,
             createdAt = Instant.parse("2026-12-07T00:00:00Z"),
             completedAt = null,
-            version = 1,
+            version = CURRENT_VERSION,
         )
     }
 
     private companion object {
         const val API_TOKEN = "test-token"
+        const val CURRENT_VERSION = 3L
         val OPERATOR = UserId("operator")
         val HIDDEN = TodoId("hidden")
     }

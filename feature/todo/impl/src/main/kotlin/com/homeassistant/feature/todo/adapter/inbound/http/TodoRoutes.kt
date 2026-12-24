@@ -19,6 +19,7 @@ import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -30,7 +31,6 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
-import io.ktor.server.routing.put
 import io.ktor.server.util.getOrFail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,11 +41,11 @@ import java.time.LocalDate
 
 internal const val ROUTE_TODOS = "/api/todos"
 internal const val ROUTE_TODO = "/api/todos/{todoId}"
-internal const val ROUTE_TODO_ACCESS = "/api/todos/{todoId}/access"
 
 /**
- * Lets the authenticated user list, create, change and delete the todos of their household they can see, change who
- * can see a top-level todo, and open a todo with its subtasks.
+ * Lets the authenticated user list, create, change and delete the todos of their household they can see, and open a
+ * todo with its subtasks. A change names the version it was decided on in `If-Match`; it is answered with 412 when the
+ * todo has another version by now, and with 428 when it names none.
  */
 fun Route.todoRoutes(todos: Todos) {
     get(ROUTE_TODOS) {
@@ -74,16 +74,13 @@ fun Route.todoRoutes(todos: Todos) {
     patch(ROUTE_TODO) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
+            val expectedVersion = call.expectedVersion()
+            if (expectedVersion == null) {
+                call.respond(PRECONDITION_REQUIRED, mapOf("error" to "If-Match is required"))
+                return@answeringTodoFailures
+            }
             val changes = call.receive<TodoChangesRequest>().changes.map { it.toChange() }
-            val changed = withContext(Dispatchers.IO) { todos.update(userId, call.todoId(), changes) }
-            call.respond(HttpStatusCode.OK, changed.toResponse())
-        }
-    }
-    put(ROUTE_TODO_ACCESS) {
-        val userId = call.authenticatedUserId()
-        call.answeringTodoFailures {
-            val access = call.receive<TodoAccessMessage>().toAccess()
-            val changed = withContext(Dispatchers.IO) { todos.changeAccess(userId, call.todoId(), access) }
+            val changed = withContext(Dispatchers.IO) { todos.update(userId, call.todoId(), expectedVersion, changes) }
             call.respond(HttpStatusCode.OK, changed.toResponse())
         }
     }
@@ -105,7 +102,7 @@ private suspend fun ApplicationCall.answeringTodoFailures(handle: suspend () -> 
     } catch (_: PermissionDeniedException) {
         respond(HttpStatusCode.Forbidden, mapOf("error" to "only its creator or a household admin may do this"))
     } catch (error: TodoChangedConcurrentlyException) {
-        respond(HttpStatusCode.Conflict, mapOf("error" to error.message))
+        respond(HttpStatusCode.PreconditionFailed, mapOf("error" to error.message))
     } catch (error: InvalidTodoAccessException) {
         respondBadRequest(error)
     } catch (error: AssigneeCannotSeeTodoException) {
@@ -123,6 +120,11 @@ private suspend fun ApplicationCall.respondBadRequest(error: Exception) =
     respond(HttpStatusCode.BadRequest, mapOf("error" to (error.message ?: "invalid request")))
 
 private fun ApplicationCall.todoId() = TodoId(parameters.getOrFail("todoId"))
+
+/** The todo version the request's `If-Match` names, as `"3"`, or null without the header; other values are refused. */
+private fun ApplicationCall.expectedVersion(): Long? = request.headers[HttpHeaders.IfMatch]?.let { ifMatch ->
+    requireNotNull(ifMatch.removeSurrounding("\"").toLongOrNull()) { "If-Match must be a todo version in quotes" }
+}
 
 /**
  * The search the query of a todo list request describes: `status` as comma-separated statuses, `assignee` as `me` or a
@@ -160,6 +162,7 @@ private fun TodoChangeMessage.toChange(): TodoChange = when (this) {
     TodoChangeMessage.Unassign -> TodoChange.Unassign
     is TodoChangeMessage.Reschedule -> TodoChange.Reschedule(LocalDate.parse(due))
     TodoChangeMessage.ClearDue -> TodoChange.ClearDue
+    is TodoChangeMessage.ChangeAccess -> TodoChange.ChangeAccess(access.toAccess())
 }
 
 private fun Todo.toResponse() = TodoResponse(
@@ -178,9 +181,11 @@ private fun Todo.toResponse() = TodoResponse(
     access = (placement as? TodoPlacement.TopLevel)?.access?.let {
         TodoAccessMessage(it.visibility, it.allowedUserIds.toList())
     },
+    version = version,
 )
 
 private const val ME = "me"
+private val PRECONDITION_REQUIRED = HttpStatusCode(value = 428, description = "Precondition Required")
 
 @Serializable
 private data class NewTodoRequest(
@@ -233,6 +238,10 @@ private sealed interface TodoChangeMessage {
     @Serializable
     @SerialName("clear-due")
     data object ClearDue : TodoChangeMessage
+
+    @Serializable
+    @SerialName("access")
+    data class ChangeAccess(val access: TodoAccessMessage) : TodoChangeMessage
 }
 
 @Serializable
@@ -253,4 +262,5 @@ private data class TodoResponse(
     val createdAt: String,
     val completedAt: String? = null,
     val access: TodoAccessMessage? = null,
+    val version: Long,
 )

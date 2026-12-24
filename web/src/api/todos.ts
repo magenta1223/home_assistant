@@ -20,6 +20,8 @@ export interface Todo {
   assigneeId: string | null;
   due: string | null;
   access: TodoAccess | null;
+  /** Which save of the todo this is; a change names the one it was decided on. */
+  version: number;
 }
 
 export interface TodoFields {
@@ -41,7 +43,8 @@ export type TodoChange =
   | { type: 'assign'; assigneeId: string }
   | { type: 'unassign' }
   | { type: 'reschedule'; due: string }
-  | { type: 'clear-due' };
+  | { type: 'clear-due' }
+  | { type: 'access'; access: TodoAccess };
 
 /** The todos in [statuses], only those assigned to the caller when [mineOnly]; answers 403 to a caller in no household. */
 export async function listTodos(statuses: TodoStatus[], mineOnly: boolean, signal?: AbortSignal): Promise<Todo[]> {
@@ -59,14 +62,12 @@ export async function createTodo(fields: TodoFields, placement: TodoPlacement): 
   await request('/api/todos', jsonRequest('POST', { ...fields, ...placement }));
 }
 
-/** Applies [changes] in order; answers 409 when someone else changed the todo first. */
-export async function changeTodo(id: string, changes: TodoChange[]): Promise<void> {
-  await request(`/api/todos/${encodeURIComponent(id)}`, jsonRequest('PATCH', { changes }));
-}
-
-/** Changes who may see a top-level todo; answers 403 unless the caller made it or is an admin. */
-export async function changeTodoAccess(id: string, access: TodoAccess): Promise<void> {
-  await request(`/api/todos/${encodeURIComponent(id)}/access`, jsonRequest('PUT', access));
+/**
+ * Applies [changes] in order, all or none, to the todo as it was read; answers 412 when someone changed it since, and 403
+ * when they change who may see it and the caller neither made it nor is an admin. Returns the todo as saved.
+ */
+export function changeTodo({ id, version }: Todo, changes: TodoChange[]): Promise<Todo> {
+  return request(`/api/todos/${encodeURIComponent(id)}`, jsonRequest('PATCH', { changes }, { 'If-Match': `"${version}"` }));
 }
 
 /** Deletes a todo with every subtask under it; answers 403 unless the caller made it or is an admin. */

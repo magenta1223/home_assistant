@@ -77,28 +77,17 @@ class TodosService(
     override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> =
         todos.findVisibleSubtree(id, viewerOf(requester)).ifEmpty { throw TodoNotFoundException(id) }
 
-    override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo {
+    override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
         val current = requireVisible(id, requester)
+        if (current.version != expectedVersion) throw TodoChangedConcurrentlyException(id)
+        changes.filterIsInstance<TodoChange.ChangeAccess>()
+            .forEach { requireMayChangeAccess(requester, current, it.access) }
         val now = clock.instant()
         val changed = changes.fold(current) { todo, change -> todo.with(change, now) }
-        changed.assignee
-            ?.takeIf { it != current.assignee }
-            ?.let { requireCanSee(it, accessOf(changed, requester), memberIdsOf(requester)) }
-        return saveUnlessChangedMeanwhile(changed, assignmentNotifications(changed, current.assignee, requester))
-    }
-
-    override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo {
-        val current = requireVisible(id, requester)
-        requireMayManage(requester, current)
-        if (current.placement !is TodoPlacement.TopLevel) {
-            throw InvalidTodoAccessException("a subtask is seen by whoever can see its top-level todo")
-        }
+        val access = accessOf(changed, requester)
         val members = memberIdsOf(requester)
-        requireValidAccess(requester, access, members)
-        todos.findVisibleSubtree(id, viewerOf(requester))
-            .mapNotNullTo(linkedSetOf(), Todo::assignee)
-            .forEach { requireCanSee(it, access, members) }
-        return saveUnlessChangedMeanwhile(current.copy(placement = TodoPlacement.TopLevel(access)), emptyList())
+        assigneesAffected(requester, current, changed).forEach { requireCanSee(it, access, members) }
+        return saveUnlessChangedMeanwhile(changed, assignmentNotifications(changed, current.assignee, requester))
     }
 
     override fun delete(requester: UserId, id: TodoId) {
@@ -135,6 +124,26 @@ class TodosService(
             throw PermissionDeniedException()
         }
     }
+
+    private fun requireMayChangeAccess(requester: UserId, todo: Todo, access: AccessControl) {
+        requireMayManage(requester, todo)
+        if (todo.placement !is TodoPlacement.TopLevel) {
+            throw InvalidTodoAccessException("a subtask is seen by whoever can see its top-level todo")
+        }
+        requireValidAccess(requester, access, memberIdsOf(requester))
+    }
+
+    /**
+     * Who must be able to see [changed] for it to replace [current]: its new assignee, or everyone assigned to it or to
+     * a subtask under it when its access changed.
+     */
+    private fun assigneesAffected(requester: UserId, current: Todo, changed: Todo): Set<UserId> =
+        if (changed.placement == current.placement) {
+            setOfNotNull(changed.assignee.takeIf { it != current.assignee })
+        } else {
+            val subtasks = todos.findVisibleSubtree(current.id, viewerOf(requester)).drop(1)
+            (subtasks + changed).mapNotNullTo(linkedSetOf(), Todo::assignee)
+        }
 
     /** A restricted todo is seen only by members of [requester]'s household, [requester] among them. */
     private fun requireValidAccess(requester: UserId, access: AccessControl, members: Set<UserId>) {

@@ -16,8 +16,6 @@
     <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$todos.save(topLevel("todo-3", AccessControl.HOUSEHOLD).copy(title = "장보기 100%", assignee = DONGHOON), emptyList())</ID>
     <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "장보기", due = LocalDate.of(2026, 12, 9), assignee = SEUNGMIN)</ID>
     <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$topLevel("todo-2", AccessControl.HOUSEHOLD).copy(title = "장보기 목록", due = LocalDate.of(2026, 12, 8), assignee = SEUNGMIN)</ID>
-    <ID>MaxLineLength:TodoRoutesTest.kt:TodoRoutesTest$listOf(TodoChange.Assign(UserId("seungmin")), TodoChange.ChangeStatus(TodoStatus.DONE), TodoChange.ClearDue)</ID>
-    <ID>MaxLineLength:TodoRoutesTest.kt:TodoRoutesTest$setBody("""{"changes":[{"type":"assign","assigneeId":"seungmin"},{"type":"status","status":"DONE"},{"type":"clear-due"}]}""")</ID>
     <ID>MaxLineLength:TodosService.kt:TodosService$if (assignee !in members || !access.isVisibleTo(assignee, members)) throw AssigneeCannotSeeTodoException(assignee)</ID>
     <ID>MaxLineLength:TodosService.kt:TodosService$override fun findAssignableMembers(requester: UserId): List&lt;RegisteredUser></ID>
     <ID>TooManyFunctions:TodoRepositoryImpl.kt:TodoRepositoryImpl : TodoRepository</ID>

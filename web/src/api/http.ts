@@ -41,7 +41,7 @@ export async function request<T>(url: string, options?: RequestOptions): Promise
   return (body ? JSON.parse(body) : undefined) as T;
 }
 
-/** A request that sends [body] as JSON with [method]. */
-export function jsonRequest(method: string, body: unknown): RequestInit {
-  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+/** A request that sends [body] as JSON with [method], and [headers] besides its content type. */
+export function jsonRequest(method: string, body: unknown, headers: Record<string, string> = {}): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) };
 }

@@ -32,7 +32,6 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
-import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
@@ -112,8 +111,8 @@ object UnusedTodos : Todos {
     override fun create(requester: UserId, draft: TodoDraft): Todo = error("unused")
     override fun find(requester: UserId, search: TodoSearch): List<Todo> = error("unused")
     override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> = error("unused")
-    override fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo = error("unused")
-    override fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo = error("unused")
+    override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo =
+        error("unused")
     override fun delete(requester: UserId, id: TodoId) = error("unused")
     override fun findAssignableMembers(requester: UserId): List<RegisteredUser> = error("unused")
 }

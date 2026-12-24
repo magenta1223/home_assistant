@@ -43,7 +43,7 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
         addTool(
             name = FIND_TODOS,
             description = "Lists the household todos the user can see, at any depth, the soonest due first. Each line is " +
-                "id | title | status | priority | due | assignee | parent id.",
+                "id | title | status | priority | due | assignee | parent id | version.",
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
                     string(STATUS, "Optional. Comma-separated statuses among $STATUS_NAMES. Defaults to TODO,IN_PROGRESS.")
@@ -90,24 +90,29 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
         addTool(
             name = UPDATE_TODO,
             description = "Changes a household todo the user can see, only when the user asks to, and returns it as " +
-                "a find_todos line.",
+                "a find_todos line. Refused when someone changed the todo since that version: find it again and " +
+                "check the change still fits.",
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
                     string(ID, "The todo's id from find_todos.")
+                    string(VERSION, "The todo's version from find_todos, as a number.")
                     string(TITLE, "Optional. The new title.")
                     string(STATUS, "Optional. One of $STATUS_NAMES.")
                     string(PRIORITY, "Optional. One of $PRIORITY_NAMES.")
                     string(ASSIGNEE, "Optional. $ME, a household member's name, or $NONE to unassign.")
                     string(DUE, "Optional. The due day as YYYY-MM-DD, or $NONE to clear it.")
                 },
-                required = listOf(ID),
+                required = listOf(ID, VERSION),
             ),
             toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
         ) { request ->
             answering {
                 val members = todos.findAssignableMembers(owner)
                 val id = TodoId(requireNotNull(request.stringArgument(ID)) { "$ID is required" })
-                todoLine(todos.update(owner, id, request.todoChanges(owner, members)), members)
+                val version = requireNotNull(request.stringArgument(VERSION)?.toLongOrNull()) {
+                    "$VERSION must be a number"
+                }
+                todoLine(todos.update(owner, id, version, request.todoChanges(owner, members)), members)
             }
         }
     }
@@ -200,6 +205,7 @@ private fun todoLine(todo: Todo, members: List<RegisteredUser>): String =
         todo.due?.let { "due $it" } ?: "no due day",
         todo.assignee?.let { nameOf(it, members) } ?: "unassigned",
         (todo.placement as? TodoPlacement.Subtask)?.let { "under ${it.parent.value}" } ?: "top-level",
+        "version ${todo.version}",
     ).joinToString(" | ", prefix = "- ")
 
 private fun nameOf(userId: UserId, members: List<RegisteredUser>): String =
@@ -209,6 +215,7 @@ private const val FIND_TODOS = "find_todos"
 private const val CREATE_TODO = "create_todo"
 private const val UPDATE_TODO = "update_todo"
 private const val ID = "id"
+private const val VERSION = "version"
 private const val TITLE = "title"
 private const val DESCRIPTION = "description"
 private const val STATUS = "status"

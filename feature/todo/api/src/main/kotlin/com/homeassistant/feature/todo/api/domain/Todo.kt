@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.api.domain
 
+import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import java.time.Instant
@@ -53,12 +54,18 @@ data class Todo(
         TodoChange.Unassign -> copy(assignee = null)
         is TodoChange.Reschedule -> copy(due = change.due)
         TodoChange.ClearDue -> copy(due = null)
+        is TodoChange.ChangeAccess -> withAccess(change.access)
     }
 
     private fun withStatus(next: TodoStatus, at: Instant): Todo = when {
         next == status -> this
         next == TodoStatus.DONE -> copy(status = next, completedAt = at)
         else -> copy(status = next, completedAt = null)
+    }
+
+    private fun withAccess(access: AccessControl): Todo {
+        require(placement is TodoPlacement.TopLevel) { "only a top-level todo has an access of its own" }
+        return copy(placement = TodoPlacement.TopLevel(access))
     }
 
     companion object {

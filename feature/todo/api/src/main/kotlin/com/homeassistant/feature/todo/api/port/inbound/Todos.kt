@@ -38,25 +38,19 @@ interface Todos {
     fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo>
 
     /**
-     * Makes [changes] to the todo [id] in order and returns it.
+     * Makes [changes] to the todo [id] in order, all of them or none, and returns it. [expectedVersion] is the
+     * [Todo.version] the changes were decided on.
      *
      * @throws TodoNotFoundException when [requester] cannot see [id]
-     * @throws AssigneeCannotSeeTodoException when it would be assigned to someone who cannot see it
-     * @throws TodoChangedConcurrentlyException when someone else changed it at the same time
+     * @throws TodoChangedConcurrentlyException when the todo is no longer of [expectedVersion]
+     * @throws PermissionDeniedException when [changes] change its access and [requester] neither created it nor may
+     *   manage the household's todos
+     * @throws InvalidTodoAccessException when [changes] change the access of a subtask, or to one that leaves out
+     *   [requester] or names someone outside their household
+     * @throws AssigneeCannotSeeTodoException when [changes] assign it to someone who cannot see it, or change its
+     *   access so that someone assigned to it or to a subtask under it no longer can
      */
-    fun update(requester: UserId, id: TodoId, changes: List<TodoChange>): Todo
-
-    /**
-     * Lets [access] decide who can see the top-level todo [id] and every subtask under it, and returns the todo.
-     *
-     * @throws TodoNotFoundException when [requester] cannot see [id]
-     * @throws PermissionDeniedException when [requester] neither created it nor may manage the household's todos
-     * @throws InvalidTodoAccessException when [id] is a subtask, or [access] leaves out [requester] or names someone
-     *   outside their household
-     * @throws AssigneeCannotSeeTodoException when someone assigned to it or to a subtask could no longer see it
-     * @throws TodoChangedConcurrentlyException when someone else changed it at the same time
-     */
-    fun changeAccess(requester: UserId, id: TodoId, access: AccessControl): Todo
+    fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo
 
     /**
      * Deletes the todo [id] and every subtask under it.

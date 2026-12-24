@@ -20,7 +20,7 @@ import { useViewActive } from '../../viewActive';
 import { isOutsideHousehold } from '../../api/household';
 import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
-  changeTodo, changeTodoAccess, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoVisibility,
+  changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoVisibility,
 } from '../../api/todos';
 import { OPEN_STATUSES, STATUSES } from './todoOptions';
 
@@ -116,21 +116,32 @@ const topLevel = computed(() => editing.value !== null &&
 /** Saves what the sheet holds, then closes it. */
 const { mutate: save, isPending: saving } = useMutation({
   mutationFn: (form: TodoForm) => submitForm(editing.value!, form),
-  onSuccess: () => {
+  onSuccess: (changed) => {
+    if (changed) showChanged(changed);
     notify(editedTodo.value ? '저장했습니다.' : '추가했습니다.', 'success');
     editing.value = null;
   },
   onError: (failure) => notify(failureMessage(failure, {
     400: MISPLACED_ASSIGNEE,
     403: '공개 범위는 만든 사람이나 관리자만 바꿀 수 있습니다.',
-    409: '다른 사람이 먼저 고쳤습니다. 다시 열어 확인하세요.',
+    412: '다른 사람이 먼저 고쳤습니다. 다시 열어 확인하세요.',
   }), 'danger'),
   onSettled: reloadTodos,
 });
 
-async function submitForm(edited: Editing, form: TodoForm) {
-  if ('todo' in edited) await saveChanges(edited.todo, form);
-  else await createTodo(fieldsOf(form), edited.parentId ? { parentId: edited.parentId } : { access: accessOf(form) });
+/** The changed todo when the sheet edited one, or nothing when it added one or changed nothing. */
+async function submitForm(edited: Editing, form: TodoForm): Promise<Todo | void> {
+  if ('todo' in edited) return saveChanges(edited.todo, form);
+  await createTodo(fieldsOf(form), edited.parentId ? { parentId: edited.parentId } : { access: accessOf(form) });
+}
+
+/** Puts [changed] in the lists at once, so opening it again before they reload edits its latest version. */
+function showChanged(changed: Todo) {
+  const replaced = (todos: Todo[]) => todos.map((todo) => todo.id === changed.id ? changed : todo);
+  queryClient.setQueriesData<{ tops: Todo[]; all: Todo[] }>(
+    { queryKey: TODOS_KEY },
+    (list) => list && { tops: replaced(list.tops), all: replaced(list.all) },
+  );
 }
 
 function reloadTodos() {
@@ -139,8 +150,7 @@ function reloadTodos() {
 
 async function saveChanges(todo: Todo, form: TodoForm) {
   const changes = changesOf(todo, form);
-  if (changes.length > 0) await changeTodo(todo.id, changes);
-  if (todo.access && !sameAccess(todo.access, accessOf(form))) await changeTodoAccess(todo.id, accessOf(form));
+  if (changes.length > 0) return changeTodo(todo, changes);
 }
 
 /** The changes the form makes to [todo], in the order they are applied. */
@@ -154,6 +164,7 @@ function changesOf(todo: Todo, form: TodoForm): TodoChange[] {
     changes.push(form.assigneeId ? { type: 'assign', assigneeId: form.assigneeId } : { type: 'unassign' });
   }
   if (form.due !== (todo.due ?? '')) changes.push(form.due ? { type: 'reschedule', due: form.due } : { type: 'clear-due' });
+  if (todo.access && !sameAccess(todo.access, accessOf(form))) changes.push({ type: 'access', access: accessOf(form) });
   return changes;
 }
 

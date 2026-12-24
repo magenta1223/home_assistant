@@ -113,7 +113,7 @@ class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepository {
 
     /** Whether a Group of [household] already holds a Component whose vector is not of [space] and [dimension]. */
     private fun holdsOtherEmbeddings(household: HouseholdId, space: EmbeddingSpace, dimension: Int): Boolean {
-        val storedDimension = CustomFunction("json_array_length", IntegerColumnType(), ComponentEmbeddingTable.vector)
+        val storedLength = CustomFunction("length", IntegerColumnType(), ComponentEmbeddingTable.vector)
         val other = exists(
             GroupMembershipTable
                 .join(GroupTable, JoinType.INNER, GroupMembershipTable.groupId, GroupTable.id)
@@ -123,7 +123,7 @@ class GroupRepositoryImpl(private val db: SqliteDatabases) : GroupRepository {
                     (GroupTable.householdId eq household.value) and (
                         (ComponentEmbeddingTable.model neq space.model) or
                             (ComponentEmbeddingTable.inputFormat neq space.inputFormat) or
-                            (storedDimension neq dimension)
+                            (storedLength neq EmbeddingVectorCodec.byteLength(dimension))
                         )
                 },
         )

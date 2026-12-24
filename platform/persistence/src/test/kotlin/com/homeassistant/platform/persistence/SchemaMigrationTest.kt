@@ -1,11 +1,14 @@
 package com.homeassistant.platform.persistence
 
+import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.FlywayException
 import java.io.File
 import java.nio.file.Files
 import java.sql.Connection
 import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -13,7 +16,10 @@ class SchemaMigrationTest {
     @Test fun `an empty database is migrated to the latest version without a backup`() = withDirectory { dir ->
         DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
-        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))
+        assertEquals(
+            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"),
+            query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"),
+        )
         assertFalse(dir.resolve("backups").exists())
     }
 
@@ -68,6 +74,71 @@ class SchemaMigrationTest {
         assertEquals(1, dir.resolve("backups").listFiles()!!.size)
     }
 
+    @Test fun `V16 stores every vector as float32 bytes and keeps the rows, schema, indexes, sequence and foreign keys`() = withDirectory { dir ->
+        val file = dir.resolve("home.sqlite")
+        migrateToVersion15(file)
+        execute(file, vectorsOfVersion15(episodeVector = "[1.0]"))
+        val schema = query(file, SCHEMA)
+
+        DatabaseFactory.init(file.path)
+
+        assertEquals(listOf("c1:1:9A99193FCDCC4C3F", "c2:1:9A99193FCDCC4C3F"), query(file,
+            "SELECT cache_key || ':' || component_id || ':' || hex(vector) " +
+                "FROM component_embeddings ORDER BY cache_key"))
+        assertEquals(listOf("e1:7:h:0000803F"), query(file,
+            "SELECT cache_key || ':' || episode_id || ':' || content_hash || ':' || hex(vector) " +
+                "FROM episode_embeddings"))
+        assertEquals(listOf("4:h1:2:9A99193FCDCC4C3F", "5:h1:1:9A99193FCDCC4C3F"), query(file,
+            "SELECT id || ':' || household_id || ':' || revision || ':' || hex(centroid) " +
+                "FROM component_groups ORDER BY id"))
+        // RENAME TO stores the table name quoted; component_groups was already renamed by V5.
+        assertEquals(schema.map {
+            it.replace("vector TEXT NOT NULL", "vector BLOB NOT NULL")
+                .replace("centroid TEXT NOT NULL", "centroid BLOB NOT NULL")
+                .replace("CREATE TABLE component_embeddings ", "CREATE TABLE \"component_embeddings\" ")
+                .replace("CREATE TABLE episode_embeddings ", "CREATE TABLE \"episode_embeddings\" ")
+        }, query(file, SCHEMA))
+        assertEquals(listOf("component_groups:9"),
+            query(file, "SELECT name || ':' || seq FROM sqlite_sequence WHERE name LIKE 'component_groups%'"))
+        assertEquals(emptyList(), query(file, "PRAGMA foreign_key_check"))
+        assertTrue(dir.resolve("backups").listFiles()!!.single().name.startsWith("home-pre-V16-"))
+    }
+
+    @Test fun `a vector V16 cannot convert leaves the database on version 15 with its vectors`() = withDirectory { dir ->
+        val file = dir.resolve("home.sqlite")
+        migrateToVersion15(file)
+        execute(file, vectorsOfVersion15(episodeVector = "[0.6, \"x\"]"))
+        val schema = query(file, SCHEMA)
+
+        assertFailsWith<FlywayException> { DatabaseFactory.init(file.path) }
+
+        assertEquals("15", query(file, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history").single())
+        assertEquals(schema, query(file, SCHEMA))
+        assertEquals(listOf("[0.6,0.8]", "[0.6000000000000001, 0.7999999999999999]"),
+            query(file, "SELECT vector FROM component_embeddings ORDER BY cache_key"))
+        assertTrue(dir.resolve("backups").listFiles()!!.single().name.startsWith("home-pre-V16-"))
+    }
+
+    private fun migrateToVersion15(file: File) {
+        Flyway.configure().dataSource("jdbc:sqlite:${file.path}", null, null).target("15").load().migrate()
+    }
+
+    /**
+     * Household h1 with one Episode, its two Components and their vectors, one written with double coordinates, in
+     * two Groups whose id sequence is ahead of their ids; the Episode's vector is [episodeVector].
+     */
+    private fun vectorsOfVersion15(episodeVector: String) = listOf(
+        "INSERT INTO households VALUES ('h1', 100)",
+        "INSERT INTO episodes VALUES (7, 'alice', 'h1', 'a day out', 'content', 'HOUSEHOLD', 'e7', 400)",
+        "INSERT INTO components VALUES (1, 'went out', 7), (2, 'came back', 7)",
+        "INSERT INTO component_embeddings VALUES ('c1', 1, 'v', 'm', 'f', '[0.6,0.8]')",
+        "INSERT INTO component_embeddings VALUES ('c2', 1, 'v', 'm', 'f', '[0.6000000000000001, 0.7999999999999999]')",
+        "INSERT INTO episode_embeddings VALUES ('e1', 7, 'h', 'm', 'f', '$episodeVector')",
+        "INSERT INTO component_groups VALUES (4, 'h1', 2, '[0.6,0.8]'), (5, 'h1', 1, '[0.6,0.8]')",
+        "UPDATE sqlite_sequence SET seq = 9 WHERE name = 'component_groups'",
+        "INSERT INTO component_group_memberships VALUES (1, 4, 'c1'), (2, 5, 'c2')",
+    )
+
     /**
      * Household h1 with alice and bob joined at the same time (alice registered first), carol in no household, and
      * shared rows written before households stamped them.
@@ -108,5 +179,10 @@ class SchemaMigrationTest {
     private fun withDirectory(block: (File) -> Unit) {
         val dir = Files.createTempDirectory("schema-migration").toFile()
         try { block(dir) } finally { dir.deleteRecursively() }
+    }
+
+    private companion object {
+        const val SCHEMA = "SELECT type || ':' || name || ':' || sql FROM sqlite_master " +
+            "WHERE name NOT LIKE 'sqlite_autoindex%' AND name <> 'flyway_schema_history' ORDER BY name"
     }
 }

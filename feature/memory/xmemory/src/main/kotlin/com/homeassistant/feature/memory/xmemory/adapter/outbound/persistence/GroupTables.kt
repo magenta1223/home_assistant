@@ -8,7 +8,7 @@ internal object ComponentEmbeddingTable : Table("component_embeddings") {
     val version = text("version")
     val model = text("model")
     val inputFormat = text("input_format")
-    val vector = text("vector")
+    val vector = binary("vector")
     override val primaryKey = PrimaryKey(key)
 }
 
@@ -16,7 +16,7 @@ internal object GroupTable : Table("component_groups") {
     val id = integer("id").autoIncrement()
     val householdId = text("household_id").index()
     val revision = long("revision")
-    val centroid = text("centroid")
+    val centroid = binary("centroid")
     override val primaryKey = PrimaryKey(id)
 }
 

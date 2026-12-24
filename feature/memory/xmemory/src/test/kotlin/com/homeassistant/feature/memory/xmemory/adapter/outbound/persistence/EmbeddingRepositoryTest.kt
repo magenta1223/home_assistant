@@ -54,6 +54,17 @@ class EmbeddingRepositoryTest {
         assertTrue(repository.findAll(emptyList()).isEmpty())
     }
 
+    @Test
+    fun `a stored vector is found with the coordinates it was saved with`() = withDatabase { db ->
+        val repository = EpisodeEmbeddingRepositoryImpl(db)
+        val episode = saveEpisode(db, "a")
+        val vector = EmbeddingVector.normalized(listOf(0.1, -0.2, 0.3))
+        val stored = Embedding(EpisodeEmbeddingKey.of(episode.id, episode.content, space), vector)
+        repository.save(stored)
+
+        assertEquals(listOf(stored), repository.findAll(listOf(stored.key)))
+    }
+
     private fun saveEpisode(db: SqliteDatabases, name: String): Episode {
         val record = sources.store("source-$name", SUBMITTER, AccessControl.HOUSEHOLD, source = MemorySourceDescriptor("test", name))
         return EpisodeRepositoryImpl(db).save(EpisodeBatch(

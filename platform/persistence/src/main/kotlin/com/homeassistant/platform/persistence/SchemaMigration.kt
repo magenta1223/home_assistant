@@ -9,8 +9,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Owns the database schema: the versioned SQL migrations under `db/migration` build it and change it, and a database
- * about to be changed is copied to the `backups` folder beside it first.
+ * Owns the database schema: the versioned SQL migrations under `db/migration` and the Kotlin migrations registered
+ * here build it and change it, and a database about to be changed is copied to the `backups` folder beside it first.
  */
 internal object SchemaMigration {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -28,6 +28,7 @@ internal object SchemaMigration {
             .dataSource("jdbc:sqlite:$dbPath", null, null)
             .baselineOnMigrate(true)
             .baselineVersion(BASELINE_VERSION)
+            .javaMigrations(StoreEmbeddingVectorsAsFloat32Blobs())
             .load()
         if (holdsTables(dbPath)) {
             flyway.info().pending().firstOrNull { it.version > BASELINE_VERSION }?.let { backUp(dbPath, it.version) }

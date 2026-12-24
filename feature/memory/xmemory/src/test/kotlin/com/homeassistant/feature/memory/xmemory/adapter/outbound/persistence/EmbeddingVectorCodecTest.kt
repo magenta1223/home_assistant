@@ -1,7 +1,6 @@
 package com.homeassistant.feature.memory.xmemory.adapter.outbound.persistence
 
 import com.homeassistant.feature.memory.xmemory.domain.embedding.EmbeddingVector
-import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -12,12 +11,10 @@ class EmbeddingVectorCodecTest {
         assertEquals(vector, EmbeddingVectorCodec.decode(EmbeddingVectorCodec.encode(vector)))
     }
 
-    @Test fun `a vector stored with double coordinates is read rounded to float32`() {
-        val coordinates = listOf(1.0, 2.0, 3.0).map { it / sqrt(14.0) }
+    @Test fun `a vector is stored as little-endian float32 coordinates`() {
+        val stored = EmbeddingVectorCodec.encode(EmbeddingVector.normalized(listOf(0.6, 0.8)))
 
-        assertEquals(
-            EmbeddingVector.restore(coordinates.map { it.toFloat() }.toFloatArray()),
-            EmbeddingVectorCodec.decode(coordinates.joinToString(",", "[", "]")),
-        )
+        assertEquals("9A99193FCDCC4C3F", stored.joinToString("") { "%02X".format(it) })
+        assertEquals(8, EmbeddingVectorCodec.byteLength(2))
     }
 }

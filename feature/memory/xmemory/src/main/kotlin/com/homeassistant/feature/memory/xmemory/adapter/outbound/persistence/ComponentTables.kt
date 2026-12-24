@@ -22,6 +22,6 @@ internal object EpisodeEmbeddingTable : Table("episode_embeddings") {
     val contentHash = text("content_hash")
     val model = text("model")
     val inputFormat = text("input_format")
-    val vector = text("vector")
+    val vector = binary("vector")
     override val primaryKey = PrimaryKey(key)
 }

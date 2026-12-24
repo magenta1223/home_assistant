@@ -1,5 +1,6 @@
 package com.homeassistant.feature.chat.adapter.outbound.persistence
 
+import com.homeassistant.feature.chat.api.port.inbound.ChatExchange
 import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatSessionConflict
@@ -16,7 +17,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 
-/** Keeps each user's chat sessions, and which one is active, in [db]. */
+/** Keeps each user's chat sessions, which one is active, and the active one's exchanges in [db]. */
 class ChatSessionRepositoryImpl(
     private val db: SqliteDatabases,
 ) : ChatSessionRepository {
@@ -31,7 +32,7 @@ class ChatSessionRepositoryImpl(
             it[createdAt] = now
             it[lastActiveAt] = now
         }[ChatSessionTable.id]
-        ActiveChatSessionTable.deleteWhere { ActiveChatSessionTable.userId eq userId.value }
+        deactivateAll(findActive(ActiveChatSessionTable.userId eq userId.value))
         ActiveChatSessionTable.insert {
             it[ActiveChatSessionTable.userId] = userId.value
             it[sessionId] = id
@@ -40,11 +41,24 @@ class ChatSessionRepositoryImpl(
     }
 
     override fun saveActivity(userId: UserId, sessionId: Int, now: Long): ChatSession = db.write {
-        findActive(isActive(userId, sessionId)).singleOrNull() ?: throw ChatSessionConflict(sessionId)
-        ChatSessionTable.update({ ChatSessionTable.id eq sessionId }) {
-            it[lastActiveAt] = now
+        renewActive(userId, sessionId, now)
+    }
+
+    override fun saveExchange(userId: UserId, sessionId: Int, exchange: ChatExchange, now: Long): ChatSession = db.write {
+        renewActive(userId, sessionId, now).also {
+            ChatExchangeTable.insert {
+                it[ChatExchangeTable.sessionId] = sessionId
+                it[question] = exchange.question
+                it[answer] = exchange.answer
+            }
         }
-        sessionRow(sessionId).toSession()
+    }
+
+    override fun findExchanges(sessionId: Int): List<ChatExchange> = db.read {
+        ChatExchangeTable.selectAll()
+            .where { ChatExchangeTable.sessionId eq sessionId }
+            .orderBy(ChatExchangeTable.id)
+            .map { ChatExchange(it[ChatExchangeTable.question], it[ChatExchangeTable.answer]) }
     }
 
     override fun deleteActive(userId: UserId, sessionId: Int): ChatSession? = db.write {
@@ -55,10 +69,20 @@ class ChatSessionRepositoryImpl(
         deactivateAll(findActive(ChatSessionTable.lastActiveAt lessEq beforeInclusive))
     }
 
-    /** Takes each of [sessions] out of the active sessions and returns them. */
+    /** Marks [userId]'s active session [sessionId] active at [now] and returns it. */
+    private fun renewActive(userId: UserId, sessionId: Int, now: Long): ChatSession {
+        findActive(isActive(userId, sessionId)).singleOrNull() ?: throw ChatSessionConflict(sessionId)
+        ChatSessionTable.update({ ChatSessionTable.id eq sessionId }) {
+            it[lastActiveAt] = now
+        }
+        return sessionRow(sessionId).toSession()
+    }
+
+    /** Takes each of [sessions] out of the active sessions, deletes their exchanges and returns them. */
     private fun deactivateAll(sessions: List<ChatSession>): List<ChatSession> =
         sessions.onEach { session ->
             ActiveChatSessionTable.deleteWhere { isActive(session.userId, session.id) }
+            ChatExchangeTable.deleteWhere { sessionId eq session.id }
         }
 
     private fun findActive(condition: Op<Boolean>): List<ChatSession> =

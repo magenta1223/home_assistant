@@ -21,15 +21,18 @@ internal const val ROUTE_EPISODE_CONVERSATION_SESSION = "/api/episode/conversati
 /**
  * Answers the authenticated user's question with [episodeChat]. An empty or overlong question is rejected with 400,
  * and a chat that cannot answer is reported with 503. [ROUTE_EPISODE_CONVERSATION_SESSION] readies the user's
- * conversation before the first question, answered with 204, or 503 when it cannot be started.
+ * conversation before the first question and answers with what was said in it, or 503 when it cannot be started.
  */
 fun Route.chatRoutes(
     episodeChat: Chat,
 ) {
     post(ROUTE_EPISODE_CONVERSATION_SESSION) {
         val userId = call.authenticatedUserId()
-        when (withContext(Dispatchers.IO) { episodeChat.prepareSession(userId) }) {
-            ChatSessionResult.Ready -> call.respond(HttpStatusCode.NoContent)
+        when (val session = withContext(Dispatchers.IO) { episodeChat.prepareSession(userId) }) {
+            is ChatSessionResult.Ready -> call.respond(
+                HttpStatusCode.OK,
+                HttpChatSessionResponse(session.exchanges.map { HttpChatExchange(it.question, it.answer) }),
+            )
             ChatSessionResult.Unavailable -> call.respondConversationUnavailable()
         }
     }
@@ -77,6 +80,17 @@ internal data class HttpChatRequest(
 
 @Serializable
 internal data class HttpChatResponse(
+    val answer: String,
+)
+
+@Serializable
+internal data class HttpChatSessionResponse(
+    val exchanges: List<HttpChatExchange>,
+)
+
+@Serializable
+internal data class HttpChatExchange(
+    val question: String,
     val answer: String,
 )
 

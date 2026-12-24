@@ -6,7 +6,8 @@ import com.homeassistant.sharedkernel.UserId
 interface Chat {
     /**
      * Readies [userId]'s conversation before they ask, so their first question does not wait for it to start; an
-     * active conversation is kept. [ChatSessionResult.Unavailable] when it cannot be started now.
+     * active conversation is kept and returned with what was said in it. [ChatSessionResult.Unavailable] when it cannot
+     * be started now.
      */
     fun prepareSession(userId: UserId): ChatSessionResult
 

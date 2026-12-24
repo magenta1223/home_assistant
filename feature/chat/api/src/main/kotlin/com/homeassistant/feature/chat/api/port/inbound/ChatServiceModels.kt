@@ -16,8 +16,12 @@ sealed interface ChatResult {
     data object Failed : ChatResult
 }
 
+/** A question of the user and the answer it got. */
+data class ChatExchange(val question: String, val answer: String)
+
 /** Whether the user's conversation could be readied for their questions. */
 sealed interface ChatSessionResult {
-    data object Ready : ChatSessionResult
+    /** The conversation continues from [exchanges], oldest first; a new one has none. */
+    data class Ready(val exchanges: List<ChatExchange>) : ChatSessionResult
     data object Unavailable : ChatSessionResult
 }

@@ -1,0 +1,3 @@
+-- What was said in an active chat session, so a reopened conversation shows what its answers build on.
+CREATE TABLE chat_exchanges (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, CONSTRAINT fk_chat_exchanges_session_id__id FOREIGN KEY (session_id) REFERENCES chat_sessions(id) ON DELETE RESTRICT ON UPDATE RESTRICT, CONSTRAINT chk_chat_exchanges_signed_integer_id CHECK (id BETWEEN -2147483648 AND 2147483647), CONSTRAINT chk_chat_exchanges_signed_integer_session_id CHECK (session_id BETWEEN -2147483648 AND 2147483647));
+CREATE INDEX chat_exchanges_session_id ON chat_exchanges (session_id);

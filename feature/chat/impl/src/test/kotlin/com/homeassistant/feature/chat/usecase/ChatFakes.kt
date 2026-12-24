@@ -1,5 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
+import com.homeassistant.feature.chat.api.port.inbound.ChatExchange
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatGatewayResult
 import com.homeassistant.feature.chat.port.outbound.ChatId
@@ -58,6 +59,7 @@ internal class RecordingSessionStore(
     private val events: MutableList<String>? = null,
 ) : ChatSessionRepository {
     private val activeSessions = mutableMapOf<UserId, ChatSession>()
+    private val exchanges = mutableMapOf<Int, List<ChatExchange>>()
     private var nextSessionId = 1
 
     override fun findActiveByUser(userId: UserId): ChatSession? = activeSessions[userId]
@@ -80,10 +82,20 @@ internal class RecordingSessionStore(
         return active.copy(lastActiveAt = now).also { activeSessions[userId] = it }
     }
 
+    override fun saveExchange(userId: UserId, sessionId: Int, exchange: ChatExchange, now: Long): ChatSession =
+        saveActivity(userId, sessionId, now).also { exchanges[sessionId] = findExchanges(sessionId) + exchange }
+
+    override fun findExchanges(sessionId: Int): List<ChatExchange> = exchanges[sessionId].orEmpty()
+
     override fun deleteActive(userId: UserId, sessionId: Int): ChatSession? =
-        activeSessions[userId]?.takeIf { it.id == sessionId }?.also { activeSessions.remove(userId) }
+        activeSessions[userId]?.takeIf { it.id == sessionId }?.also(::deactivate)
 
     override fun deleteActiveIdleSince(beforeInclusive: Long): List<ChatSession> =
         activeSessions.values.filter { it.lastActiveAt <= beforeInclusive }
-            .onEach { activeSessions.remove(it.userId) }
+            .onEach(::deactivate)
+
+    private fun deactivate(session: ChatSession) {
+        activeSessions.remove(session.userId)
+        exchanges.remove(session.id)
+    }
 }

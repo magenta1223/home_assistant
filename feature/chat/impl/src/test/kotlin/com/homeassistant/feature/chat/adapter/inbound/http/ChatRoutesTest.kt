@@ -1,6 +1,7 @@
 package com.homeassistant.feature.chat.adapter.inbound.http
 
 import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ChatExchange
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
@@ -114,15 +115,22 @@ class ChatRoutesTest {
     }
 
     @Test
-    fun `preparing the conversation answers no content for the authenticated user`() = testApplication {
-        val conversation = RecordingChat(ChatResult.AnswerReady("unused"))
+    fun `preparing the conversation answers what was said in the authenticated user's session`() = testApplication {
+        val conversation = RecordingChat(
+            ChatResult.AnswerReady("unused"),
+            ChatSessionResult.Ready(listOf(ChatExchange("질문", "답"))),
+        )
         application {
             configureTestRoutes(conversation)
         }
 
         val response = client.post(ROUTE_EPISODE_CONVERSATION_SESSION) { bearerAuth(API_TOKEN) }
 
-        assertEquals(HttpStatusCode.NoContent, response.status)
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(
+            JsonSerializer.json.parseToJsonElement("""{"exchanges":[{"question":"질문","answer":"답"}]}"""),
+            JsonSerializer.json.parseToJsonElement(response.bodyAsText()),
+        )
         assertEquals(listOf(UserId("member-1")), conversation.preparedUsers)
     }
 
@@ -156,7 +164,7 @@ class ChatRoutesTest {
 
     private class RecordingChat(
         private val result: ChatResult,
-        private val sessionResult: ChatSessionResult = ChatSessionResult.Ready,
+        private val sessionResult: ChatSessionResult = ChatSessionResult.Ready(emptyList()),
     ) : Chat {
         val requests = mutableListOf<ChatRequest>()
         val preparedUsers = mutableListOf<UserId>()

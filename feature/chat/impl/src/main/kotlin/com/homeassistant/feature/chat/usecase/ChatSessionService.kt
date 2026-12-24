@@ -1,5 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
+import com.homeassistant.feature.chat.api.port.inbound.ChatExchange
 import com.homeassistant.feature.chat.port.inbound.ExpireIdleChats
 import com.homeassistant.feature.chat.port.outbound.ChatGateway
 import com.homeassistant.feature.chat.port.outbound.ChatId
@@ -28,15 +29,13 @@ class ChatSessionService(
     @Synchronized
     fun resumeOrStart(userId: UserId): ChatSession? = resume(userId) ?: start(userId)
 
-    /** [session] renewed now, or null when it stopped being active meanwhile. */
-    fun renew(session: ChatSession): ChatSession? =
-        runCatching { sessions.saveActivity(session.userId, session.id, clock.millis()) }.fold(
-            onSuccess = { it },
-            onFailure = { error ->
-                if (error !is ChatSessionConflict) throw error
-                null
-            },
-        )
+    /** Keeps [exchange] in [session] and renews it now, unless the session stopped being active meanwhile. */
+    fun record(session: ChatSession, exchange: ChatExchange) {
+        whileActive { sessions.saveExchange(session.userId, session.id, exchange, clock.millis()) }
+    }
+
+    /** What was said in [session] so far, oldest first. */
+    fun exchangesOf(session: ChatSession): List<ChatExchange> = sessions.findExchanges(session.id)
 
     /** Deactivates [session], ends its provider chat and revokes its token, unless the idle expiry already did. */
     @Synchronized
@@ -63,8 +62,17 @@ class ChatSessionService(
             release(active)
             return null
         }
-        return renew(active)?.also { log.info("Episode conversation sessionMode=resume") }
+        return whileActive { sessions.saveActivity(userId, active.id, clock.millis()) }
+            ?.also { log.info("Episode conversation sessionMode=resume") }
     }
+
+    /** The session [save] changed, or null when it stopped being active meanwhile. */
+    private fun whileActive(save: () -> ChatSession): ChatSession? =
+        try {
+            save()
+        } catch (_: ChatSessionConflict) {
+            null
+        }
 
     /**
      * A new provider chat, looking context up with the user's token, made the user's active session, or null when that

@@ -37,8 +37,8 @@ sequenceDiagram
     Chat->>Prompt: build(question)
     Chat->>Gateway: chat(chatId, ChatTurn(prompt, contextToken))
     alt turn 성공
-        Chat->>Session: renew(session)
-        Session->>Sessions: save(Renewal)
+        Chat->>Session: record(session, exchange)
+        Session->>Sessions: saveExchange(exchange)
         Chat-->>HTTP: AnswerReady
     else turn 실패
         Chat->>Session: release(session)
@@ -47,6 +47,23 @@ sequenceDiagram
         Chat-->>HTTP: Failed
     end
     Chat->>Grants: revoke(contextToken)
+```
+
+## 화면을 열 때 이전 대화
+
+```mermaid
+sequenceDiagram
+    participant HTTP as Authenticated HTTP adapter
+    participant Chat as ChatService
+    participant Session as ChatSessionService
+    participant Sessions as ChatSessionRepository
+
+    HTTP->>Chat: prepareSession(userId)
+    Chat->>Session: resumeOrStart(userId)
+    Session-->>Chat: session
+    Chat->>Session: exchangesOf(session)
+    Session->>Sessions: findExchanges(sessionId)
+    Chat-->>HTTP: Ready(exchanges)
 ```
 
 ## Turn 중 memory 조회
@@ -99,6 +116,8 @@ sequenceDiagram
 ## 규칙
 
 - 10분 idle lease가 지난 conversation은 즉시 비활성화하고 provider 자원을 해제하며 다시 재개하지 않는다.
+- session의 질문과 답(`ChatExchange`)은 session이 활성인 동안만 보관하고 비활성화할 때 함께 지운다. 실패한 질문은
+  보관하지 않는다.
 - 비활성화된 session의 provider chat 종료가 실패하면 로그만 남기고 나머지를 계속 처리한다.
 - context token은 turn마다 발급하고 turn이 끝나면 성공·실패와 관계없이 폐기한다. token은 발급받은 사용자만 가리키므로
   agent는 사용자를 직접 지정하지 않는다.

@@ -20,6 +20,6 @@ class ChatSchemaTest {
     }
 
     private companion object {
-        val CHAT_TABLES = arrayOf(ChatSessionTable, ActiveChatSessionTable)
+        val CHAT_TABLES = arrayOf(ChatSessionTable, ActiveChatSessionTable, ChatExchangeTable)
     }
 }

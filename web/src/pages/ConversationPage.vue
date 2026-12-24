@@ -18,19 +18,27 @@ const router = useRouter();
 const layout = ref<InstanceType<typeof PageLayout> | null>(null);
 const question = ref('');
 const sending = ref(false);
-const messages = ref<Message[]>([
-  { speaker: 'assistant', text: '기억에 관해 궁금한 내용을 물어보세요. 마지막 대화 후 10분 동안 문맥이 이어집니다.' },
-]);
+const messages = ref<Message[]>([]);
 const preparation = ref<'preparing' | 'ready' | 'failed'>('preparing');
 const canSend = computed(() => preparation.value === 'ready' && !sending.value && question.value.trim() !== '');
 
 onIonViewWillEnter(prepare);
 
-/** Readies the conversation; questions are sent only once it is ready. A caller in no household is sent to join one. */
+/**
+ * Readies the conversation; questions are sent only once it is ready. A page with no messages, such as a reloaded one,
+ * shows what was said in it so far. A caller in no household is sent to join one.
+ */
 async function prepare() {
   preparation.value = 'preparing';
   try {
-    await prepareConversation();
+    const exchanges = await prepareConversation();
+    if (messages.value.length === 0) {
+      messages.value = exchanges.flatMap(({ question, answer }): Message[] => [
+        { speaker: 'user', text: question },
+        { speaker: 'assistant', text: answer },
+      ]);
+      await showNewest();
+    }
     preparation.value = 'ready';
   } catch (error) {
     preparation.value = 'failed';
@@ -89,6 +97,9 @@ async function showNewest() {
 <template>
   <page-layout ref="layout" title="대화">
     <div class="messages" role="log" aria-live="polite">
+      <div class="message assistant">
+        <div class="bubble">기억에 관해 궁금한 내용을 물어보세요. 마지막 대화 후 10분 동안 문맥이 이어집니다.</div>
+      </div>
       <div v-for="(message, index) in messages" :key="index" class="message" :class="[message.speaker, message.state]">
         <div class="bubble">{{ message.text }}</div>
       </div>

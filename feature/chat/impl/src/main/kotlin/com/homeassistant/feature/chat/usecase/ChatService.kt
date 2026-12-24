@@ -1,6 +1,7 @@
 package com.homeassistant.feature.chat.usecase
 
 import com.homeassistant.feature.chat.api.port.inbound.Chat
+import com.homeassistant.feature.chat.api.port.inbound.ChatExchange
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
@@ -25,22 +26,24 @@ class ChatService(
 ) : Chat {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    /** Starts the user's session ahead of the first question, or renews the active one. */
-    override fun prepareSession(userId: UserId): ChatSessionResult =
-        if (sessions.resumeOrStart(userId) == null) ChatSessionResult.Unavailable else ChatSessionResult.Ready
+    /** Starts the user's session ahead of the first question, or renews the active one and returns what was said in it. */
+    override fun prepareSession(userId: UserId): ChatSessionResult {
+        val session = sessions.resumeOrStart(userId) ?: return ChatSessionResult.Unavailable
+        return ChatSessionResult.Ready(sessions.exchangesOf(session))
+    }
 
     /** Lets the provider look up the user's context during the turn with the user's token. */
     override fun answer(request: ChatRequest): ChatResult {
         val session = sessions.resumeOrStart(request.userId) ?: return ChatResult.Failed
-        val prompt = ChatPromptBuilder.build(request.question)
-        return converse(session, ChatTurn(prompt, grants.getOrIssueToken(request.userId)))
+        return converse(session, request.question)
     }
 
     /**
-     * The provider's answer to [turn] in [session]; the session is renewed on success, released on failure, and kept as
-     * it is while it is still answering an earlier turn, so that answer is not cut off.
+     * The provider's answer to [question] in [session]; the session keeps both on success, is released on failure, and
+     * stays as it is while it is still answering an earlier turn, so that answer is not cut off.
      */
-    private fun converse(session: ChatSession, turn: ChatTurn): ChatResult {
+    private fun converse(session: ChatSession, question: String): ChatResult {
+        val turn = ChatTurn(ChatPromptBuilder.build(question), grants.getOrIssueToken(session.userId))
         val startedAt = System.nanoTime()
         val result = chatGateway.chat(session.chatId, turn)
         log.info(
@@ -55,7 +58,7 @@ class ChatService(
                 ChatResult.Failed
             }
             is ChatGatewayResult.Success -> {
-                sessions.renew(session)
+                sessions.record(session, ChatExchange(question, result.answer))
                 ChatResult.AnswerReady(result.answer)
             }
         }

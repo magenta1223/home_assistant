@@ -1,5 +1,6 @@
 package com.homeassistant.feature.chat.usecase
 
+import com.homeassistant.feature.chat.api.port.inbound.ChatExchange
 import com.homeassistant.feature.chat.api.port.inbound.ChatRequest
 import com.homeassistant.feature.chat.api.port.inbound.ChatResult
 import com.homeassistant.feature.chat.api.port.inbound.ChatSessionResult
@@ -35,7 +36,7 @@ class ChatServiceTest {
         val client = RecordingChatGateway()
         val handler = handler(store, client)
 
-        assertEquals(ChatSessionResult.Ready, handler.prepareSession(USER_ID))
+        assertEquals(ChatSessionResult.Ready(emptyList()), handler.prepareSession(USER_ID))
         handler.answer(REQUEST)
 
         assertEquals(listOf("new-thread-1"), client.createdThreadIds)
@@ -49,10 +50,31 @@ class ChatServiceTest {
         }
         val client = RecordingChatGateway()
 
-        assertEquals(ChatSessionResult.Ready, handler(store, client).prepareSession(USER_ID))
+        assertEquals(ChatSessionResult.Ready(emptyList()), handler(store, client).prepareSession(USER_ID))
 
         assertEquals(emptyList(), client.createdThreadIds)
         assertEquals(NOW, store.findActiveByUser(USER_ID)?.lastActiveAt)
+    }
+
+    @Test
+    fun `preparing again returns what was said in the session, oldest first`() {
+        val handler = handler(RecordingSessionStore(), RecordingChatGateway())
+        handler.answer(REQUEST)
+        handler.answer(ChatRequest(USER_ID, "follow up"))
+
+        assertEquals(
+            ChatSessionResult.Ready(
+                listOf(ChatExchange("question", "grounded answer"), ChatExchange("follow up", "grounded answer")),
+            ),
+            handler.prepareSession(USER_ID),
+        )
+    }
+
+    @Test
+    fun `an answer that comes after its session expired is still given`() {
+        val store = RecordingSessionStore(expireOnRenewal = true)
+
+        assertEquals(ChatResult.AnswerReady("grounded answer"), handler(store, RecordingChatGateway()).answer(REQUEST))
     }
 
     @Test

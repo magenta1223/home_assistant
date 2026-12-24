@@ -16,3 +16,11 @@ internal object ActiveChatSessionTable : Table("chat_active_sessions") {
     val sessionId = integer("session_id").references(ChatSessionTable.id)
     override val primaryKey = PrimaryKey(userId)
 }
+
+internal object ChatExchangeTable : Table("chat_exchanges") {
+    val id = integer("id").autoIncrement()
+    val sessionId = integer("session_id").references(ChatSessionTable.id).index()
+    val question = text("question")
+    val answer = text("answer")
+    override val primaryKey = PrimaryKey(id)
+}

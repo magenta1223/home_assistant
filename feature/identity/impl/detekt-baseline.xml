@@ -25,7 +25,7 @@
     <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;PermissionDeniedException> { service.changeRole(SEUNGMIN.userId, SEUNGMIN.userId, HouseholdRole.ADMIN) }</ID>
     <ID>MaxLineLength:HouseholdServiceTest.kt:HouseholdServiceTest$assertFailsWith&lt;PermissionDeniedException> { service.revokeInvitation(SEUNGMIN.userId, invitation.invitationId) }</ID>
     <ID>MaxLineLength:HttpLoginRoutes.kt:call.issueSessionCookie(withContext(Dispatchers.IO) { authentication.login(request.name, request.password()) })</ID>
-    <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$assertEquals(HttpStatusCode.NoContent, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)</ID>
+    <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$JsonSerializer.json.parseToJsonElement(session.bodyAsText()).jsonObject.getValue("canManageMembers").jsonPrimitive.boolean</ID>
     <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$assertEquals(HttpStatusCode.Unauthorized, client.get(HTTP_SESSION_ROUTE) { header(HttpHeaders.Cookie, cookie) }.status)</ID>
     <ID>MaxLineLength:HttpLoginRoutesTest.kt:HttpLoginRoutesTest$configureHttpAuthentication(mapOf(HttpApiKeyConfig.hash(API_KEY) to MACHINE.userId), authentication::resolveSession)</ID>
     <ID>MaxLineLength:IdentitySchemaTest.kt:IdentitySchemaTest$assertEquals(emptyList(), db.write { MigrationUtils.statementsRequiredForDatabaseMigration(*IDENTITY_TABLES) })</ID>

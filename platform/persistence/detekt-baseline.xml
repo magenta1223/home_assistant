@@ -4,7 +4,7 @@
   <CurrentIssues>
     <ID>MaxLineLength:SchemaMigration.kt:SchemaMigration$statement.executeQuery("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table')").use { it.getBoolean(1) }</ID>
     <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$@Test</ID>
-    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))</ID>
+    <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"), query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"))</ID>
     <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("1:4"), query(file, "SELECT component_id || ':' || group_id FROM component_group_memberships"))</ID>
     <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("3:h1:HOUSEHOLD"), query(file, "SELECT id || ':' || household_id || ':' || visibility FROM source_import_jobs"))</ID>
     <ID>MaxLineLength:SchemaMigrationTest.kt:SchemaMigrationTest$assertEquals(listOf("episodes:9"), query(file, "SELECT name || ':' || seq FROM sqlite_sequence WHERE name = 'episodes'"))</ID>

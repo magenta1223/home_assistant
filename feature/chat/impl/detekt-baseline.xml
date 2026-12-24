@@ -3,10 +3,15 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>MaxLineLength:AgentChatGateway.kt:AgentChatGateway$*</ID>
+    <ID>MaxLineLength:ChatGateway.kt:ChatGateway$/** Sends [turn] to [chatId] and returns the provider's answer, resuming the chat with the turn's token if needed. */</ID>
+    <ID>MaxLineLength:ChatGateway.kt:ChatGateway$/** Starts a chat whose provider looks context up as the user [contextToken] stands for, ready for its first turn. */</ID>
+    <ID>MaxLineLength:ChatService.kt:ChatService$/** Starts the user's session ahead of the first question, or renews the active one and returns what was said in it. */</ID>
+    <ID>MaxLineLength:ChatSessionRepositoryImpl.kt:ChatSessionRepositoryImpl$override</ID>
     <ID>MaxLineLength:ChatSessionService.kt:ChatSessionService$/** The user's active session renewed now, or a new one when there is none or it was idle; null when starting failed. */</ID>
     <ID>NewLineAtEndOfFile:AgentChatGateway.kt:com.homeassistant.feature.chat.adapter.outbound.agent.AgentChatGateway.kt</ID>
     <ID>NewLineAtEndOfFile:ChatContextToolAccess.kt:com.homeassistant.feature.chat.adapter.inbound.mcp.ChatContextToolAccess.kt</ID>
     <ID>NewLineAtEndOfFile:IdleChatExpiryWorker.kt:com.homeassistant.feature.chat.adapter.inbound.scheduler.IdleChatExpiryWorker.kt</ID>
     <ID>ReturnCount:ChatSessionService.kt:ChatSessionService$private fun resume(userId: UserId): ChatSession?</ID>
+    <ID>TooManyFunctions:ChatSessionRepositoryImpl.kt:ChatSessionRepositoryImpl : ChatSessionRepository</ID>
   </CurrentIssues>
 </SmellBaseline>

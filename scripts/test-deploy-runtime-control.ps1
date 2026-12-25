@@ -5,6 +5,7 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot "deploy-runtime-control.ps1")
 
 $testsPassed = 0
+$testDirectories = [System.Collections.Generic.List[string]]::new()
 
 function Assert-Equal {
     param(
@@ -59,6 +60,51 @@ function New-TestProcess {
         ExecutablePath = "$Repository\runtime\process-$ProcessId.exe"
         CommandLine = "$Repository\runtime\process-$ProcessId.exe serve"
     }
+}
+
+function New-TestDirectory {
+    $path = Join-Path ([System.IO.Path]::GetTempPath()) "deploy-test-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Path $path | Out-Null
+    $script:testDirectories.Add($path)
+    return $path
+}
+
+function New-TestRelease {
+    param(
+        [Parameter(Mandatory = $true)][string]$ReleasesPath,
+        [Parameter(Mandatory = $true)][string]$Sha,
+        [datetime]$CreatedAt = [DateTime]::UtcNow
+    )
+
+    $release = New-Item -ItemType Directory -Path (Join-Path $ReleasesPath $Sha) -Force
+    Set-Content -LiteralPath (Join-Path $release.FullName "release.txt") -Value $Sha
+    $release.CreationTimeUtc = $CreatedAt
+}
+
+function Get-CurrentReleaseSha {
+    param([Parameter(Mandatory = $true)][string]$CurrentPath)
+
+    return (Get-Content -LiteralPath (Join-Path $CurrentPath "release.txt")).Trim()
+}
+
+function Install-TestRelease {
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$Sha,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$PreviousSha,
+        [Parameter(Mandatory = $true)][scriptblock]$TestHealth,
+        [Parameter(Mandatory = $true)][hashtable]$State
+    )
+
+    Install-Release `
+        -ReleasesPath (Join-Path $Root "releases") `
+        -CurrentPath (Join-Path $Root "current") `
+        -Sha $Sha `
+        -PreviousSha $PreviousSha `
+        -StopRuntime { } `
+        -StartRuntime { $State.Starts++ }.GetNewClosure() `
+        -TestHealth $TestHealth `
+        -WriteLog { param([string]$Message) }
 }
 
 Invoke-Test "selects only the root of one runtime process tree" {
@@ -249,6 +295,68 @@ Invoke-Test "reports recovery failure when health remains unavailable" {
             -TestHealth { return $false } `
             -WriteLog { param([string]$Message) }
     }
+}
+
+Invoke-Test "runs the new release when it becomes healthy" {
+    $root = New-TestDirectory
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "old"
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "new"
+    Switch-CurrentRelease -CurrentPath "$root\current" -ReleasePath "$root\releases\old"
+    $state = @{ Starts = 0 }
+
+    Install-TestRelease -Root $root -Sha "new" -PreviousSha "old" -TestHealth { return $true } -State $state
+
+    Assert-Equal "new" (Get-CurrentReleaseSha -CurrentPath "$root\current") "The new release should run."
+    Assert-Equal 1 $state.Starts "The runtime should start once."
+}
+
+Invoke-Test "rolls back to the previous release when the new one is unhealthy" {
+    $root = New-TestDirectory
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "old"
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "new"
+    Switch-CurrentRelease -CurrentPath "$root\current" -ReleasePath "$root\releases\old"
+    $state = @{ Starts = 0 }
+    $testHealth = { return $state.Starts -gt 1 }.GetNewClosure()
+
+    Assert-Throws -Pattern "Release new did not become healthy. Rolled back to old." -Operation {
+        Install-TestRelease -Root $root -Sha "new" -PreviousSha "old" -TestHealth $testHealth -State $state
+    }
+
+    Assert-Equal "old" (Get-CurrentReleaseSha -CurrentPath "$root\current") "The previous release should run."
+    Assert-Equal 2 $state.Starts "The runtime should start again from the previous release."
+}
+
+Invoke-Test "restarts the failed release when there is no previous one" {
+    $root = New-TestDirectory
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "new"
+    $state = @{ Starts = 0 }
+
+    Assert-Throws -Pattern "*Recovery did not become healthy." -Operation {
+        Install-TestRelease -Root $root -Sha "new" -PreviousSha "" -TestHealth { return $false } -State $state
+    }
+
+    Assert-Equal "new" (Get-CurrentReleaseSha -CurrentPath "$root\current") "The failed release should be restarted."
+    Assert-Equal 2 $state.Starts "The runtime should be started again."
+}
+
+Invoke-Test "keeps the named releases and fills the count with the newest others" {
+    $root = New-TestDirectory
+    $now = [DateTime]::UtcNow
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "current" -CreatedAt $now.AddDays(-9)
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "previous" -CreatedAt $now.AddDays(-8)
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "oldest" -CreatedAt $now.AddDays(-7)
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "older" -CreatedAt $now.AddDays(-6)
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "newest" -CreatedAt $now.AddDays(-5)
+
+    Remove-OldReleases -ReleasesPath "$root\releases" -Count 3 -Keep @("current", "previous")
+
+    $remaining = (Get-ChildItem -LiteralPath "$root\releases" -Directory | Sort-Object Name).Name -join ","
+    Assert-Equal "current,newest,previous" $remaining "Only the kept releases and the newest one should remain."
+}
+
+foreach ($directory in $testDirectories) {
+    # rmdir removes the current junction without following it.
+    & cmd.exe /c rmdir /s /q "$directory"
 }
 
 Write-Host "$testsPassed deployment runtime control tests passed."

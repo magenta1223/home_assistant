@@ -21,10 +21,11 @@ $deployDirectory = Join-Path $repository "runtime\deploy"
 $logPath = Join-Path $deployDirectory "deploy.log"
 $lockPath = Join-Path $deployDirectory "deploy.lock"
 $deployedShaPath = Join-Path $deployDirectory "deployed-sha.txt"
+$releasesPath = Join-Path $repository "runtime\releases"
+$currentPath = Join-Path $repository "runtime\current"
 $gradle = Join-Path $repository "gradlew.bat"
 $lockHandle = $null
 $exitCode = 0
-$runtimeRecoveryRequired = $false
 
 New-Item -ItemType Directory -Path $deployDirectory -Force | Out-Null
 
@@ -64,6 +65,9 @@ function Invoke-Git {
     return Invoke-LoggedCommand -FilePath "git" -Arguments (@("-C", $repository) + $Arguments)
 }
 
+$stopRuntime = {
+    Stop-RuntimeTask -TaskName $RuntimeTaskName -Ports $RuntimePorts -Repository $repository -WriteLog $writeLog
+}
 $startRuntime = { Start-RuntimeTask -TaskName $RuntimeTaskName -WriteLog $writeLog }
 $testHealth = { Test-Health -HealthUrl $HealthUrl -TimeoutSeconds $HealthTimeoutSeconds -WriteLog $writeLog }
 
@@ -129,44 +133,33 @@ try {
         Pop-Location
     }
 
-    $runtimeRecoveryRequired = $true
-    Stop-RuntimeTask -TaskName $RuntimeTaskName -Ports $RuntimePorts -Repository $repository -WriteLog $writeLog
-
     Push-Location -LiteralPath $repository
     try {
         $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", ":app:installDist")
     } finally {
         Pop-Location
     }
+    Publish-Release -InstallPath (Join-Path $repository "app\build\install\app") -ReleasesPath $releasesPath -Sha $localSha
 
-    & $startRuntime
-
-    if (-not (& $testHealth)) {
-        throw "Scheduled task '$RuntimeTaskName' did not become healthy within $HealthTimeoutSeconds seconds."
-    }
-    $runtimeRecoveryRequired = $false
+    Install-Release `
+        -ReleasesPath $releasesPath `
+        -CurrentPath $currentPath `
+        -Sha $localSha `
+        -PreviousSha $deployedSha `
+        -StopRuntime $stopRuntime `
+        -StartRuntime $startRuntime `
+        -TestHealth $testHealth `
+        -WriteLog $writeLog
 
     $temporaryShaPath = "$deployedShaPath.tmp"
     Set-Content -LiteralPath $temporaryShaPath -Value $localSha -Encoding ASCII
     Move-Item -LiteralPath $temporaryShaPath -Destination $deployedShaPath -Force
+    Remove-OldReleases -ReleasesPath $releasesPath -Count 3 -Keep @($localSha, $deployedSha)
     & $writeLog "Deployment completed successfully: $localSha"
 } catch {
     $exitCode = 1
-    $deploymentFailure = $_
-    if ($runtimeRecoveryRequired) {
-        try {
-            Restore-RuntimeAfterFailure `
-                -RuntimeTaskName $RuntimeTaskName `
-                -GetTaskState { (Get-RuntimeTask -TaskName $RuntimeTaskName).State.ToString() } `
-                -StartTask $startRuntime `
-                -TestHealth $testHealth `
-                -WriteLog $writeLog
-        } catch {
-            & $writeLog "Runtime recovery failed: $($_.Exception.Message)"
-        }
-    }
-    & $writeLog "Deployment failed: $($deploymentFailure.Exception.Message)"
-    Write-Error $deploymentFailure
+    & $writeLog "Deployment failed: $($_.Exception.Message)"
+    Write-Error $_
 } finally {
     if ($null -ne $lockHandle) {
         $lockHandle.Dispose()

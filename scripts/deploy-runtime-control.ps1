@@ -94,13 +94,13 @@ function Restore-RuntimeAfterFailure {
 
     $state = & $GetTaskState
     if ($state -ne "Running") {
-        & $WriteLog "Recovering scheduled task '$RuntimeTaskName' after a failed deployment or restart."
+        & $WriteLog "Recovering scheduled task '$RuntimeTaskName' after a failed restart."
         & $StartTask
     }
     if (-not (& $TestHealth)) {
         throw "Scheduled task '$RuntimeTaskName' recovery did not become healthy."
     }
-    & $WriteLog "Scheduled task '$RuntimeTaskName' recovered after a failed deployment or restart."
+    & $WriteLog "Scheduled task '$RuntimeTaskName' recovered after a failed restart."
 }
 
 # Writes a timestamped line to the console and to the deployment log.
@@ -226,4 +226,119 @@ function Start-RuntimeTask {
 
     & $WriteLog "Starting scheduled task '$TaskName'."
     Start-ScheduledTask -TaskName $TaskName -TaskPath "\"
+}
+
+# Copies the installed distribution to the release folder of the commit, replacing an earlier copy of it.
+function Publish-Release {
+    param(
+        [Parameter(Mandatory = $true)][string]$InstallPath,
+        [Parameter(Mandatory = $true)][string]$ReleasesPath,
+        [Parameter(Mandatory = $true)][string]$Sha
+    )
+
+    $releasePath = Join-Path $ReleasesPath $Sha
+    if (Test-Path -LiteralPath $releasePath) {
+        Remove-Item -LiteralPath $releasePath -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $ReleasesPath -Force | Out-Null
+    Copy-Item -LiteralPath $InstallPath -Destination $releasePath -Recurse
+}
+
+# Points the current junction, which the runtime runs from, at the release folder.
+function Switch-CurrentRelease {
+    param(
+        [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][string]$ReleasePath
+    )
+
+    if (Test-Path -LiteralPath $CurrentPath) {
+        # Deleting the junction itself leaves the release it points at untouched.
+        [System.IO.Directory]::Delete($CurrentPath)
+    }
+    New-Item -ItemType Junction -Path $CurrentPath -Target $ReleasePath | Out-Null
+}
+
+# Stops the runtime, starts it again from the previous release, or from the same release when there is none,
+# and returns what the recovery achieved.
+function Restore-PreviousRelease {
+    param(
+        [Parameter(Mandatory = $true)][string]$ReleasesPath,
+        [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$PreviousSha,
+        [Parameter(Mandatory = $true)][scriptblock]$StopRuntime,
+        [Parameter(Mandatory = $true)][scriptblock]$StartRuntime,
+        [Parameter(Mandatory = $true)][scriptblock]$TestHealth,
+        [Parameter(Mandatory = $true)][scriptblock]$WriteLog
+    )
+
+    try {
+        & $StopRuntime
+        if ($PreviousSha -ne "" -and (Test-Path -LiteralPath (Join-Path $ReleasesPath $PreviousSha))) {
+            & $WriteLog "Rolling back to release $PreviousSha."
+            Switch-CurrentRelease -CurrentPath $CurrentPath -ReleasePath (Join-Path $ReleasesPath $PreviousSha)
+            $recovery = "Rolled back to $PreviousSha."
+        } else {
+            & $WriteLog "No previous release to roll back to; restarting the failed release."
+            $recovery = "Restarted the failed release, as there is no previous one."
+        }
+        & $StartRuntime
+        if (-not (& $TestHealth)) {
+            return "Recovery did not become healthy."
+        }
+        return $recovery
+    } catch {
+        return "Recovery failed: $($_.Exception.Message)"
+    }
+}
+
+# Stops the runtime and starts it from the release of the commit. When that fails or the release does not become
+# healthy, restores the previous release and throws with the failure and what the recovery achieved.
+function Install-Release {
+    param(
+        [Parameter(Mandatory = $true)][string]$ReleasesPath,
+        [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][string]$Sha,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$PreviousSha,
+        [Parameter(Mandatory = $true)][scriptblock]$StopRuntime,
+        [Parameter(Mandatory = $true)][scriptblock]$StartRuntime,
+        [Parameter(Mandatory = $true)][scriptblock]$TestHealth,
+        [Parameter(Mandatory = $true)][scriptblock]$WriteLog
+    )
+
+    try {
+        & $StopRuntime
+        Switch-CurrentRelease -CurrentPath $CurrentPath -ReleasePath (Join-Path $ReleasesPath $Sha)
+        & $StartRuntime
+        if (-not (& $TestHealth)) {
+            throw "Release $Sha did not become healthy."
+        }
+    } catch {
+        $failure = $_.Exception.Message
+        & $WriteLog "Release $Sha failed: $failure"
+        $recovery = Restore-PreviousRelease `
+            -ReleasesPath $ReleasesPath `
+            -CurrentPath $CurrentPath `
+            -PreviousSha $PreviousSha `
+            -StopRuntime $StopRuntime `
+            -StartRuntime $StartRuntime `
+            -TestHealth $TestHealth `
+            -WriteLog $WriteLog
+        throw "$failure $recovery"
+    }
+}
+
+# Deletes the oldest releases until the given count remains, never deleting the kept ones.
+function Remove-OldReleases {
+    param(
+        [Parameter(Mandatory = $true)][string]$ReleasesPath,
+        [Parameter(Mandatory = $true)][int]$Count,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Keep
+    )
+
+    $releases = @(Get-ChildItem -LiteralPath $ReleasesPath -Directory | Sort-Object CreationTimeUtc -Descending)
+    $keptCount = @($releases | Where-Object { $_.Name -in $Keep }).Count
+    $releases |
+        Where-Object { $_.Name -notin $Keep } |
+        Select-Object -Skip ([Math]::Max(0, $Count - $keptCount)) |
+        Remove-Item -Recurse -Force
 }

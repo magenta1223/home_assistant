@@ -86,9 +86,10 @@ try {
     }
 
     if ([string]::IsNullOrWhiteSpace($env:GITHUB_DEPLOY_TOKEN)) {
-        throw "GITHUB_DEPLOY_TOKEN is not set, so the commits that passed CI cannot be looked up."
+        throw "GITHUB_DEPLOY_TOKEN is not set, so the commits that passed CI cannot be looked up and deployments cannot be recorded."
     }
-    $sha = Get-LatestPassedMasterSha -Repository $GitHubRepository -Token $env:GITHUB_DEPLOY_TOKEN
+    $token = $env:GITHUB_DEPLOY_TOKEN
+    $sha = Get-LatestPassedMasterSha -Repository $GitHubRepository -Token $token
     $deployedSha = Read-RecordedSha -Path $deployedShaPath
     $failedSha = Read-RecordedSha -Path $failedShaPath
     # Runs every few minutes, so a run with nothing to deploy leaves no log line.
@@ -126,6 +127,9 @@ try {
     $null = Get-RuntimeTask -TaskName $RuntimeTaskName
     $null = Invoke-Git -Arguments @("merge", "--ff-only", $sha)
 
+    $deploymentId = New-GitHubDeployment -Repository $GitHubRepository -Token $token -Sha $sha
+    Set-GitHubDeploymentStatus -Repository $GitHubRepository -Token $token -DeploymentId $deploymentId `
+        -State in_progress -Description "Building and starting $sha." -WriteLog $writeLog
     try {
         Push-Location -LiteralPath $repository
         try {
@@ -148,10 +152,14 @@ try {
     } catch {
         # Recorded so that the next run waits for a newer passing commit instead of taking the runtime down again.
         Write-RecordedSha -Path $failedShaPath -Sha $sha
+        Set-GitHubDeploymentStatus -Repository $GitHubRepository -Token $token -DeploymentId $deploymentId `
+            -State failure -Description $_.Exception.Message -WriteLog $writeLog
         throw
     }
 
     Write-RecordedSha -Path $deployedShaPath -Sha $sha
+    Set-GitHubDeploymentStatus -Repository $GitHubRepository -Token $token -DeploymentId $deploymentId `
+        -State success -Description "Deployed $sha." -WriteLog $writeLog
     Remove-OldReleases -ReleasesPath $releasesPath -Count 3 -Keep @($sha, $deployedSha)
     & $writeLog "Deployment completed successfully: $sha"
 } catch {

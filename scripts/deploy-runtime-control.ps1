@@ -428,19 +428,30 @@ function Test-ShaAwaitsDeployment {
     return $Sha -ne $DeployedSha -and $Sha -ne $FailedSha
 }
 
-# Calls the GitHub REST API with the deploy token and returns the parsed response.
+# Calls the GitHub REST API with the deploy token, sending the body as JSON when there is one, and returns the parsed
+# response.
 function Invoke-GitHubApi {
     param(
         [Parameter(Mandatory = $true)][string]$Method,
         [Parameter(Mandatory = $true)][string]$Path,
-        [Parameter(Mandatory = $true)][string]$Token
+        [Parameter(Mandatory = $true)][string]$Token,
+        [hashtable]$Body = @{}
     )
 
-    return Invoke-RestMethod -Method $Method -Uri "https://api.github.com$Path" -Headers @{
-        Authorization = "Bearer $Token"
-        Accept = "application/vnd.github+json"
-        "X-GitHub-Api-Version" = "2022-11-28"
+    $request = @{
+        Method = $Method
+        Uri = "https://api.github.com$Path"
+        Headers = @{
+            Authorization = "Bearer $Token"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+        }
     }
+    if ($Body.Count -gt 0) {
+        $request.Body = ConvertTo-Json -InputObject $Body -Compress
+        $request.ContentType = "application/json"
+    }
+    return Invoke-RestMethod @request
 }
 
 # Returns the newest master commit whose push run of the CI workflow succeeded.
@@ -456,4 +467,47 @@ function Get-LatestPassedMasterSha {
         throw "No master commit has passed CI yet."
     }
     return $runs.workflow_runs[0].head_sha
+}
+
+# Records a deployment of the commit to the production environment on GitHub and returns its id.
+function New-GitHubDeployment {
+    param(
+        [Parameter(Mandatory = $true)][string]$Repository,
+        [Parameter(Mandatory = $true)][string]$Token,
+        [Parameter(Mandatory = $true)][string]$Sha
+    )
+
+    $deployment = Invoke-GitHubApi -Method Post -Token $Token -Path "/repos/$Repository/deployments" -Body @{
+        ref = $Sha
+        environment = "production"
+        auto_merge = $false
+        required_contexts = @()
+    }
+    return $deployment.id
+}
+
+# Sets the state of the GitHub deployment, with the description cut to the 140 characters GitHub accepts. A failure
+# is logged rather than thrown, since the deployment it reports on goes ahead or has already happened either way.
+function Set-GitHubDeploymentStatus {
+    param(
+        [Parameter(Mandatory = $true)][string]$Repository,
+        [Parameter(Mandatory = $true)][string]$Token,
+        [Parameter(Mandatory = $true)][long]$DeploymentId,
+        [Parameter(Mandatory = $true)][ValidateSet("in_progress", "success", "failure")][string]$State,
+        [Parameter(Mandatory = $true)][string]$Description,
+        [Parameter(Mandatory = $true)][scriptblock]$WriteLog
+    )
+
+    $maximumLength = 140
+    if ($Description.Length -gt $maximumLength) {
+        $Description = $Description.Substring(0, $maximumLength - 3) + "..."
+    }
+    try {
+        $null = Invoke-GitHubApi -Method Post -Token $Token -Path "/repos/$Repository/deployments/$DeploymentId/statuses" -Body @{
+            state = $State
+            description = $Description
+        }
+    } catch {
+        & $WriteLog "Recording the $State state of the deployment on GitHub failed: $($_.Exception.Message)"
+    }
 }

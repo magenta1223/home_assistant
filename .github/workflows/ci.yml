@@ -12,6 +12,7 @@ jobs:
   check:
     # The root test task also runs the Windows deployment script tests.
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

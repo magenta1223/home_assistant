@@ -87,22 +87,39 @@ function Get-CurrentReleaseSha {
     return (Get-Content -LiteralPath (Join-Path $CurrentPath "release.txt")).Trim()
 }
 
+function New-TestDatabaseFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Content,
+        [datetime]$CreatedAt = [DateTime]::UtcNow
+    )
+
+    New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
+    Set-Content -LiteralPath $Path -Value $Content
+    (Get-Item -LiteralPath $Path).CreationTimeUtc = $CreatedAt
+}
+
 function Install-TestRelease {
     param(
         [Parameter(Mandatory = $true)][string]$Root,
         [Parameter(Mandatory = $true)][string]$Sha,
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$PreviousSha,
         [Parameter(Mandatory = $true)][scriptblock]$TestHealth,
-        [Parameter(Mandatory = $true)][hashtable]$State
+        [Parameter(Mandatory = $true)][hashtable]$State,
+        [scriptblock]$OnStart = { }
     )
 
     Install-Release `
         -ReleasesPath (Join-Path $Root "releases") `
         -CurrentPath (Join-Path $Root "current") `
+        -DatabasePath (Join-Path $Root "db\homeAssistant.sqlite") `
         -Sha $Sha `
         -PreviousSha $PreviousSha `
         -StopRuntime { } `
-        -StartRuntime { $State.Starts++ }.GetNewClosure() `
+        -StartRuntime {
+            $State.Starts++
+            & $OnStart
+        }.GetNewClosure() `
         -TestHealth $TestHealth `
         -WriteLog { param([string]$Message) }
 }
@@ -318,7 +335,7 @@ Invoke-Test "rolls back to the previous release when the new one is unhealthy" {
     $state = @{ Starts = 0 }
     $testHealth = { return $state.Starts -gt 1 }.GetNewClosure()
 
-    Assert-Throws -Pattern "Release new did not become healthy. Rolled back to old." -Operation {
+    Assert-Throws -Pattern "Release new did not become healthy. Rolled back to old.*" -Operation {
         Install-TestRelease -Root $root -Sha "new" -PreviousSha "old" -TestHealth $testHealth -State $state
     }
 
@@ -352,6 +369,52 @@ Invoke-Test "keeps the named releases and fills the count with the newest others
 
     $remaining = (Get-ChildItem -LiteralPath "$root\releases" -Directory | Sort-Object Name).Name -join ","
     Assert-Equal "current,newest,previous" $remaining "Only the kept releases and the newest one should remain."
+}
+
+Invoke-Test "restores the backup the failed release took before migrating and keeps the failed database" {
+    $root = New-TestDirectory
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "old"
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "new"
+    Switch-CurrentRelease -CurrentPath "$root\current" -ReleasePath "$root\releases\old"
+    New-TestDatabaseFile -Path "$root\db\homeAssistant.sqlite" -Content "before"
+    New-TestDatabaseFile -Path "$root\db\backups\homeAssistant-pre-V3-20261201-040000.sqlite" -Content "earlier deployment" `
+        -CreatedAt ([DateTime]::UtcNow.AddDays(-1))
+    $state = @{ Starts = 0 }
+    $testHealth = { return $state.Starts -gt 1 }.GetNewClosure()
+    $migrate = {
+        if ($state.Starts -eq 1) {
+            New-TestDatabaseFile -Path "$root\db\backups\homeAssistant-pre-V4-20261225-040000.sqlite" -Content "before"
+            Set-Content -LiteralPath "$root\db\homeAssistant.sqlite" -Value "after V4"
+            Set-Content -LiteralPath "$root\db\homeAssistant.sqlite-wal" -Value "after V4 journal"
+        }
+    }.GetNewClosure()
+
+    Assert-Throws -Pattern "*Rolled back to old. Restored the database from homeAssistant-pre-V4-*" -Operation {
+        Install-TestRelease -Root $root -Sha "new" -PreviousSha "old" -TestHealth $testHealth -State $state -OnStart $migrate
+    }
+
+    Assert-Equal "before" (Get-Content -LiteralPath "$root\db\homeAssistant.sqlite") "The database should be restored."
+    Assert-Equal $false (Test-Path -LiteralPath "$root\db\homeAssistant.sqlite-wal") "The failed journal should be removed."
+    Assert-Equal "after V4" (Get-Content -LiteralPath "$root\db\backups\homeAssistant-failed-new.sqlite") `
+        "The failed database should be kept."
+}
+
+Invoke-Test "leaves the database alone when the failed release did not migrate it" {
+    $root = New-TestDirectory
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "old"
+    New-TestRelease -ReleasesPath "$root\releases" -Sha "new"
+    Switch-CurrentRelease -CurrentPath "$root\current" -ReleasePath "$root\releases\old"
+    New-TestDatabaseFile -Path "$root\db\homeAssistant.sqlite" -Content "current"
+    New-TestDatabaseFile -Path "$root\db\backups\homeAssistant-pre-V3-20261201-040000.sqlite" -Content "earlier deployment" `
+        -CreatedAt ([DateTime]::UtcNow.AddDays(-1))
+    $state = @{ Starts = 0 }
+    $testHealth = { return $state.Starts -gt 1 }.GetNewClosure()
+
+    Assert-Throws -Pattern "*Rolled back to old. The database was not migrated." -Operation {
+        Install-TestRelease -Root $root -Sha "new" -PreviousSha "old" -TestHealth $testHealth -State $state
+    }
+
+    Assert-Equal "current" (Get-Content -LiteralPath "$root\db\homeAssistant.sqlite") "The database should be untouched."
 }
 
 foreach ($directory in $testDirectories) {

@@ -394,3 +394,66 @@ function Remove-OldReleases {
         Select-Object -Skip ([Math]::Max(0, $Count - $keptCount)) |
         Remove-Item -Recurse -Force
 }
+
+# Returns the commit recorded in the file, or an empty string when nothing is recorded yet.
+function Read-RecordedSha {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        return ""
+    }
+    return (Get-Content -LiteralPath $Path -Raw).Trim()
+}
+
+# Records the commit in the file, replacing it whole so that a reader never sees a partial write.
+function Write-RecordedSha {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Sha
+    )
+
+    $temporaryPath = "$Path.tmp"
+    Set-Content -LiteralPath $temporaryPath -Value $Sha -Encoding ASCII
+    Move-Item -LiteralPath $temporaryPath -Destination $Path -Force
+}
+
+# Returns whether the commit is neither deployed already nor recorded as a failed deployment.
+function Test-ShaAwaitsDeployment {
+    param(
+        [Parameter(Mandatory = $true)][string]$Sha,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$DeployedSha,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$FailedSha
+    )
+
+    return $Sha -ne $DeployedSha -and $Sha -ne $FailedSha
+}
+
+# Calls the GitHub REST API with the deploy token and returns the parsed response.
+function Invoke-GitHubApi {
+    param(
+        [Parameter(Mandatory = $true)][string]$Method,
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Token
+    )
+
+    return Invoke-RestMethod -Method $Method -Uri "https://api.github.com$Path" -Headers @{
+        Authorization = "Bearer $Token"
+        Accept = "application/vnd.github+json"
+        "X-GitHub-Api-Version" = "2022-11-28"
+    }
+}
+
+# Returns the newest master commit whose push run of the CI workflow succeeded.
+function Get-LatestPassedMasterSha {
+    param(
+        [Parameter(Mandatory = $true)][string]$Repository,
+        [Parameter(Mandatory = $true)][string]$Token
+    )
+
+    $runs = Invoke-GitHubApi -Method Get -Token $Token `
+        -Path "/repos/$Repository/actions/workflows/ci.yml/runs?branch=master&event=push&status=success&per_page=1"
+    if ($runs.workflow_runs.Count -eq 0) {
+        throw "No master commit has passed CI yet."
+    }
+    return $runs.workflow_runs[0].head_sha
+}

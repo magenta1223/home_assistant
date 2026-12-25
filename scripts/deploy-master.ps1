@@ -6,7 +6,8 @@ param(
     [string]$RuntimeTaskName = "HomeSecondBrain",
     [string]$HealthUrl = "http://127.0.0.1:8080/health",
     [int[]]$RuntimePorts = @(8080, 11435),
-    [ValidateRange(10, 600)][int]$HealthTimeoutSeconds = 180
+    [ValidateRange(10, 600)][int]$HealthTimeoutSeconds = 180,
+    [string]$GitHubRepository = "magenta1223/home_assistant"
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,6 +26,7 @@ $deployDirectory = Join-Path $repository "runtime\deploy"
 $logPath = Join-Path $deployDirectory "deploy.log"
 $lockPath = Join-Path $deployDirectory "deploy.lock"
 $deployedShaPath = Join-Path $deployDirectory "deployed-sha.txt"
+$failedShaPath = Join-Path $deployDirectory "failed-sha.txt"
 $releasesPath = Join-Path $repository "runtime\releases"
 $currentPath = Join-Path $repository "runtime\current"
 $gradle = Join-Path $repository "gradlew.bat"
@@ -83,7 +85,18 @@ try {
         return
     }
 
-    & $writeLog "Checking origin/master for deployment."
+    if ([string]::IsNullOrWhiteSpace($env:GITHUB_DEPLOY_TOKEN)) {
+        throw "GITHUB_DEPLOY_TOKEN is not set, so the commits that passed CI cannot be looked up."
+    }
+    $sha = Get-LatestPassedMasterSha -Repository $GitHubRepository -Token $env:GITHUB_DEPLOY_TOKEN
+    $deployedSha = Read-RecordedSha -Path $deployedShaPath
+    $failedSha = Read-RecordedSha -Path $failedShaPath
+    # Runs every few minutes, so a run with nothing to deploy leaves no log line.
+    if (-not (Test-ShaAwaitsDeployment -Sha $sha -DeployedSha $deployedSha -FailedSha $failedSha)) {
+        return
+    }
+
+    & $writeLog "Deploying $sha, the latest master commit that passed CI."
 
     if (-not (Test-Path -LiteralPath $gradle -PathType Leaf)) {
         throw "Gradle wrapper was not found: $gradle"
@@ -105,62 +118,42 @@ try {
     }
 
     $null = Invoke-Git -Arguments @("fetch", "--prune", "origin", "master")
-    $localSha = Invoke-Git -Arguments @("rev-parse", "HEAD")
-    $remoteSha = Invoke-Git -Arguments @("rev-parse", "origin/master")
-    $deployedSha = if (Test-Path -LiteralPath $deployedShaPath) {
-        (Get-Content -LiteralPath $deployedShaPath -Raw).Trim()
-    } else {
-        ""
-    }
-
-    if ($localSha -ne $remoteSha) {
-        & git -C $repository merge-base --is-ancestor $localSha $remoteSha
-        if ($LASTEXITCODE -ne 0) {
-            throw "Local master is not a strict fast-forward of origin/master. Resolve it manually."
-        }
-
-        $null = Get-RuntimeTask -TaskName $RuntimeTaskName
-        $null = Invoke-Git -Arguments @("merge", "--ff-only", "origin/master")
-        $localSha = Invoke-Git -Arguments @("rev-parse", "HEAD")
-    }
-
-    if ($deployedSha -eq $localSha) {
-        & $writeLog "No new commit to deploy ($localSha)."
-        return
+    & git -C $repository merge-base --is-ancestor HEAD $sha
+    if ($LASTEXITCODE -ne 0) {
+        throw "Commit $sha is not a fast-forward of local master. Resolve it manually."
     }
 
     $null = Get-RuntimeTask -TaskName $RuntimeTaskName
-    Push-Location -LiteralPath $repository
+    $null = Invoke-Git -Arguments @("merge", "--ff-only", $sha)
+
     try {
-        $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", "test", "check")
-    } finally {
-        Pop-Location
+        Push-Location -LiteralPath $repository
+        try {
+            $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", ":app:installDist")
+        } finally {
+            Pop-Location
+        }
+        Publish-Release -InstallPath (Join-Path $repository "app\build\install\app") -ReleasesPath $releasesPath -Sha $sha
+
+        Install-Release `
+            -ReleasesPath $releasesPath `
+            -CurrentPath $currentPath `
+            -DatabasePath $databasePath `
+            -Sha $sha `
+            -PreviousSha $deployedSha `
+            -StopRuntime $stopRuntime `
+            -StartRuntime $startRuntime `
+            -TestHealth $testHealth `
+            -WriteLog $writeLog
+    } catch {
+        # Recorded so that the next run waits for a newer passing commit instead of taking the runtime down again.
+        Write-RecordedSha -Path $failedShaPath -Sha $sha
+        throw
     }
 
-    Push-Location -LiteralPath $repository
-    try {
-        $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", ":app:installDist")
-    } finally {
-        Pop-Location
-    }
-    Publish-Release -InstallPath (Join-Path $repository "app\build\install\app") -ReleasesPath $releasesPath -Sha $localSha
-
-    Install-Release `
-        -ReleasesPath $releasesPath `
-        -CurrentPath $currentPath `
-        -DatabasePath $databasePath `
-        -Sha $localSha `
-        -PreviousSha $deployedSha `
-        -StopRuntime $stopRuntime `
-        -StartRuntime $startRuntime `
-        -TestHealth $testHealth `
-        -WriteLog $writeLog
-
-    $temporaryShaPath = "$deployedShaPath.tmp"
-    Set-Content -LiteralPath $temporaryShaPath -Value $localSha -Encoding ASCII
-    Move-Item -LiteralPath $temporaryShaPath -Destination $deployedShaPath -Force
-    Remove-OldReleases -ReleasesPath $releasesPath -Count 3 -Keep @($localSha, $deployedSha)
-    & $writeLog "Deployment completed successfully: $localSha"
+    Write-RecordedSha -Path $deployedShaPath -Sha $sha
+    Remove-OldReleases -ReleasesPath $releasesPath -Count 3 -Keep @($sha, $deployedSha)
+    & $writeLog "Deployment completed successfully: $sha"
 } catch {
     $exitCode = 1
     & $writeLog "Deployment failed: $($_.Exception.Message)"

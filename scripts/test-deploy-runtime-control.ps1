@@ -417,6 +417,18 @@ Invoke-Test "leaves the database alone when the failed release did not migrate i
     Assert-Equal "current" (Get-Content -LiteralPath "$root\db\homeAssistant.sqlite") "The database should be untouched."
 }
 
+Invoke-Test "deploys a commit that passed CI and is new" {
+    Assert-Equal $true (Test-ShaAwaitsDeployment -Sha "new" -DeployedSha "old" -FailedSha "broken") "A new commit should be deployed."
+}
+
+Invoke-Test "does not deploy the commit that is already deployed" {
+    Assert-Equal $false (Test-ShaAwaitsDeployment -Sha "old" -DeployedSha "old" -FailedSha "") "A deployed commit should not be deployed again."
+}
+
+Invoke-Test "does not retry the commit whose deployment failed" {
+    Assert-Equal $false (Test-ShaAwaitsDeployment -Sha "broken" -DeployedSha "old" -FailedSha "broken") "A failed commit should not be retried."
+}
+
 foreach ($directory in $testDirectories) {
     # rmdir removes the current junction without following it.
     & cmd.exe /c rmdir /s /q "$directory"

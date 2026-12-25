@@ -28,12 +28,10 @@ $runtimeRecoveryRequired = $false
 
 New-Item -ItemType Directory -Path $deployDirectory -Force | Out-Null
 
-function Write-DeployLog {
+$writeLog = {
     param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Message)
 
-    $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Message"
-    Write-Host $line
-    Add-Content -LiteralPath $logPath -Value $line -Encoding UTF8
+    Write-DeployLog -LogPath $logPath -Message $Message
 }
 
 function Invoke-LoggedCommand {
@@ -42,7 +40,7 @@ function Invoke-LoggedCommand {
         [Parameter(Mandatory = $true)][string[]]$Arguments
     )
 
-    Write-DeployLog "Running: $FilePath $($Arguments -join ' ')"
+    & $writeLog "Running: $FilePath $($Arguments -join ' ')"
     $previousErrorActionPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = "Continue"
@@ -52,7 +50,7 @@ function Invoke-LoggedCommand {
         $ErrorActionPreference = $previousErrorActionPreference
     }
     foreach ($line in $output) {
-        Write-DeployLog $line.ToString()
+        & $writeLog $line.ToString()
     }
     if ($commandExitCode -ne 0) {
         throw "Command failed with exit code ${commandExitCode}: $FilePath $($Arguments -join ' ')"
@@ -66,96 +64,18 @@ function Invoke-Git {
     return Invoke-LoggedCommand -FilePath "git" -Arguments (@("-C", $repository) + $Arguments)
 }
 
-function Test-Health {
-    $deadline = [DateTime]::UtcNow.AddSeconds($HealthTimeoutSeconds)
-    do {
-        try {
-            $response = Invoke-RestMethod -Method Get -Uri $HealthUrl -TimeoutSec 5
-            if ($response.status -eq "ok") {
-                return $true
-            }
-        } catch {
-            Write-DeployLog "Health check pending: $($_.Exception.Message)"
-        }
-        Start-Sleep -Seconds 2
-    } while ([DateTime]::UtcNow -lt $deadline)
-
-    return $false
-}
-
-function Get-RuntimeTask {
-    return Get-ScheduledTask -TaskName $RuntimeTaskName -TaskPath "\" -ErrorAction Stop
-}
-
-function Stop-RuntimeTask {
-    $task = Get-RuntimeTask
-    if ($task.State -eq "Running") {
-        Write-DeployLog "Stopping scheduled task '$RuntimeTaskName'."
-        Stop-ScheduledTask -TaskName $RuntimeTaskName -TaskPath "\"
-
-        $deadline = [DateTime]::UtcNow.AddSeconds(30)
-        do {
-            Start-Sleep -Milliseconds 500
-            $task = Get-RuntimeTask
-        } while ($task.State -eq "Running" -and [DateTime]::UtcNow -lt $deadline)
-
-        if ($task.State -eq "Running") {
-            throw "Scheduled task '$RuntimeTaskName' did not stop within 30 seconds."
-        }
-    }
-
-    Start-Sleep -Seconds 2
-    $listeners = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
-        Where-Object { $_.LocalPort -in $RuntimePorts })
-    $processIds = @($listeners | Select-Object -ExpandProperty OwningProcess -Unique)
-    $runtimeProcesses = @()
-
-    foreach ($processId in $processIds) {
-        $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
-        if ($null -ne $process) {
-            $runtimeProcesses += $process
-        }
-    }
-
-    Stop-ProjectRuntimeProcessTrees `
-        -Processes $runtimeProcesses `
-        -Repository $repository `
-        -WriteLog ${function:Write-DeployLog}
-
-    $deadline = [DateTime]::UtcNow.AddSeconds(30)
-    do {
-        $listeners = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
-            Where-Object { $_.LocalPort -in $RuntimePorts })
-        if ($listeners.Count -eq 0) {
-            break
-        }
-        Start-Sleep -Milliseconds 500
-    } while ([DateTime]::UtcNow -lt $deadline)
-
-    if ($listeners.Count -ne 0) {
-        throw "Project runtime ports remained open after shutdown: $($listeners.LocalPort -join ',')."
-    }
-}
-
-function Start-RuntimeTask {
-    Write-DeployLog "Starting scheduled task '$RuntimeTaskName'."
-    Start-ScheduledTask -TaskName $RuntimeTaskName -TaskPath "\"
-}
+$startRuntime = { Start-RuntimeTask -TaskName $RuntimeTaskName -WriteLog $writeLog }
+$testHealth = { Test-Health -HealthUrl $HealthUrl -TimeoutSeconds $HealthTimeoutSeconds -WriteLog $writeLog }
 
 try {
     try {
-        $lockHandle = [System.IO.File]::Open(
-            $lockPath,
-            [System.IO.FileMode]::OpenOrCreate,
-            [System.IO.FileAccess]::ReadWrite,
-            [System.IO.FileShare]::None
-        )
+        $lockHandle = Open-DeployLock -Path $lockPath
     } catch [System.IO.IOException] {
-        Write-Host "Another master deployment is already running."
+        Write-Host "Another deployment or restart is already running."
         return
     }
 
-    Write-DeployLog "Checking origin/master for deployment."
+    & $writeLog "Checking origin/master for deployment."
 
     if (-not (Test-Path -LiteralPath $gradle -PathType Leaf)) {
         throw "Gradle wrapper was not found: $gradle"
@@ -191,51 +111,45 @@ try {
             throw "Local master is not a strict fast-forward of origin/master. Resolve it manually."
         }
 
-        $null = Get-RuntimeTask
+        $null = Get-RuntimeTask -TaskName $RuntimeTaskName
         $null = Invoke-Git -Arguments @("merge", "--ff-only", "origin/master")
         $localSha = Invoke-Git -Arguments @("rev-parse", "HEAD")
     }
 
-    $null = Get-RuntimeTask
-    $requiresDeployment = $deployedSha -ne $localSha
-    if ($requiresDeployment) {
-        Push-Location -LiteralPath $repository
-        try {
-            $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", "test", "check")
-        } finally {
-            Pop-Location
-        }
-    } else {
-        Write-DeployLog "No new commit to deploy ($localSha); performing the scheduled daily restart."
+    if ($deployedSha -eq $localSha) {
+        & $writeLog "No new commit to deploy ($localSha)."
+        return
+    }
+
+    $null = Get-RuntimeTask -TaskName $RuntimeTaskName
+    Push-Location -LiteralPath $repository
+    try {
+        $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", "test", "check")
+    } finally {
+        Pop-Location
     }
 
     $runtimeRecoveryRequired = $true
-    Stop-RuntimeTask
+    Stop-RuntimeTask -TaskName $RuntimeTaskName -Ports $RuntimePorts -Repository $repository -WriteLog $writeLog
 
-    if ($requiresDeployment) {
-        Push-Location -LiteralPath $repository
-        try {
-            $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", ":app:installDist")
-        } finally {
-            Pop-Location
-        }
+    Push-Location -LiteralPath $repository
+    try {
+        $null = Invoke-LoggedCommand -FilePath $gradle -Arguments @("--no-daemon", ":app:installDist")
+    } finally {
+        Pop-Location
     }
 
-    Start-RuntimeTask
+    & $startRuntime
 
-    if (-not (Test-Health)) {
+    if (-not (& $testHealth)) {
         throw "Scheduled task '$RuntimeTaskName' did not become healthy within $HealthTimeoutSeconds seconds."
     }
     $runtimeRecoveryRequired = $false
 
-    if ($requiresDeployment) {
-        $temporaryShaPath = "$deployedShaPath.tmp"
-        Set-Content -LiteralPath $temporaryShaPath -Value $localSha -Encoding ASCII
-        Move-Item -LiteralPath $temporaryShaPath -Destination $deployedShaPath -Force
-        Write-DeployLog "Deployment completed successfully: $localSha"
-    } else {
-        Write-DeployLog "Scheduled daily restart completed successfully: $localSha"
-    }
+    $temporaryShaPath = "$deployedShaPath.tmp"
+    Set-Content -LiteralPath $temporaryShaPath -Value $localSha -Encoding ASCII
+    Move-Item -LiteralPath $temporaryShaPath -Destination $deployedShaPath -Force
+    & $writeLog "Deployment completed successfully: $localSha"
 } catch {
     $exitCode = 1
     $deploymentFailure = $_
@@ -243,15 +157,15 @@ try {
         try {
             Restore-RuntimeAfterFailure `
                 -RuntimeTaskName $RuntimeTaskName `
-                -GetTaskState { (Get-RuntimeTask).State.ToString() } `
-                -StartTask ${function:Start-RuntimeTask} `
-                -TestHealth ${function:Test-Health} `
-                -WriteLog ${function:Write-DeployLog}
+                -GetTaskState { (Get-RuntimeTask -TaskName $RuntimeTaskName).State.ToString() } `
+                -StartTask $startRuntime `
+                -TestHealth $testHealth `
+                -WriteLog $writeLog
         } catch {
-            Write-DeployLog "Runtime recovery failed: $($_.Exception.Message)"
+            & $writeLog "Runtime recovery failed: $($_.Exception.Message)"
         }
     }
-    Write-DeployLog "Deployment failed: $($deploymentFailure.Exception.Message)"
+    & $writeLog "Deployment failed: $($deploymentFailure.Exception.Message)"
     Write-Error $deploymentFailure
 } finally {
     if ($null -ne $lockHandle) {

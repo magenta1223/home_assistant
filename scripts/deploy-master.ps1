@@ -17,6 +17,10 @@ if ([string]::IsNullOrWhiteSpace($RepositoryPath)) {
     $RepositoryPath = Join-Path $PSScriptRoot ".."
 }
 $repository = (Resolve-Path -LiteralPath $RepositoryPath).Path
+# The same database path as dbPath in app/src/main/resources/application.yaml, which the runtime resolves against the
+# repository it starts in.
+$configuredDatabasePath = if ([string]::IsNullOrWhiteSpace($env:DB_PATH)) { "db\homeAssistant.sqlite" } else { $env:DB_PATH }
+$databasePath = [System.IO.Path]::Combine($repository, $configuredDatabasePath)
 $deployDirectory = Join-Path $repository "runtime\deploy"
 $logPath = Join-Path $deployDirectory "deploy.log"
 $lockPath = Join-Path $deployDirectory "deploy.lock"
@@ -144,6 +148,7 @@ try {
     Install-Release `
         -ReleasesPath $releasesPath `
         -CurrentPath $currentPath `
+        -DatabasePath $databasePath `
         -Sha $localSha `
         -PreviousSha $deployedSha `
         -StopRuntime $stopRuntime `

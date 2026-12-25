@@ -258,13 +258,53 @@ function Switch-CurrentRelease {
     New-Item -ItemType Junction -Path $CurrentPath -Target $ReleasePath | Out-Null
 }
 
-# Stops the runtime, starts it again from the previous release, or from the same release when there is none,
-# and returns what the recovery achieved.
+# Restores the database from the earliest backup taken since the given time, which the application took before the
+# failed release migrated the database, and keeps the failed database as <name>-failed-<sha>.sqlite beside the
+# backups. Returns what was done.
+function Restore-DatabaseBackup {
+    param(
+        [Parameter(Mandatory = $true)][string]$DatabasePath,
+        [Parameter(Mandatory = $true)][datetime]$Since,
+        [Parameter(Mandatory = $true)][string]$FailedSha,
+        [Parameter(Mandatory = $true)][scriptblock]$WriteLog
+    )
+
+    $backupsPath = Join-Path (Split-Path -Parent $DatabasePath) "backups"
+    $databaseName = [System.IO.Path]::GetFileNameWithoutExtension($DatabasePath)
+    $backups = if (Test-Path -LiteralPath $backupsPath) {
+        Get-ChildItem -Path (Join-Path $backupsPath "$databaseName-pre-V*.sqlite") -File
+    } else {
+        @()
+    }
+    $earliestBackup = $backups |
+        Where-Object { $_.CreationTimeUtc -ge $Since.ToUniversalTime() } |
+        Sort-Object CreationTimeUtc |
+        Select-Object -First 1
+    if ($null -eq $earliestBackup) {
+        return "The database was not migrated."
+    }
+
+    & $WriteLog "Restoring the database from $($earliestBackup.Name)."
+    Move-Item -LiteralPath $DatabasePath -Destination (Join-Path $backupsPath "$databaseName-failed-$FailedSha.sqlite") -Force
+    Copy-Item -LiteralPath $earliestBackup.FullName -Destination $DatabasePath
+    foreach ($journal in @("$DatabasePath-wal", "$DatabasePath-shm")) {
+        if (Test-Path -LiteralPath $journal) {
+            Remove-Item -LiteralPath $journal -Force
+        }
+    }
+    return "Restored the database from $($earliestBackup.Name)."
+}
+
+# Stops the runtime, starts it again from the previous release with the database restored to before the failed
+# release migrated it, or from the same release when there is no previous one, and returns what the recovery achieved.
 function Restore-PreviousRelease {
     param(
         [Parameter(Mandatory = $true)][string]$ReleasesPath,
         [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][string]$DatabasePath,
+        [Parameter(Mandatory = $true)][string]$FailedSha,
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$PreviousSha,
+        [Parameter(Mandatory = $true)][datetime]$DeploymentStartedAt,
         [Parameter(Mandatory = $true)][scriptblock]$StopRuntime,
         [Parameter(Mandatory = $true)][scriptblock]$StartRuntime,
         [Parameter(Mandatory = $true)][scriptblock]$TestHealth,
@@ -276,7 +316,12 @@ function Restore-PreviousRelease {
         if ($PreviousSha -ne "" -and (Test-Path -LiteralPath (Join-Path $ReleasesPath $PreviousSha))) {
             & $WriteLog "Rolling back to release $PreviousSha."
             Switch-CurrentRelease -CurrentPath $CurrentPath -ReleasePath (Join-Path $ReleasesPath $PreviousSha)
-            $recovery = "Rolled back to $PreviousSha."
+            $databaseRestore = Restore-DatabaseBackup `
+                -DatabasePath $DatabasePath `
+                -Since $DeploymentStartedAt `
+                -FailedSha $FailedSha `
+                -WriteLog $WriteLog
+            $recovery = "Rolled back to $PreviousSha. $databaseRestore"
         } else {
             & $WriteLog "No previous release to roll back to; restarting the failed release."
             $recovery = "Restarted the failed release, as there is no previous one."
@@ -292,11 +337,13 @@ function Restore-PreviousRelease {
 }
 
 # Stops the runtime and starts it from the release of the commit. When that fails or the release does not become
-# healthy, restores the previous release and throws with the failure and what the recovery achieved.
+# healthy, restores the previous release and the database it ran on, and throws with the failure and what the
+# recovery achieved.
 function Install-Release {
     param(
         [Parameter(Mandatory = $true)][string]$ReleasesPath,
         [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][string]$DatabasePath,
         [Parameter(Mandatory = $true)][string]$Sha,
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$PreviousSha,
         [Parameter(Mandatory = $true)][scriptblock]$StopRuntime,
@@ -305,6 +352,8 @@ function Install-Release {
         [Parameter(Mandatory = $true)][scriptblock]$WriteLog
     )
 
+    # The old release never migrates while it stops, so a backup taken after this moment belongs to the new release.
+    $deploymentStartedAt = [DateTime]::UtcNow
     try {
         & $StopRuntime
         Switch-CurrentRelease -CurrentPath $CurrentPath -ReleasePath (Join-Path $ReleasesPath $Sha)
@@ -318,7 +367,10 @@ function Install-Release {
         $recovery = Restore-PreviousRelease `
             -ReleasesPath $ReleasesPath `
             -CurrentPath $CurrentPath `
+            -DatabasePath $DatabasePath `
+            -FailedSha $Sha `
             -PreviousSha $PreviousSha `
+            -DeploymentStartedAt $deploymentStartedAt `
             -StopRuntime $StopRuntime `
             -StartRuntime $StartRuntime `
             -TestHealth $TestHealth `

@@ -17,6 +17,8 @@ out/
 runtime/ollama/
 runtime/qdrant/
 runtime/deploy/
+runtime/releases/
+runtime/current
 runtime/kakao/
 runtime/banksalad/
 

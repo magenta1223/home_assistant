@@ -79,19 +79,24 @@ class ExportAccessibilityService : AccessibilityService() {
         log("카카오톡 실행")
     }
 
-    /** 하단 채팅 탭을 누른다. 탭 문구 뒤에는 새 업데이트 수가 붙고, 이미 고른 탭은 누를 수 없게 바뀌므로 그때는 그대로 둔다. */
+    /**
+     * 하단 채팅 탭을 열고, 탭이 선택된 것으로 바뀔 때까지 기다린다. 그래야 다음 단계가 친구 탭의 목록을 채팅 목록으로 잡지 않는다.
+     * 탭 문구 뒤에는 새 업데이트 수가 붙고, 이미 고른 탭은 누를 수 없게 바뀌므로 그때는 그대로 둔다.
+     */
     private fun openChatsTab() {
-        val chatsTab = await("'${KakaoLabels.CHATS_TAB}'") {
-            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith(KakaoLabels.CHATS_TAB) }
-        }
+        val chatsTab = await("'${KakaoLabels.CHATS_TAB}'") { findChatsTab() }
         if (chatsTab.isSelected) {
             log("'${KakaoLabels.CHATS_TAB}'이 이미 열려 있음")
             return
         }
         click(chatsTab, KakaoLabels.CHATS_TAB)
+        await("'${KakaoLabels.CHATS_TAB}' 선택됨") { findChatsTab()?.takeIf { it.isSelected } }
     }
 
-    /** 채팅 목록에서 [roomName]을 누른다. 목록을 맨 위로 올린 뒤, 채팅방이 보일 때까지 한 화면씩 내린다. */
+    private fun findChatsTab(): AccessibilityNodeInfo? =
+        kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith(KakaoLabels.CHATS_TAB) }
+
+    /** 열린 채팅 탭의 목록에서 [roomName]을 누른다. 목록을 맨 위로 올린 뒤, 채팅방이 보일 때까지 한 화면씩 내린다. */
     private fun openRoom(roomName: String) {
         val label = roomName + KakaoLabels.ROOM_NAME_END
         val chatList = await("채팅 목록") { kakaoRoots().firstNotNullOfOrNull { it.findMainList() } }
@@ -157,7 +162,7 @@ class ExportAccessibilityService : AccessibilityService() {
 
     /** 저장 결과를 기다린다. Home이 저장을 거절하면 거절 문구와 함께 멈춘다. */
     private fun awaitSaveAccepted() {
-        val shownOutcome = await("저장 결과") {
+        val shownOutcome = await("저장 결과", SAVE_RESULT_TIMEOUT_MS) {
             homeRoot()?.let { root ->
                 (listOf(HomeLabels.ACCEPTED) + HomeLabels.SAVE_FAILURES).firstOrNull { root.findNodeLabelStartingWith(it) != null }
             }
@@ -181,13 +186,13 @@ class ExportAccessibilityService : AccessibilityService() {
         log("'$label' 누름")
     }
 
-    private fun <T : Any> await(description: String, find: () -> T?): T {
-        val deadline = SystemClock.uptimeMillis() + STEP_TIMEOUT_MS
+    private fun <T : Any> await(description: String, timeoutMs: Long = STEP_TIMEOUT_MS, find: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
             find()?.let { return it }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
-        return find() ?: throw ExportStepFailedException("$description: ${STEP_TIMEOUT_MS / 1_000}초 안에 나타나지 않음")
+        return find() ?: throw ExportStepFailedException("$description: ${timeoutMs / 1_000}초 안에 나타나지 않음")
     }
 
     private fun allRoots(): List<AccessibilityNodeInfo> = windows.mapNotNull { it.root }
@@ -208,6 +213,13 @@ class ExportAccessibilityService : AccessibilityService() {
         private const val HOME_BROWSER_PACKAGE = "com.android.chrome"
         private const val STEP_TIMEOUT_MS = 10_000L
         private const val POLL_INTERVAL_MS = 300L
+
+        /**
+         * Home이 "접수됨"을 보이기까지 기다리는 시간. Home은 파일을 다 올린 뒤에야 접수 결과를 보인다.
+         * 카카오톡 내보내기는 base64가 아닌 텍스트 그대로 올라가므로, Home이 받는 파일의 상한 20MB를
+         * 느린 휴대폰 업로드(약 3Mbps)로 올리는 시간(약 55초)에 맞췄다.
+         */
+        private const val SAVE_RESULT_TIMEOUT_MS = 60_000L
 
         /** 목록을 한 번 넘긴 뒤 새 항목이 그려질 때까지 기다리는 시간. 짧으면 넘기기 전 화면을 읽고 지나친다. */
         private const val SCROLL_SETTLE_MS = 500L

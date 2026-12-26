@@ -1,7 +1,11 @@
 package app.homesecondbrain.kakaoexporter
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.content.Intent
+import android.graphics.Path
+import android.graphics.Rect
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -32,7 +36,7 @@ internal class ExportScreen(private val service: AccessibilityService) {
 
     /** [node]나 그 위의 누를 수 있는 요소를 누른다. [label]은 기록에 남길 이름이다. */
     fun click(node: AccessibilityNodeInfo, label: String) {
-        val clickable = generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
+        val clickable = node.selfOrClickableAncestor()
             ?: throw ExportStepFailedException("'$label'과 그 위에 누를 수 있는 요소가 없음")
         if (!clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             throw ExportStepFailedException("'$label' 누르기가 거부됨")
@@ -40,14 +44,35 @@ internal class ExportScreen(private val service: AccessibilityService) {
         log("'$label' 누름")
     }
 
-    /** [find]가 찾을 때까지 기다린다. 기본 시간 안에 없으면 [description] 단계에서 멈춘다. */
-    fun <T : Any> await(description: String, find: () -> T?): T {
-        val deadline = SystemClock.uptimeMillis() + STEP_TIMEOUT_MS
+    /** [node]의 가운데를 손가락처럼 누른다. 누를 수 있다고 표시되지 않아 [click]으로 누를 수 없는 요소에 쓴다. */
+    fun touch(node: AccessibilityNodeInfo, label: String) {
+        val bounds = Rect().also(node::getBoundsInScreen)
+        val center = Path().apply { moveTo(bounds.exactCenterX(), bounds.exactCenterY()) }
+        val touch = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(center, 0, TOUCH_MS))
+            .build()
+        if (!service.dispatchGesture(touch, null, null)) throw ExportStepFailedException("'$label' 화면 누르기가 거부됨")
+        log("'$label' 화면 누름")
+    }
+
+    /** 입력칸 [field]의 내용을 [text]로 바꾼다. 입력한 내용은 기록에 남기지 않는다. */
+    fun enterText(field: AccessibilityNodeInfo, text: String) {
+        val arguments = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
+            throw ExportStepFailedException("입력칸에 쓰기가 거부됨")
+        }
+    }
+
+    /** [find]가 찾을 때까지 기다린다. [timeoutMs] 안에 없으면 [description] 단계에서 멈춘다. */
+    fun <T : Any> await(description: String, timeoutMs: Long = STEP_TIMEOUT_MS, find: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
             find()?.let { return it }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
-        return find() ?: throw ExportStepFailedException("$description: ${STEP_TIMEOUT_MS / 1_000}초 안에 나타나지 않음")
+        return find() ?: throw ExportStepFailedException("$description: ${timeoutMs / 1_000}초 안에 나타나지 않음")
     }
 
     /** [list]를 맨 위로 올린다. */
@@ -85,6 +110,7 @@ internal class ExportScreen(private val service: AccessibilityService) {
     private companion object {
         const val STEP_TIMEOUT_MS = 10_000L
         const val POLL_INTERVAL_MS = 300L
+        const val TOUCH_MS = 50L
 
         /** 목록을 한 번 넘긴 뒤 새 항목이 그려질 때까지 기다리는 시간. 짧으면 넘기기 전 화면을 읽고 지나친다. */
         const val SCROLL_SETTLE_MS = 500L

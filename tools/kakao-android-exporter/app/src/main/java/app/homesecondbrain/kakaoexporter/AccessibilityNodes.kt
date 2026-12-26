@@ -28,6 +28,14 @@ private fun AccessibilityNodeInfo.findVisibleNode(matchesLabel: (String) -> Bool
             listOfNotNull(node.text, node.contentDescription).any { matchesLabel(it.toString().trim()) }
     }
 
+/** 이 노드부터 위로 올라가며 처음 만나는 누를 수 있는 노드. */
+internal fun AccessibilityNodeInfo.selfOrClickableAncestor(): AccessibilityNodeInfo? =
+    generateSequence(this) { it.parent }.firstOrNull { it.isClickable }
+
+/** 체크박스로서 체크된 상태인지. 이를 대신하는 getChecked는 Android 16부터 있어 minSdk에서 쓸 수 없다. */
+@Suppress("DEPRECATION")
+internal fun AccessibilityNodeInfo.isTicked(): Boolean = isChecked
+
 /**
  * 이 노드 아래의 내용 목록.
  *
@@ -42,9 +50,9 @@ internal fun AccessibilityNodeInfo.findMainList(): AccessibilityNodeInfo? =
 /**
  * 단계가 멈춘 화면을 보여 주는 창별 노드 트리.
  *
- * 줄마다 class, text, contentDescription, viewIdResourceName, clickable, bounds를 적는다.
+ * 줄마다 class, text, contentDescription, viewIdResourceName, clickable, enabled, checked, bounds를 적는다.
  * 키보드와 상태 표시줄 같은 시스템 창은 뺀다. 다른 대화의 미리보기가 길게 남지 않도록
- * text와 contentDescription은 [DUMP_TEXT_LIMIT]자까지만 적는다.
+ * text와 contentDescription은 [DUMP_TEXT_LIMIT]자까지만 적고, 입력칸에 쓴 내용은 적지 않는다.
  */
 internal fun describeWindows(windows: List<AccessibilityWindowInfo>): String = buildString {
     windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.forEach { window ->
@@ -56,10 +64,11 @@ internal fun describeWindows(windows: List<AccessibilityWindowInfo>): String = b
 
 private fun StringBuilder.appendNode(node: AccessibilityNodeInfo, depth: Int) {
     val bounds = Rect().also(node::getBoundsInScreen)
+    val text = if (node.isEditable) "(입력칸)" else node.text.shortened()
     appendLine(
         "  ".repeat(depth) +
-            "${node.className} text=${node.text.shortened()} desc=${node.contentDescription.shortened()} " +
-            "id=${node.viewIdResourceName} clickable=${node.isClickable} bounds=${bounds.toShortString()}",
+            "${node.className} text=$text desc=${node.contentDescription.shortened()} " +
+            "id=${node.viewIdResourceName} clickable=${node.isClickable} enabled=${node.isEnabled} checked=${node.isTicked()} bounds=${bounds.toShortString()}",
     )
     for (index in 0 until node.childCount) {
         node.getChild(index)?.let { appendNode(it, depth + 1) }

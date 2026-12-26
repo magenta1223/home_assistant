@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">카카오 내보내기 시험</string>
-    <string name="accessibility_service_description">Home 앱의 카카오톡에서 가져오기 버튼을 누르면 카카오톡을 열고, Home에서 정한 채팅방 하나의 대화 내용 내보내기를 Home 앱으로 공유하도록 화면을 대신 누릅니다.</string>
+    <string name="accessibility_service_description">Home 앱의 카카오톡에서 가져오기 버튼을 누르면 카카오톡을 열고, Home에서 정한 채팅방 하나의 대화 내용 내보내기를 Home 앱으로 공유하도록 화면을 대신 누릅니다. 뱅크샐러드에서 가져오기 버튼을 누르면 뱅크샐러드를 열고, 확인한 메일 주소로 최근 1년 내역을 내보내도록 화면을 대신 누릅니다.</string>
     <string name="service_enabled">접근성 서비스가 켜져 있습니다.</string>
     <string name="service_disabled">접근성 서비스가 꺼져 있습니다. 접근성 설정에서 이 앱을 켜 주세요.</string>
     <string name="open_accessibility_settings">접근성 설정 열기</string>
     <string name="failure_channel">내보내기 실패</string>
-    <string name="failure_title">카카오톡 대화를 Home으로 보내지 못했어요</string>
+    <string name="failure_title">내보내기를 끝내지 못했어요</string>
+    <string name="approve_mail_address_title">이 주소로 보낼까요?</string>
+    <string name="approve_mail_address_message">%1$s\n\n뱅크샐러드의 최근 1년 내역이 이 주소로 가요. 보내기를 누르면 다음부터는 묻지 않아요.</string>
+    <string name="approve_mail_address">보내기</string>
     <string name="log_title">로그</string>
 </resources>

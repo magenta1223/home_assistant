@@ -66,6 +66,18 @@ internal class ExportScreen(private val service: AccessibilityService) {
         log("입력칸에 씀")
     }
 
+    /** [steps] 동안 키보드가 올라오지 않게 한다. 키보드에 가린 요소는 화면에 보이지 않는 것으로 읽혀 누를 수 없다. */
+    fun withKeyboardHidden(steps: () -> Unit) {
+        if (!service.softKeyboardController.setShowMode(AccessibilityService.SHOW_MODE_HIDDEN)) {
+            throw ExportStepFailedException("키보드 숨기기가 거부됨")
+        }
+        try {
+            steps()
+        } finally {
+            service.softKeyboardController.setShowMode(AccessibilityService.SHOW_MODE_AUTO)
+        }
+    }
+
     /** [find]가 찾을 때까지 기다린다. [timeoutMs] 안에 없으면 [description] 단계에서 멈춘다. */
     fun <T : Any> await(description: String, timeoutMs: Long = STEP_TIMEOUT_MS, find: () -> T?): T {
         val deadline = SystemClock.uptimeMillis() + timeoutMs

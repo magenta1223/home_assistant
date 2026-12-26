@@ -20,8 +20,10 @@ internal class BanksaladExport(private val screen: ExportScreen) {
         closeLastResult()
         openExportForm()
         agreeToConsent()
-        enterMailAddress(mailAddress)
-        submit()
+        screen.withKeyboardHidden {
+            enterMailAddress(mailAddress)
+            submit()
+        }
         enterFilePassword(BanksaladLabels.FILE_PASSWORD_TITLE, filePassword)
         enterFilePassword(BanksaladLabels.FILE_PASSWORD_AGAIN_TITLE, filePassword)
         awaitLabel(BanksaladLabels.EXPORT_DONE)

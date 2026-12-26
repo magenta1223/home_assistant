@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { IonButton, IonIcon, IonInput, IonItem, IonList, IonNote } from '@ionic/vue';
+import { downloadOutline } from 'ionicons/icons';
+import { exporterAppLink } from './exporterApp';
+
+// The intent filter of the Banksalad export in tools/kakao-android-exporter; both names are repeated there.
+const BANKSALAD_EXPORT_SCHEME = 'homesecondbrain-banksalad-export';
+const MAIL_ADDRESS_PARAMETER = 'mail';
+
+const LAST_MAIL_ADDRESS_KEY = 'banksalad-import-mail-address';
+
+/** The address that receives Banksalad's export, kept on this device for the next time. */
+const mailAddress = ref(localStorage.getItem(LAST_MAIL_ADDRESS_KEY) ?? '');
+
+/** Opens the phone's exporter app, which has Banksalad mail its export to the address. */
+function importNow() {
+  localStorage.setItem(LAST_MAIL_ADDRESS_KEY, mailAddress.value);
+  location.assign(exporterAppLink(
+    BANKSALAD_EXPORT_SCHEME, { [MAIL_ADDRESS_PARAMETER]: mailAddress.value }, location.origin + location.pathname,
+  ));
+}
+</script>
+
+<template>
+  <form @submit.prevent="importNow">
+    <ion-list inset class="flush">
+      <ion-item>
+        <ion-input v-model="mailAddress" label="내보내기를 받을 메일 주소" label-placement="stacked" type="email" autocomplete="email" placeholder="예: name@gmail.com" required />
+      </ion-item>
+    </ion-list>
+    <ion-button type="submit" expand="block" fill="outline">
+      <ion-icon slot="start" :icon="downloadOutline" />
+      뱅크샐러드에서 가져오기
+    </ion-button>
+    <ion-note>최근 1년 내역을 이 주소로 보내요. 지문은 직접 대 주세요.</ion-note>
+  </form>
+</template>
+
+<style scoped>
+.flush { margin-inline: 0; }
+</style>

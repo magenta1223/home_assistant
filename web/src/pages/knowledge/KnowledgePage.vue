@@ -11,11 +11,12 @@ import ActionFailure from '../../layout/ActionFailure.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import AudienceChoice from './AudienceChoice.vue';
+import BanksaladImport from './BanksaladImport.vue';
 import ImportJobProgress from './ImportJobProgress.vue';
 import KakaoImportModal from './KakaoImportModal.vue';
 import { MAX_FILE_BYTES, fileSize, isTextFile, readUpload, type Upload } from './uploadFile';
 import { takeSharedKakaoExport } from './sharedKakaoExport';
-import { isKakaoExporterAvailable } from './kakaoExporterLink';
+import { isExporterAppAvailable } from './exporterApp';
 import { takeAwaitedKakaoImport } from './kakaoImportRequest';
 import { isAudienceChosen, type Audience } from './audience';
 import { failureMessage } from '../../format';
@@ -71,7 +72,7 @@ const audience = ref<Audience>('restricted');
 const allowedUserIds = ref<string[]>([]);
 const error = ref('');
 const accepted = ref<AcceptedImport | null>(null);
-const kakaoExporterAvailable = isKakaoExporterAvailable();
+const exporterAppAvailable = isExporterAppAvailable();
 const kakaoImportOpen = ref(false);
 
 /** The members who may be chosen to see the record; a caller in no household is sent to join one. */
@@ -255,13 +256,14 @@ function startOver() {
               </ion-item>
             </ion-list>
           </ion-radio-group>
-          <div v-if="kakaoExporterAvailable" class="import">
+          <div v-if="exporterAppAvailable" class="import">
             <ion-button expand="block" fill="outline" @click="kakaoImportOpen = true">
               <ion-icon slot="start" :icon="downloadOutline" />
               카카오톡에서 가져오기
             </ion-button>
             <ion-note>카카오톡에서 대화를 내보내 여기에 바로 저장해요.</ion-note>
           </div>
+          <banksalad-import v-if="exporterAppAvailable" class="import" />
         </section>
 
         <section v-else-if="step === 2 && kind" key="content">
@@ -341,7 +343,7 @@ h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .sub { margin: 6px 0 18px; color: var(--ion-color-medium); }
 .flush { margin-inline: 0; }
 .import { margin-top: 28px; text-align: center; }
-.import ion-note { display: block; margin-top: 6px; font-size: 13px; }
+.import :deep(ion-note) { display: block; margin-top: 6px; font-size: 13px; }
 .preview {
   margin: 0 0 16px;
   padding: 12px 14px;

@@ -6,7 +6,7 @@ import {
   IonButton, IonCheckbox, IonIcon, IonInput, IonItem, IonLabel, IonList, IonNote, IonProgressBar, IonRadio, IonRadioGroup,
   IonSegment, IonSegmentButton, IonSpinner, IonTextarea, IonToolbar, onIonViewWillEnter,
 } from '@ionic/vue';
-import { chatbubbleOutline, chevronBack, createOutline, documentOutline, phonePortraitOutline } from 'ionicons/icons';
+import { chatbubbleOutline, chevronBack, createOutline, documentOutline, downloadOutline } from 'ionicons/icons';
 import ActionFailure from '../../layout/ActionFailure.vue';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
@@ -241,12 +241,13 @@ function startOver() {
               </ion-item>
             </ion-list>
           </ion-radio-group>
-          <ion-list v-if="exporterLink" inset class="flush">
-            <ion-item button detail :href="exporterLink">
-              <ion-icon slot="start" :icon="phonePortraitOutline" color="primary" />
-              <ion-label><h2>카카오톡에서 가져오기</h2><p>폰의 카카오 내보내기 앱이 정해 둔 채팅방을 내보내 저장해요.</p></ion-label>
-            </ion-item>
-          </ion-list>
+          <div v-if="exporterLink" class="import">
+            <ion-button expand="block" fill="outline" :href="exporterLink">
+              <ion-icon slot="start" :icon="downloadOutline" />
+              카카오톡에서 가져오기
+            </ion-button>
+            <ion-note>카카오톡에서 대화를 내보내 여기에 바로 저장해요.</ion-note>
+          </div>
         </section>
 
         <section v-else-if="step === 2 && kind" key="content">
@@ -340,6 +341,8 @@ function startOver() {
 h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .sub { margin: 6px 0 18px; color: var(--ion-color-medium); }
 .flush { margin-inline: 0; }
+.import { margin-top: 28px; text-align: center; }
+.import ion-note { display: block; margin-top: 6px; font-size: 13px; }
 ion-segment { margin-bottom: 4px; }
 .preview {
   margin: 0 0 16px;

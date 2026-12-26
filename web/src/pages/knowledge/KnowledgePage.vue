@@ -3,18 +3,21 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import {
-  IonButton, IonCheckbox, IonIcon, IonInput, IonItem, IonLabel, IonList, IonNote, IonProgressBar, IonRadio, IonRadioGroup,
-  IonSegment, IonSegmentButton, IonSpinner, IonTextarea, IonToolbar, onIonViewWillEnter,
+  IonButton, IonIcon, IonInput, IonItem, IonLabel, IonList, IonNote, IonProgressBar, IonRadio, IonRadioGroup,
+  IonSpinner, IonTextarea, IonToolbar, onIonViewWillEnter,
 } from '@ionic/vue';
 import { chatbubbleOutline, chevronBack, createOutline, documentOutline, downloadOutline } from 'ionicons/icons';
 import ActionFailure from '../../layout/ActionFailure.vue';
-import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
+import AudienceChoice from './AudienceChoice.vue';
 import ImportJobProgress from './ImportJobProgress.vue';
+import KakaoImportModal from './KakaoImportModal.vue';
 import { MAX_FILE_BYTES, fileSize, isTextFile, readUpload, type Upload } from './uploadFile';
 import { takeSharedKakaoExport } from './sharedKakaoExport';
-import { kakaoExporterLink } from './kakaoExporterLink';
+import { isKakaoExporterAvailable } from './kakaoExporterLink';
+import { takeAwaitedKakaoImport } from './kakaoImportRequest';
+import { isAudienceChosen, type Audience } from './audience';
 import { failureMessage } from '../../format';
 import { membersQuery } from '../../queries';
 import { useViewActive } from '../../viewActive';
@@ -64,14 +67,15 @@ const upload = ref<Upload | null>(null);
 const reading = ref<File | null>(null);
 const text = ref('');
 const sourceName = ref('');
-const audience = ref<'restricted' | 'household'>('restricted');
+const audience = ref<Audience>('restricted');
 const allowedUserIds = ref<string[]>([]);
 const error = ref('');
 const accepted = ref<AcceptedImport | null>(null);
-const exporterLink = kakaoExporterLink(location.origin + route.path);
+const kakaoExporterAvailable = isKakaoExporterAvailable();
+const kakaoImportOpen = ref(false);
 
 /** The members who may be chosen to see the record; a caller in no household is sent to join one. */
-const { data: members, error: membersError, isFetching: loadingMembers, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
+const { data: members, isFetching: loadingMembers } = useQuery({ ...membersQuery, enabled: active });
 watch([active, members, loadingMembers], ([onScreen, loaded, loading]) => {
   if (onScreen && !loading && loaded?.length === 0) router.replace('/family');
 });
@@ -97,7 +101,7 @@ const preview = computed(() => upload.value?.text.split(/\r?\n/).filter(Boolean)
 const stepComplete = computed(() => {
   if (step.value === 1) return kind.value !== null;
   if (step.value === 2) return (upload.value !== null || (!takesFile.value && text.value.trim() !== '')) && sourceName.value.trim() !== '';
-  if (step.value === 3) return householdVisible.value || allowedUserIds.value.length > 0;
+  if (step.value === 3) return isAudienceChosen(audience.value, allowedUserIds.value);
   return true;
 });
 
@@ -128,7 +132,10 @@ function dropUpload() {
   reading.value = null;
 }
 
-/** Starts a KakaoTalk record over on the export shared from the phone's share sheet, if one is waiting. */
+/**
+ * Starts a KakaoTalk record over on the export shared from the phone's share sheet, if one is waiting, and saves it at once
+ * when this page asked the exporter app for it; otherwise the export only stays chosen.
+ */
 async function openSharedKakaoExport() {
   await router.replace('/knowledge');
   const file = await takeSharedKakaoExport();
@@ -136,6 +143,17 @@ async function openSharedKakaoExport() {
   startOver();
   chooseKind('KAKAO');
   await acceptFile(file);
+  saveForAwaitedKakaoImport();
+}
+
+/** Submits the chosen export for the viewers of the awaited import request, from the last input step so a failure shows there. */
+function saveForAwaitedKakaoImport() {
+  const request = takeAwaitedKakaoImport();
+  if (!request || !upload.value) return;
+  audience.value = request.audience;
+  allowedUserIds.value = request.allowedUserIds;
+  step.value = INPUT_STEPS;
+  submit();
 }
 
 async function pickFile(event: Event) {
@@ -168,10 +186,6 @@ async function acceptFile(file: File) {
 /** The name a record gets from its file: the file name without its extension. */
 function nameOf(file: File): string {
   return file.name.replace(/\.[^.]+$/, '');
-}
-
-function toggleAllowed(userId: string, allowed: boolean) {
-  allowedUserIds.value = allowed ? [...allowedUserIds.value, userId] : allowedUserIds.value.filter((id) => id !== userId);
 }
 
 /** Moves on: the next step, the submission after the last input step, or a fresh start after a submission. */
@@ -241,8 +255,8 @@ function startOver() {
               </ion-item>
             </ion-list>
           </ion-radio-group>
-          <div v-if="exporterLink" class="import">
-            <ion-button expand="block" fill="outline" :href="exporterLink">
+          <div v-if="kakaoExporterAvailable" class="import">
+            <ion-button expand="block" fill="outline" @click="kakaoImportOpen = true">
               <ion-icon slot="start" :icon="downloadOutline" />
               카카오톡에서 가져오기
             </ion-button>
@@ -287,23 +301,7 @@ function startOver() {
         <section v-else-if="step === 3" key="audience">
           <h1>누가 볼 수 있나요?</h1>
           <p class="sub">고른 사람의 대화에서만 이 기록이 근거로 쓰여요.</p>
-          <ion-segment v-model="audience">
-            <ion-segment-button value="restricted"><ion-label>골라서</ion-label></ion-segment-button>
-            <ion-segment-button value="household"><ion-label>가족 공개</ion-label></ion-segment-button>
-          </ion-segment>
-          <template v-if="!householdVisible">
-            <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
-            <list-skeleton v-else-if="!members" :rows="2" class="flush" />
-            <ion-list v-if="members" inset class="flush">
-              <ion-item v-for="member in members" :key="member.userId">
-                <ion-checkbox
-                  :checked="allowedUserIds.includes(member.userId)"
-                  justify="space-between"
-                  @ion-change="toggleAllowed(member.userId, $event.detail.checked)"
-                >{{ member.name }}</ion-checkbox>
-              </ion-item>
-            </ion-list>
-          </template>
+          <audience-choice v-model:audience="audience" v-model:allowed-user-ids="allowedUserIds" />
         </section>
 
         <section v-else-if="step === INPUT_STEPS && kind" key="confirm">
@@ -324,6 +322,7 @@ function startOver() {
         </section>
       </transition>
     </div>
+    <kakao-import-modal :open="kakaoImportOpen" @close="kakaoImportOpen = false" />
 
     <template #footer>
       <ion-toolbar class="cta">
@@ -343,7 +342,6 @@ h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .flush { margin-inline: 0; }
 .import { margin-top: 28px; text-align: center; }
 .import ion-note { display: block; margin-top: 6px; font-size: 13px; }
-ion-segment { margin-bottom: 4px; }
 .preview {
   margin: 0 0 16px;
   padding: 12px 14px;

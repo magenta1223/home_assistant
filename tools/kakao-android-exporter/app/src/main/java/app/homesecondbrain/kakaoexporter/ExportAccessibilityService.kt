@@ -83,10 +83,10 @@ class ExportAccessibilityService : AccessibilityService() {
         click(chatsTab, KakaoLabels.CHATS_TAB)
     }
 
-    /** 채팅 목록에서 [roomName]을 누른다. 목록 항목의 contentDescription은 "이름, 마지막 메시지, 시각" 형태다. */
+    /** 채팅 목록에서 [roomName]을 누른다. */
     private fun openRoom(roomName: String) {
         val room = await("채팅방 '$roomName'") {
-            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith("$roomName, ") }
+            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith(roomName + KakaoLabels.ROOM_NAME_END) }
         }
         click(room, roomName)
     }
@@ -109,17 +109,13 @@ class ExportAccessibilityService : AccessibilityService() {
         log("'$label' 누름")
     }
 
-    private fun <T : Any> await(description: String, find: () -> T?): T =
-        poll(STEP_TIMEOUT_MS, find)
-            ?: throw ExportStepFailedException("$description: ${STEP_TIMEOUT_MS / 1_000}초 안에 나타나지 않음")
-
-    private fun <T : Any> poll(timeoutMs: Long, find: () -> T?): T? {
-        val deadline = SystemClock.uptimeMillis() + timeoutMs
+    private fun <T : Any> await(description: String, find: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + STEP_TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
             find()?.let { return it }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
-        return find()
+        return find() ?: throw ExportStepFailedException("$description: ${STEP_TIMEOUT_MS / 1_000}초 안에 나타나지 않음")
     }
 
     private fun allRoots(): List<AccessibilityNodeInfo> = windows.mapNotNull { it.root }

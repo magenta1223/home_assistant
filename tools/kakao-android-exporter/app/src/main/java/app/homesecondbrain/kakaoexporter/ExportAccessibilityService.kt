@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import kotlin.concurrent.thread
@@ -25,8 +26,10 @@ class ExportAccessibilityService : AccessibilityService() {
         intent?.getStringExtra(EXTRA_ROOM_NAME)?.let { roomName ->
             startExport("카카오톡 '$roomName'") { KakaoTalkExport(it).exportRoom(roomName) }
         }
-        intent?.getStringExtra(EXTRA_MAIL_ADDRESS)?.let { mailAddress ->
-            startExport("뱅크샐러드") { BanksaladExport(it).exportTo(mailAddress) }
+        val mailAddress = intent?.getStringExtra(EXTRA_MAIL_ADDRESS)
+        val filePassword = intent?.getStringExtra(EXTRA_FILE_PASSWORD)
+        if (mailAddress != null && filePassword != null) {
+            startExport("뱅크샐러드") { BanksaladExport(it).exportTo(mailAddress, filePassword) }
         }
         return START_NOT_STICKY
     }
@@ -59,19 +62,28 @@ class ExportAccessibilityService : AccessibilityService() {
     companion object {
         private const val EXTRA_ROOM_NAME = "room_name"
         private const val EXTRA_MAIL_ADDRESS = "mail_address"
+        private const val EXTRA_FILE_PASSWORD = "file_password"
 
         /** 카카오톡 채팅 목록에서 이름이 [roomName]인 채팅방을 Home으로 내보내기 시작한다. 서비스가 꺼져 있으면 실패로 알린다. */
-        fun exportKakaoTalkRoom(context: Context, roomName: String) = start(context, EXTRA_ROOM_NAME, roomName)
+        fun exportKakaoTalkRoom(context: Context, roomName: String) =
+            start(context, Bundle().apply { putString(EXTRA_ROOM_NAME, roomName) })
 
-        /** 뱅크샐러드의 최근 1년 내역을 [mailAddress]로 내보내기 시작한다. 서비스가 꺼져 있으면 실패로 알린다. */
-        fun exportBanksalad(context: Context, mailAddress: String) = start(context, EXTRA_MAIL_ADDRESS, mailAddress)
+        /** 뱅크샐러드의 최근 1년 내역을 [filePassword]로 잠가 [mailAddress]로 내보내기 시작한다. 서비스가 꺼져 있으면 실패로 알린다. */
+        fun exportBanksalad(context: Context, mailAddress: String, filePassword: String) =
+            start(
+                context,
+                Bundle().apply {
+                    putString(EXTRA_MAIL_ADDRESS, mailAddress)
+                    putString(EXTRA_FILE_PASSWORD, filePassword)
+                },
+            )
 
-        private fun start(context: Context, extraName: String, extra: String) {
+        private fun start(context: Context, request: Bundle) {
             if (!isEnabled(context)) {
                 ExportFailureReport.report(context, "접근성 서비스가 꺼져 있어 시작하지 않음")
                 return
             }
-            context.startService(Intent(context, ExportAccessibilityService::class.java).putExtra(extraName, extra))
+            context.startService(Intent(context, ExportAccessibilityService::class.java).putExtras(request))
         }
 
         /** 사용자가 접근성 설정에서 이 서비스를 켰는지. */

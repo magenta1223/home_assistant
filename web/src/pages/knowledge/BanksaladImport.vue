@@ -4,20 +4,27 @@ import { IonButton, IonIcon, IonInput, IonItem, IonList, IonNote } from '@ionic/
 import { downloadOutline } from 'ionicons/icons';
 import { exporterAppLink } from './exporterApp';
 
-// The intent filter of the Banksalad export in tools/kakao-android-exporter; both names are repeated there.
+// The intent filter of the Banksalad export in tools/kakao-android-exporter; its names are repeated there.
 const BANKSALAD_EXPORT_SCHEME = 'homesecondbrain-banksalad-export';
 const MAIL_ADDRESS_PARAMETER = 'mail';
+const FILE_PASSWORD_PARAMETER = 'password';
 
 const LAST_MAIL_ADDRESS_KEY = 'banksalad-import-mail-address';
+const LAST_FILE_PASSWORD_KEY = 'banksalad-import-file-password';
 
 /** The address that receives Banksalad's export, kept on this device for the next time. */
 const mailAddress = ref(localStorage.getItem(LAST_MAIL_ADDRESS_KEY) ?? '');
+/** The four digits Banksalad locks the exported file with, kept on this device for the next time. */
+const filePassword = ref(localStorage.getItem(LAST_FILE_PASSWORD_KEY) ?? '');
 
-/** Opens the phone's exporter app, which has Banksalad mail its export to the address. */
+/** Opens the phone's exporter app, which has Banksalad mail its export, locked with the password, to the address. */
 function importNow() {
   localStorage.setItem(LAST_MAIL_ADDRESS_KEY, mailAddress.value);
+  localStorage.setItem(LAST_FILE_PASSWORD_KEY, filePassword.value);
   location.assign(exporterAppLink(
-    BANKSALAD_EXPORT_SCHEME, { [MAIL_ADDRESS_PARAMETER]: mailAddress.value }, location.origin + location.pathname,
+    BANKSALAD_EXPORT_SCHEME,
+    { [MAIL_ADDRESS_PARAMETER]: mailAddress.value, [FILE_PASSWORD_PARAMETER]: filePassword.value },
+    location.origin + location.pathname,
   ));
 }
 </script>
@@ -27,6 +34,9 @@ function importNow() {
     <ion-list inset class="flush">
       <ion-item>
         <ion-input v-model="mailAddress" label="내보내기를 받을 메일 주소" label-placement="stacked" type="email" autocomplete="email" placeholder="예: name@gmail.com" required />
+      </ion-item>
+      <ion-item>
+        <ion-input v-model="filePassword" label="받을 파일의 비밀번호 (숫자 4자리)" label-placement="stacked" type="password" inputmode="numeric" pattern="[0-9]{4}" :maxlength="4" autocomplete="off" required />
       </ion-item>
     </ion-list>
     <ion-button type="submit" expand="block" fill="outline">

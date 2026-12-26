@@ -36,4 +36,16 @@ internal object BanksaladLabels {
 
     /** 내보내기를 요청하는 버튼. 메일 주소와 동의가 채워지기 전에는 꺼져 있다. */
     const val EXPORT = "내보내기"
+
+    /** 내보낸 파일의 비밀번호를 정하는 화면의 제목. 그 아래 숫자판의 문구는 숫자 그대로다. */
+    const val FILE_PASSWORD_TITLE = "내보낼 엑셀 파일의\n비밀번호를 설정해주세요"
+
+    /** 파일 비밀번호를 한 번 더 넣는 화면의 제목. 숫자 네 개를 다 누르면 저절로 이 화면으로 넘어온다. */
+    const val FILE_PASSWORD_AGAIN_TITLE = "확인을 위해 한 번 더\n입력해주세요"
+
+    /** 메일을 보냈다고 알리는 마지막 화면의 제목. */
+    const val EXPORT_DONE = "내보내기 완료"
+
+    /** 마지막 화면을 닫는 버튼. */
+    const val EXPORT_DONE_CONFIRM = "확인"
 }

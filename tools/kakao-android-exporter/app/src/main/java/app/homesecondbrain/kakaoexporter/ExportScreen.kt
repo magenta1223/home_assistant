@@ -1,0 +1,95 @@
+package app.homesecondbrain.kakaoexporter
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+
+/**
+ * 내보내기 단계가 읽고 누르는 폰 화면.
+ *
+ * 단계마다 화면을 다시 읽어, 누를 요소가 정한 시간 안에 나타나지 않거나 누를 수 없으면 [ExportStepFailedException]으로 멈춘다.
+ * 누른 것은 [ExportLog]에 남긴다.
+ */
+internal class ExportScreen(private val service: AccessibilityService) {
+
+    /** 이 앱의 패키지 이름. */
+    val ownPackage: String = service.packageName
+
+    /** [appName] 앱을 첫 화면부터 새로 열고, 그 창이 보일 때까지 기다린다. */
+    fun launch(packageName: String, appName: String) {
+        val launchIntent = service.packageManager.getLaunchIntentForPackage(packageName)
+            ?: throw ExportStepFailedException("$appName: 설치되어 있지 않음")
+        service.startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        await("$appName 화면") { rootsOf(packageName).firstOrNull() }
+        log("$appName 실행")
+    }
+
+    /** [roots] 중 [label]과 같은 문구의 요소가 나타나면 누른다. */
+    fun tap(label: String, roots: () -> List<AccessibilityNodeInfo>) {
+        click(await("'$label'") { roots().firstNotNullOfOrNull { it.findNodeLabeled(label) } }, label)
+    }
+
+    /** [node]나 그 위의 누를 수 있는 요소를 누른다. [label]은 기록에 남길 이름이다. */
+    fun click(node: AccessibilityNodeInfo, label: String) {
+        val clickable = generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
+            ?: throw ExportStepFailedException("'$label'과 그 위에 누를 수 있는 요소가 없음")
+        if (!clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            throw ExportStepFailedException("'$label' 누르기가 거부됨")
+        }
+        log("'$label' 누름")
+    }
+
+    /** [find]가 찾을 때까지 기다린다. 기본 시간 안에 없으면 [description] 단계에서 멈춘다. */
+    fun <T : Any> await(description: String, find: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + STEP_TIMEOUT_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            find()?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        return find() ?: throw ExportStepFailedException("$description: ${STEP_TIMEOUT_MS / 1_000}초 안에 나타나지 않음")
+    }
+
+    /** [list]를 맨 위로 올린다. */
+    fun scrollToTop(list: AccessibilityNodeInfo) {
+        while (list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+            SystemClock.sleep(SCROLL_SETTLE_MS)
+        }
+    }
+
+    /** [find]가 노드를 찾을 때까지 [list]를 한 화면씩 내린다. 끝까지 내려도 없으면 [description] 단계에서 멈춘다. */
+    tailrec fun scrollUntilFound(
+        list: AccessibilityNodeInfo,
+        description: String,
+        find: () -> AccessibilityNodeInfo?,
+    ): AccessibilityNodeInfo {
+        val found = find()
+        if (found != null) return found
+        if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+            throw ExportStepFailedException("$description: 목록 끝까지 내려도 없음")
+        }
+        SystemClock.sleep(SCROLL_SETTLE_MS)
+        return scrollUntilFound(list, description, find)
+    }
+
+    /** 지금 보이는 [packageName] 앱의 창들. */
+    fun rootsOf(packageName: String): List<AccessibilityNodeInfo> =
+        service.windows.mapNotNull { it.root }.filter { it.packageName == packageName }
+
+    /** 지금 앞에서 입력을 받는 창. */
+    fun activeRoot(): AccessibilityNodeInfo? = service.windows.firstOrNull { it.isActive }?.root
+
+    /** [message]를 단계별 기록에 남긴다. */
+    fun log(message: String) = ExportLog.append(service, message)
+
+    private companion object {
+        const val STEP_TIMEOUT_MS = 10_000L
+        const val POLL_INTERVAL_MS = 300L
+
+        /** 목록을 한 번 넘긴 뒤 새 항목이 그려질 때까지 기다리는 시간. 짧으면 넘기기 전 화면을 읽고 지나친다. */
+        const val SCROLL_SETTLE_MS = 500L
+    }
+}
+
+/** 내보내기 단계가 막혀 더 진행할 수 없음. [message]는 사용자에게 알릴 이유다. */
+internal class ExportStepFailedException(message: String) : Exception(message)

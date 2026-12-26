@@ -16,7 +16,8 @@ import kotlin.concurrent.thread
  * Home은 받은 파일을 고른 채로 지식 주입 화면을 연다. 서비스는 [ExportSettings]의 볼 수 있는 사람을 체크하고 저장한다.
  *
  * Home의 링크가 연 [ExportLinkActivity]가 [startIntent]로 시작한다. 저장된 [ExportSettings]가 다 정해지지 않았으면 시작하지 않는다.
- * 시작하지 못하거나 단계가 멈추면 [ExportFailureReport]로 알린다.
+ * 설정이 다 정해지지 않아 시작하지 못하거나 단계가 멈추면 [ExportFailureReport]로 알린다.
+ * 이미 진행 중일 때 온 요청은 진행 중인 시험이 화면에 보이므로 로그에만 남긴다.
  * 창 변경 이벤트는 시스템이 노드 캐시를 새로 고치도록 구독만 하고 처리하지 않는다.
  * 단계마다 화면을 다시 읽어, 누를 요소가 [STEP_TIMEOUT_MS] 안에 나타나지 않으면 멈추고
  * 멈춘 단계와 그때의 노드 트리를 [ExportLog]에 남긴다.

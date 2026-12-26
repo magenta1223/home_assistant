@@ -89,7 +89,8 @@ function importNow() {
 <style scoped>
 /* The same side margin as the page's wizard; the app loads no Ionic padding utilities. */
 ion-content { --padding-top: 16px; --padding-start: 20px; --padding-end: 20px; --padding-bottom: 24px; }
-.flush { margin-inline: 0; }
+/* Outranks Ionic's .list-ios.list-inset margin, which the built app loads after this component's styles. */
+ion-list.flush { margin-inline: 0; }
 .room { --inner-padding-bottom: 10px; }
 .audience-header { padding-inline: 0; }
 .cta { padding: 4px 12px; }

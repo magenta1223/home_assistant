@@ -38,5 +38,6 @@ function importNow() {
 </template>
 
 <style scoped>
-.flush { margin-inline: 0; }
+/* Outranks Ionic's .list-ios.list-inset margin, which the built app loads after this component's styles. */
+ion-list.flush { margin-inline: 0; }
 </style>

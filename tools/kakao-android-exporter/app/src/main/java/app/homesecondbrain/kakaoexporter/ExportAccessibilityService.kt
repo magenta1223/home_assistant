@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
  * Home의 링크가 연 [ExportLinkActivity]와 [BanksaladLinkActivity]가 시작하고, [KakaoTalkExport]와 [BanksaladExport]가 단계를 밟는다.
  * 단계가 멈추면 [ExportFailureReport]로 알리고 그때의 노드 트리를 [ExportLog]에 남긴다.
  * 이미 진행 중일 때 온 요청은 진행 중인 시험이 화면에 보이므로 로그에만 남긴다.
- * 창 변경 이벤트는 시스템이 노드 캐시를 새로 고치도록 구독만 하고 처리하지 않는다.
+ * 창 변경 이벤트는 시스템이 창 목록과 노드 캐시를 새로 고치도록 구독만 하고 처리하지 않는다.
  * 단계마다 다른 앱의 창을 읽으므로 서비스 설정에서 패키지를 제한하지 않는다.
  */
 class ExportAccessibilityService : AccessibilityService() {

@@ -59,16 +59,16 @@ function importNow() {
         <ion-title>카카오톡에서 가져오기</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
+    <ion-content>
       <ion-list inset class="flush">
-        <ion-item>
+        <ion-item class="room">
           <ion-input
             v-model="roomName"
             label="채팅방 이름"
             label-placement="stacked"
-            placeholder="예: 우리 가족"
+            placeholder="예: 가족방"
             :maxlength="200"
-            helper-text="카카오톡 채팅 목록에 보이는 이름 그대로 적어요. 나와의 채팅은 '나, 내 이름'으로 보여요."
+            helper-text="카카오톡 목록에 보이는 이름 그대로 적어 주세요. 나와의 채팅은 이렇게 보여요: 나, 홍길동"
           />
         </ion-item>
       </ion-list>
@@ -87,7 +87,10 @@ function importNow() {
 </template>
 
 <style scoped>
+/* The same side margin as the page's wizard; the app loads no Ionic padding utilities. */
+ion-content { --padding-top: 16px; --padding-start: 20px; --padding-end: 20px; --padding-bottom: 24px; }
 .flush { margin-inline: 0; }
+.room { --inner-padding-bottom: 10px; }
 .audience-header { padding-inline: 0; }
 .cta { padding: 4px 12px; }
 </style>

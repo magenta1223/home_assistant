@@ -20,7 +20,7 @@ internal class ExportScreen(private val service: AccessibilityService) {
     /** 이 앱의 패키지 이름. */
     val ownPackage: String = service.packageName
 
-    /** [appName] 앱을 첫 화면부터 새로 열고, 그 창이 보일 때까지 기다린다. */
+    /** [appName] 앱을 열고 그 창이 보일 때까지 기다린다. 첫 화면부터 열리게 하지만, 보던 화면을 이어서 보여 주는 앱도 있다. */
     fun launch(packageName: String, appName: String) {
         val launchIntent = service.packageManager.getLaunchIntentForPackage(packageName)
             ?: throw ExportStepFailedException("$appName: 설치되어 있지 않음")
@@ -45,13 +45,13 @@ internal class ExportScreen(private val service: AccessibilityService) {
     }
 
     /** [node]의 가운데를 손가락처럼 누른다. 누를 수 있다고 표시되지 않아 [click]으로 누를 수 없는 요소에 쓴다. */
-    fun touch(node: AccessibilityNodeInfo, label: String) {
+    fun pressCenter(node: AccessibilityNodeInfo, label: String) {
         val bounds = Rect().also(node::getBoundsInScreen)
         val center = Path().apply { moveTo(bounds.exactCenterX(), bounds.exactCenterY()) }
-        val touch = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(center, 0, TOUCH_MS))
+        val press = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(center, 0, PRESS_MS))
             .build()
-        if (!service.dispatchGesture(touch, null, null)) throw ExportStepFailedException("'$label' 화면 누르기가 거부됨")
+        if (!service.dispatchGesture(press, null, null)) throw ExportStepFailedException("'$label' 화면 누르기가 거부됨")
         log("'$label' 화면 누름")
     }
 
@@ -63,6 +63,7 @@ internal class ExportScreen(private val service: AccessibilityService) {
         if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
             throw ExportStepFailedException("입력칸에 쓰기가 거부됨")
         }
+        log("입력칸에 씀")
     }
 
     /** [find]가 찾을 때까지 기다린다. [timeoutMs] 안에 없으면 [description] 단계에서 멈춘다. */
@@ -110,7 +111,7 @@ internal class ExportScreen(private val service: AccessibilityService) {
     private companion object {
         const val STEP_TIMEOUT_MS = 10_000L
         const val POLL_INTERVAL_MS = 300L
-        const val TOUCH_MS = 50L
+        const val PRESS_MS = 50L
 
         /** 목록을 한 번 넘긴 뒤 새 항목이 그려질 때까지 기다리는 시간. 짧으면 넘기기 전 화면을 읽고 지나친다. */
         const val SCROLL_SETTLE_MS = 500L

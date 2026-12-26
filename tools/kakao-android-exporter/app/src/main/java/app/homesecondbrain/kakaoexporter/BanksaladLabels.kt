@@ -7,6 +7,9 @@ package app.homesecondbrain.kakaoexporter
  * 뱅크샐러드 26.52.2에서 확인한 값이다. 뱅크샐러드가 바뀌어 단계가 멈추면 로그의 노드 트리를 보고 여기만 고친다.
  */
 internal object BanksaladLabels {
+    /** 홈 위에 뜨는 광고에만 있는 버튼. 가계부 설정에도 "닫기"가 있어, 광고가 떠 있는지는 이 버튼으로 안다. */
+    const val AD_SNOOZE = "하루동안 보지 않기"
+
     /** 홈 위에 뜨는 광고의 닫기 버튼. */
     const val AD_CLOSE = "닫기"
 

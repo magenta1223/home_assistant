@@ -6,7 +6,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 /**
  * 뱅크샐러드 가계부의 최근 1년 내역을 메일로 보내는 "데이터 내보내기" 단계.
  *
- * 뱅크샐러드는 열 때 지문을 묻는다. 지문은 사용자가 직접 대고, 이 단계는 그동안 하단 탭이 나타나기를 기다린다.
+ * 뱅크샐러드는 열 때 지문을 묻는다. 지문은 사용자가 직접 대고, 이 단계는 그동안 잠금 화면이 사라지기를 기다린다.
+ * 뱅크샐러드는 새로 열어도 지난번에 보던 화면을 이어서 보여 주므로, 이미 열려 있는 화면은 다시 열지 않는다.
  * "내보내기" 다음 화면은 아직 확인하지 못해, 그 화면에서 멈추고 실패로 알린다.
  */
 internal class BanksaladExport(private val screen: ExportScreen) {
@@ -16,7 +17,6 @@ internal class BanksaladExport(private val screen: ExportScreen) {
         screen.launch(BANKSALAD_PACKAGE, "뱅크샐러드")
         waitForUnlock()
         closeAd()
-        openLedger()
         openExportForm()
         agreeToConsent()
         enterMailAddress(mailAddress)
@@ -24,27 +24,40 @@ internal class BanksaladExport(private val screen: ExportScreen) {
         stopAtUnknownScreen()
     }
 
-    /** 사용자가 지문을 대어 하단 탭이나 그 위의 광고가 보일 때까지 기다린다. */
+    /**
+     * 사용자가 지문을 대어 뱅크샐러드 화면이 보일 때까지 기다린다. 광고, 하단 탭, 가계부 설정, 내보내기 화면 중 하나로 안다.
+     * 지난번 화면이 잠깐 보인 뒤에 잠금 화면이 덮이므로, 잠금 화면이 뜰 시간을 먼저 준다.
+     */
     private fun waitForUnlock() {
+        SystemClock.sleep(LOCK_SCREEN_MS)
         screen.await("뱅크샐러드 잠금 해제", UNLOCK_TIMEOUT_MS) {
-            find(BanksaladLabels.AD_CLOSE) ?: find(BanksaladLabels.LEDGER_TAB)
+            listOf(
+                BanksaladLabels.AD_SNOOZE,
+                BanksaladLabels.LEDGER_TAB,
+                BanksaladLabels.EXPORT_DATA,
+                BanksaladLabels.CONSENT,
+            ).firstNotNullOfOrNull(::find)
         }
     }
 
     /** 홈 위에 광고가 떠 있으면 닫는다. */
     private fun closeAd() {
-        find(BanksaladLabels.AD_CLOSE)?.let { screen.click(it, BanksaladLabels.AD_CLOSE) }
+        if (isOpen(BanksaladLabels.AD_SNOOZE)) screen.tap(BanksaladLabels.AD_CLOSE, ::banksaladRoots)
     }
 
-    private fun openLedger() {
+    /** 내보내기 화면을 열고 기간이 최근 1년인지 확인한다. */
+    private fun openExportForm() {
+        if (!isOpen(BanksaladLabels.CONSENT)) {
+            if (!isOpen(BanksaladLabels.EXPORT_DATA)) openLedgerSettings()
+            screen.tap(BanksaladLabels.EXPORT_DATA, ::banksaladRoots)
+        }
+        awaitLabel(BanksaladLabels.DEFAULT_PERIOD)
+    }
+
+    private fun openLedgerSettings() {
         screen.tap(BanksaladLabels.LEDGER_TAB, ::banksaladRoots)
         awaitLabel(BanksaladLabels.LEDGER_TITLE)
-    }
-
-    private fun openExportForm() {
         screen.tap(BanksaladLabels.LEDGER_SETTINGS, ::banksaladRoots)
-        screen.tap(BanksaladLabels.EXPORT_DATA, ::banksaladRoots)
-        awaitLabel(BanksaladLabels.DEFAULT_PERIOD)
     }
 
     /** 동의를 체크한다. 이미 체크되어 있으면 그대로 둔다. */
@@ -61,7 +74,7 @@ internal class BanksaladExport(private val screen: ExportScreen) {
 
     /** 메일 주소 줄을 눌러 생긴 입력칸에 [mailAddress]를 넣는다. */
     private fun enterMailAddress(mailAddress: String) {
-        screen.touch(awaitLabel(BanksaladLabels.MAIL_ADDRESS), BanksaladLabels.MAIL_ADDRESS)
+        screen.pressCenter(awaitLabel(BanksaladLabels.MAIL_ADDRESS), BanksaladLabels.MAIL_ADDRESS)
         screen.enterText(screen.await("메일 주소 입력칸") { findMailField() }, mailAddress)
         screen.await("메일 주소 입력됨") { findMailField()?.takeIf { it.text?.toString() == mailAddress } }
     }
@@ -82,6 +95,9 @@ internal class BanksaladExport(private val screen: ExportScreen) {
         throw ExportStepFailedException("뱅크샐러드 '${BanksaladLabels.EXPORT}'를 누른 다음 단계는 아직 만들지 않음")
     }
 
+    /** [label]이 있는 화면이 이미 열려 있는지. */
+    private fun isOpen(label: String): Boolean = find(label) != null
+
     private fun awaitLabel(label: String): AccessibilityNodeInfo = screen.await("'$label'") { find(label) }
 
     private fun find(label: String): AccessibilityNodeInfo? = banksaladRoots().firstNotNullOfOrNull { it.findNodeLabeled(label) }
@@ -90,6 +106,9 @@ internal class BanksaladExport(private val screen: ExportScreen) {
 
     private companion object {
         const val BANKSALAD_PACKAGE = "com.rainist.banksalad2"
+
+        /** 뱅크샐러드를 연 뒤 잠금 화면이 뜰 때까지 기다리는 시간. */
+        const val LOCK_SCREEN_MS = 1_500L
 
         /** 사용자가 지문을 댈 때까지 기다리는 시간. */
         const val UNLOCK_TIMEOUT_MS = 60_000L

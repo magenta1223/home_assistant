@@ -11,7 +11,7 @@ import android.content.Intent
  * 내보내기가 시작하지 못했거나 중간에 멈춘 이유를 [ExportLog]에 남기고 알림으로 알린다.
  *
  * 내보내기는 이 앱의 화면 없이 Home의 링크로 시작하므로, 실패를 알릴 곳이 알림뿐이다. 성공하면 알리지 않는다.
- * 알림을 누르면 단계별 로그가 있는 [ExportSettingsActivity]를 연다. 알림 권한이 없으면 시스템이 알림을 보이지 않게 버린다.
+ * 알림을 누르면 단계별 로그가 있는 [ExportStatusActivity]를 연다. 알림 권한이 없으면 시스템이 알림을 보이지 않게 버린다.
  */
 internal object ExportFailureReport {
     private const val CHANNEL_ID = "export-failure"
@@ -27,7 +27,7 @@ internal object ExportFailureReport {
         val openLog = PendingIntent.getActivity(
             context,
             0,
-            Intent(context, ExportSettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(context, ExportStatusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, CHANNEL_ID)

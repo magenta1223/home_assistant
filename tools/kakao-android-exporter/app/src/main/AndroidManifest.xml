@@ -15,7 +15,7 @@
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
 
         <activity
-            android:name=".ExportSettingsActivity"
+            android:name=".ExportStatusActivity"
             android:exported="true" />
 
         <activity

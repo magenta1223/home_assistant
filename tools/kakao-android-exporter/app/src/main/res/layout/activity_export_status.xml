@@ -17,21 +17,6 @@
         android:layout_height="wrap_content"
         android:text="@string/open_accessibility_settings" />
 
-    <EditText
-        android:id="@+id/room_name"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:importantForAutofill="no"
-        android:hint="@string/room_name_hint"
-        android:inputType="text" />
-    <EditText
-        android:id="@+id/viewers"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:importantForAutofill="no"
-        android:hint="@string/viewers_hint"
-        android:inputType="text" />
-
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

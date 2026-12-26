@@ -17,7 +17,7 @@ import java.time.LocalTime
  *
  * 채팅방 이름과 볼 수 있는 사람을 [ExportSettings]로 저장하고 [ExportAccessibilityService]에 실행을 맡긴다.
  * 서비스가 켜져 있는지와 [ExportLog]를 보여 준다. 설정은 화면을 떠날 때도 저장한다.
- * 매일 알림([ExportReminder])의 시각을 정하고, 화면을 열 때마다 알림 권한을 묻고 알람을 건다.
+ * 매일 알림([ExportReminder])의 시각을 정한다. 화면을 만들 때 알람을 걸고, 알림 권한이 없으면 요청한다.
  */
 class MainActivity : Activity() {
 

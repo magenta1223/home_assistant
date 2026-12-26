@@ -1,0 +1,53 @@
+package app.homesecondbrain.kakaoexporter
+
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+
+private const val DUMP_TEXT_LIMIT = 20
+
+/** 이 노드와 그 아래 모든 노드를 깊이 우선 순서로 돌려준다. */
+internal fun AccessibilityNodeInfo.selfAndDescendants(): Sequence<AccessibilityNodeInfo> = sequence {
+    yield(this@selfAndDescendants)
+    for (index in 0 until childCount) {
+        getChild(index)?.let { yieldAll(it.selfAndDescendants()) }
+    }
+}
+
+/** 화면에 보이는 노드 중 text나 contentDescription이 [label]과 같은 첫 노드. 입력칸은 누를 대상이 아니므로 건너뛴다. */
+internal fun AccessibilityNodeInfo.findNodeLabeled(label: String): AccessibilityNodeInfo? =
+    selfAndDescendants().firstOrNull { node ->
+        node.isVisibleToUser && !node.isEditable && (node.text.trimmed() == label || node.contentDescription.trimmed() == label)
+    }
+
+/**
+ * 단계가 멈춘 화면을 보여 주는 창별 노드 트리.
+ *
+ * 줄마다 class, text, contentDescription, viewIdResourceName, clickable, bounds를 적는다.
+ * 키보드와 상태 표시줄 같은 시스템 창은 뺀다. 다른 대화의 미리보기가 길게 남지 않도록
+ * text와 contentDescription은 [DUMP_TEXT_LIMIT]자까지만 적는다.
+ */
+internal fun describeWindows(windows: List<AccessibilityWindowInfo>): String = buildString {
+    windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.forEach { window ->
+        val root = window.root
+        appendLine("[창] ${window.title} package=${root?.packageName}")
+        root?.let { appendNode(it, depth = 1) }
+    }
+}
+
+private fun StringBuilder.appendNode(node: AccessibilityNodeInfo, depth: Int) {
+    val bounds = Rect().also(node::getBoundsInScreen)
+    appendLine(
+        "  ".repeat(depth) +
+            "${node.className} text=${node.text.shortened()} desc=${node.contentDescription.shortened()} " +
+            "id=${node.viewIdResourceName} clickable=${node.isClickable} bounds=${bounds.toShortString()}",
+    )
+    for (index in 0 until node.childCount) {
+        node.getChild(index)?.let { appendNode(it, depth + 1) }
+    }
+}
+
+private fun CharSequence?.trimmed(): String? = this?.toString()?.trim()
+
+private fun CharSequence?.shortened(): String? =
+    this?.let { if (it.length > DUMP_TEXT_LIMIT) "\"${it.take(DUMP_TEXT_LIMIT)}…\"" else "\"$it\"" }

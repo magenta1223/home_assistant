@@ -6,7 +6,7 @@ import {
   IonButton, IonCheckbox, IonIcon, IonInput, IonItem, IonLabel, IonList, IonNote, IonProgressBar, IonRadio, IonRadioGroup,
   IonSegment, IonSegmentButton, IonSpinner, IonTextarea, IonToolbar, onIonViewWillEnter,
 } from '@ionic/vue';
-import { chatbubbleOutline, chevronBack, createOutline, documentOutline } from 'ionicons/icons';
+import { chatbubbleOutline, chevronBack, createOutline, documentOutline, phonePortraitOutline } from 'ionicons/icons';
 import ActionFailure from '../../layout/ActionFailure.vue';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
@@ -14,6 +14,7 @@ import PageLayout from '../../layout/PageLayout.vue';
 import ImportJobProgress from './ImportJobProgress.vue';
 import { MAX_FILE_BYTES, fileSize, isTextFile, readUpload, type Upload } from './uploadFile';
 import { takeSharedKakaoExport } from './sharedKakaoExport';
+import { kakaoExporterLink } from './kakaoExporterLink';
 import { failureMessage } from '../../format';
 import { membersQuery } from '../../queries';
 import { useViewActive } from '../../viewActive';
@@ -67,6 +68,7 @@ const audience = ref<'restricted' | 'household'>('restricted');
 const allowedUserIds = ref<string[]>([]);
 const error = ref('');
 const accepted = ref<AcceptedImport | null>(null);
+const exporterLink = kakaoExporterLink(location.origin + route.path);
 
 /** The members who may be chosen to see the record; a caller in no household is sent to join one. */
 const { data: members, error: membersError, isFetching: loadingMembers, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
@@ -239,6 +241,12 @@ function startOver() {
               </ion-item>
             </ion-list>
           </ion-radio-group>
+          <ion-list v-if="exporterLink" inset class="flush">
+            <ion-item button detail :href="exporterLink">
+              <ion-icon slot="start" :icon="phonePortraitOutline" color="primary" />
+              <ion-label><h2>카카오톡에서 가져오기</h2><p>폰의 카카오 내보내기 앱이 정해 둔 채팅방을 내보내 저장해요.</p></ion-label>
+            </ion-item>
+          </ion-list>
         </section>
 
         <section v-else-if="step === 2 && kind" key="content">

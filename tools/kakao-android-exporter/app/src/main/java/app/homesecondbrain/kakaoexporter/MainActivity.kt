@@ -59,7 +59,7 @@ class MainActivity : Activity() {
     }
 
     private fun savedRoomName(): String =
-        getPreferences(MODE_PRIVATE).getString(KEY_ROOM_NAME, null) ?: getString(R.string.default_room_name)
+        getPreferences(MODE_PRIVATE).getString(KEY_ROOM_NAME, null).orEmpty()
 
     private fun saveRoomName(roomName: String) {
         getPreferences(MODE_PRIVATE).edit().putString(KEY_ROOM_NAME, roomName).apply()

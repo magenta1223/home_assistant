@@ -16,8 +16,16 @@ internal fun AccessibilityNodeInfo.selfAndDescendants(): Sequence<AccessibilityN
 
 /** 화면에 보이는 노드 중 text나 contentDescription이 [label]과 같은 첫 노드. 입력칸은 누를 대상이 아니므로 건너뛴다. */
 internal fun AccessibilityNodeInfo.findNodeLabeled(label: String): AccessibilityNodeInfo? =
+    findVisibleNode { it == label }
+
+/** 화면에 보이는 노드 중 text나 contentDescription이 [prefix]로 시작하는 첫 노드. 입력칸은 누를 대상이 아니므로 건너뛴다. */
+internal fun AccessibilityNodeInfo.findNodeLabelStartingWith(prefix: String): AccessibilityNodeInfo? =
+    findVisibleNode { it.startsWith(prefix) }
+
+private fun AccessibilityNodeInfo.findVisibleNode(matchesLabel: (String) -> Boolean): AccessibilityNodeInfo? =
     selfAndDescendants().firstOrNull { node ->
-        node.isVisibleToUser && !node.isEditable && (node.text.trimmed() == label || node.contentDescription.trimmed() == label)
+        node.isVisibleToUser && !node.isEditable &&
+            listOfNotNull(node.text, node.contentDescription).any { matchesLabel(it.toString().trim()) }
     }
 
 /**
@@ -46,8 +54,6 @@ private fun StringBuilder.appendNode(node: AccessibilityNodeInfo, depth: Int) {
         node.getChild(index)?.let { appendNode(it, depth + 1) }
     }
 }
-
-private fun CharSequence?.trimmed(): String? = this?.toString()?.trim()
 
 private fun CharSequence?.shortened(): String? =
     this?.let { if (it.length > DUMP_TEXT_LIMIT) "\"${it.take(DUMP_TEXT_LIMIT)}…\"" else "\"$it\"" }

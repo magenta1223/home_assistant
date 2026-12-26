@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
@@ -12,10 +11,13 @@ import android.view.accessibility.AccessibilityNodeInfo
 import kotlin.concurrent.thread
 
 /**
- * 카카오톡 화면을 차례로 눌러 채팅방 하나의 "대화 내용 내보내기"를 이 앱의 공유 대상([ShareReceiverActivity])으로 보내는 접근성 서비스.
+ * 카카오톡 화면을 차례로 눌러 채팅방 하나의 "대화 내용 내보내기"를 Home(PWA)의 공유 대상으로 보내는 접근성 서비스.
  *
- * [startIntent]로 시작한다. 접근성 이벤트는 구독하지 않고 단계마다 화면을 다시 읽어, 누를 요소가 [STEP_TIMEOUT_MS] 안에
- * 나타나지 않으면 멈추고 멈춘 단계와 그때의 노드 트리를 [ExportLog]에 남긴다.
+ * Home은 받은 파일을 고른 채로 지식 추가 화면을 연다. 저장은 그 화면에서 사람이 한다.
+ *
+ * [startIntent]로 시작한다. 창 변경 이벤트는 시스템이 노드 캐시를 새로 고치도록 구독만 하고 처리하지 않는다.
+ * 단계마다 화면을 다시 읽어, 누를 요소가 [STEP_TIMEOUT_MS] 안에 나타나지 않으면 멈추고
+ * 멈춘 단계와 그때의 노드 트리를 [ExportLog]에 남긴다.
  * 공유 화면은 시스템이나 제조사 앱의 창이라 서비스 설정에서 패키지를 제한하지 않고, 단계마다 찾을 창을 코드에서 고른다.
  */
 class ExportAccessibilityService : AccessibilityService() {
@@ -52,14 +54,13 @@ class ExportAccessibilityService : AccessibilityService() {
 
     private fun exportRoom(roomName: String) {
         launchKakaoTalk()
-        tap(KakaoLabels.CHATS_TAB, ::kakaoRoots)
+        openChatsTab()
         openRoom(roomName)
         tap(KakaoLabels.ROOM_MENU, ::kakaoRoots)
         tap(KakaoLabels.ROOM_SETTINGS, ::kakaoRoots)
         tap(KakaoLabels.EXPORT_CHAT, ::kakaoRoots)
         tap(KakaoLabels.TEXT_ONLY, ::kakaoRoots)
-        val shareTarget = getString(R.string.app_name)
-        tap(shareTarget, ::allRoots)
+        chooseHomeAsShareTarget()
     }
 
     private fun launchKakaoTalk() {
@@ -70,30 +71,29 @@ class ExportAccessibilityService : AccessibilityService() {
         log("카카오톡 실행")
     }
 
-    /** 채팅 목록에서 [roomName]을 누른다. 목록에 보이지 않으면 카카오톡 검색으로 찾는다. */
-    private fun openRoom(roomName: String) {
-        val listedRoom = poll(ROOM_LIST_TIMEOUT_MS) { kakaoRoots().firstNotNullOfOrNull { it.findNodeLabeled(roomName) } }
-        if (listedRoom != null) {
-            click(listedRoom, roomName)
+    /** 하단 채팅 탭을 누른다. 탭 문구 뒤에는 새 업데이트 수가 붙고, 이미 고른 탭은 누를 수 없게 바뀌므로 그때는 그대로 둔다. */
+    private fun openChatsTab() {
+        val chatsTab = await("'${KakaoLabels.CHATS_TAB}'") {
+            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith(KakaoLabels.CHATS_TAB) }
+        }
+        if (chatsTab.isSelected) {
+            log("'${KakaoLabels.CHATS_TAB}'이 이미 열려 있음")
             return
         }
-        log("'$roomName'이 목록에 보이지 않아 검색함")
-        tap(KakaoLabels.SEARCH, ::kakaoRoots)
-        typeSearchQuery(roomName)
-        tap(roomName, ::kakaoRoots)
+        click(chatsTab, KakaoLabels.CHATS_TAB)
     }
 
-    private fun typeSearchQuery(query: String) {
-        val searchField = await("검색 입력칸") {
-            kakaoRoots().firstNotNullOfOrNull { root -> root.selfAndDescendants().firstOrNull { it.isEditable } }
+    /** 채팅 목록에서 [roomName]을 누른다. 목록 항목의 contentDescription은 "이름, 마지막 메시지, 시각" 형태다. */
+    private fun openRoom(roomName: String) {
+        val room = await("채팅방 '$roomName'") {
+            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith("$roomName, ") }
         }
-        val arguments = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query)
-        }
-        if (!searchField.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
-            throw ExportStepFailedException("검색어 입력이 거부됨")
-        }
-        log("검색어 '$query' 입력")
+        click(room, roomName)
+    }
+
+    /** 공유 화면에서 Home을 누른다. 공유 대상의 둘째 줄에 보이는 앱 이름으로 찾아, 같은 이름의 연락처나 대화를 피한다. */
+    private fun chooseHomeAsShareTarget() {
+        tap(HOME_APP_NAME) { listOfNotNull(shareSheetRoot()) }
     }
 
     private fun tap(label: String, roots: () -> List<AccessibilityNodeInfo>) {
@@ -126,13 +126,16 @@ class ExportAccessibilityService : AccessibilityService() {
 
     private fun kakaoRoots(): List<AccessibilityNodeInfo> = allRoots().filter { it.packageName == KAKAO_PACKAGE }
 
+    private fun shareSheetRoot(): AccessibilityNodeInfo? =
+        windows.firstOrNull { it.isActive }?.root?.takeIf { it.packageName != KAKAO_PACKAGE && it.packageName != packageName }
+
     private fun log(message: String) = ExportLog.append(this, message)
 
     companion object {
         private const val EXTRA_ROOM_NAME = "room_name"
         private const val KAKAO_PACKAGE = "com.kakao.talk"
+        private const val HOME_APP_NAME = "Home Second Brain"
         private const val STEP_TIMEOUT_MS = 10_000L
-        private const val ROOM_LIST_TIMEOUT_MS = 3_000L
         private const val POLL_INTERVAL_MS = 300L
 
         /** 채팅방 [roomName]의 내보내기 시험을 시작하는 startService용 Intent. */

@@ -9,11 +9,6 @@
     <string name="room_name_required">채팅방 이름을 입력해 주세요.</string>
     <string name="viewers_hint">볼 수 있는 사람 (Home의 가족 이름, 쉼표로 구분)</string>
     <string name="viewers_required">Home에서 이 기록을 볼 수 있는 사람을 입력해 주세요.</string>
-    <string name="reminder_time">매일 알림 시각 %1$s</string>
-    <string name="reminder_channel">내보내기 알림</string>
-    <string name="reminder_title">카카오톡 대화를 Home에 저장할까요?</string>
-    <string name="reminder_text">휴대폰 잠금을 풀고 시작을 누르세요. 끝날 때까지 화면을 켠 채로 두세요.</string>
-    <string name="reminder_start">시작</string>
     <string name="start_export">내보내기 시험</string>
     <string name="log_title">로그</string>
 </resources>

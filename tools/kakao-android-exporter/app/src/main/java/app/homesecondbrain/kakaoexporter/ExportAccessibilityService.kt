@@ -15,8 +15,8 @@ import kotlin.concurrent.thread
  *
  * Home은 받은 파일을 고른 채로 지식 주입 화면을 연다. 서비스는 [ExportSettings]의 볼 수 있는 사람을 체크하고 저장한다.
  *
- * 화면의 버튼과 매일 알림의 "시작"이 같은 [startIntent]로 시작한다. 알림에서는 화면을 거치지 않으므로, 저장된 [ExportSettings]를
- * 서비스가 직접 읽고 다 정해지지 않았으면 시작하지 않는다. 시작 요청을 받으면 알림을 닫는다.
+ * [startIntent]로 시작하며, 저장된 [ExportSettings]가 다 정해지지 않았으면 시작하지 않는다.
+ * 화면도 같은 검사를 하지만, Home에 저장한 기록은 지울 수 없어서 실제로 누르는 서비스에서도 한 번 더 막는다.
  * 창 변경 이벤트는 시스템이 노드 캐시를 새로 고치도록 구독만 하고 처리하지 않는다.
  * 단계마다 화면을 다시 읽어, 누를 요소가 [STEP_TIMEOUT_MS] 안에 나타나지 않으면 멈추고
  * 멈춘 단계와 그때의 노드 트리를 [ExportLog]에 남긴다.
@@ -27,7 +27,6 @@ class ExportAccessibilityService : AccessibilityService() {
     private var exportThread: Thread? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ExportReminder.dismiss(this)
         startExport(ExportSettings.load(this))
         return START_NOT_STICKY
     }

@@ -32,12 +32,6 @@
         android:hint="@string/viewers_hint"
         android:inputType="text" />
 
-    <Button
-        android:id="@+id/start_export"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/start_export" />
-
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

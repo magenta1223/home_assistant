@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">카카오 내보내기 시험</string>
-    <string name="accessibility_service_description">내보내기 시험 버튼을 누르면 카카오톡을 열고, 입력한 채팅방 하나의 대화 내용 내보내기를 Home 앱으로 공유하고, Home에서 볼 수 있는 사람을 체크해 저장하도록 화면을 대신 누릅니다.</string>
+    <string name="accessibility_service_description">Home 앱의 카카오톡에서 가져오기 버튼을 누르면 카카오톡을 열고, 설정한 채팅방 하나의 대화 내용 내보내기를 Home 앱으로 공유하고, Home에서 볼 수 있는 사람을 체크해 저장하도록 화면을 대신 누릅니다.</string>
     <string name="service_enabled">접근성 서비스가 켜져 있습니다.</string>
     <string name="service_disabled">접근성 서비스가 꺼져 있습니다. 접근성 설정에서 이 앱을 켜 주세요.</string>
     <string name="open_accessibility_settings">접근성 설정 열기</string>
     <string name="room_name_hint">채팅방 이름</string>
-    <string name="room_name_required">채팅방 이름을 입력해 주세요.</string>
     <string name="viewers_hint">볼 수 있는 사람 (Home의 가족 이름, 쉼표로 구분)</string>
-    <string name="viewers_required">Home에서 이 기록을 볼 수 있는 사람을 입력해 주세요.</string>
-    <string name="start_export">내보내기 시험</string>
+    <string name="failure_channel">내보내기 실패</string>
+    <string name="failure_title">카카오톡 대화를 Home에 저장하지 못했어요</string>
     <string name="log_title">로그</string>
 </resources>

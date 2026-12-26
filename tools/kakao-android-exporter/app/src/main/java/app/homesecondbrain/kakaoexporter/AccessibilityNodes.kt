@@ -29,6 +29,17 @@ private fun AccessibilityNodeInfo.findVisibleNode(matchesLabel: (String) -> Bool
     }
 
 /**
+ * 이 노드 아래의 내용 목록.
+ *
+ * 탭을 넘기는 영역처럼 안에 다른 스크롤 영역을 품은 바깥 영역은 빼고, 남은 스크롤 영역 중 화면을 가장 넓게 차지하는 것을 고른다.
+ * 그래서 칩 줄처럼 작은 목록 대신 내용 목록이 골라진다.
+ */
+internal fun AccessibilityNodeInfo.findMainList(): AccessibilityNodeInfo? =
+    selfAndDescendants()
+        .filter { node -> node.isScrollable && node.selfAndDescendants().drop(1).none { it.isScrollable } }
+        .maxByOrNull { node -> Rect().also(node::getBoundsInScreen).let { it.width() * it.height() } }
+
+/**
  * 단계가 멈춘 화면을 보여 주는 창별 노드 트리.
  *
  * 줄마다 class, text, contentDescription, viewIdResourceName, clickable, bounds를 적는다.

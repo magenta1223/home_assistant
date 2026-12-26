@@ -83,12 +83,36 @@ class ExportAccessibilityService : AccessibilityService() {
         click(chatsTab, KakaoLabels.CHATS_TAB)
     }
 
-    /** 채팅 목록에서 [roomName]을 누른다. */
+    /** 채팅 목록에서 [roomName]을 누른다. 목록을 맨 위로 올린 뒤, 채팅방이 보일 때까지 한 화면씩 내린다. */
     private fun openRoom(roomName: String) {
-        val room = await("채팅방 '$roomName'") {
-            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith(roomName + KakaoLabels.ROOM_NAME_END) }
+        val label = roomName + KakaoLabels.ROOM_NAME_END
+        val chatList = await("채팅 목록") { kakaoRoots().firstNotNullOfOrNull { it.findMainList() } }
+        scrollToTop(chatList)
+        val room = scrollUntilFound(chatList, "채팅방 '$roomName'") {
+            kakaoRoots().firstNotNullOfOrNull { it.findNodeLabelStartingWith(label) }
         }
         click(room, roomName)
+    }
+
+    private fun scrollToTop(list: AccessibilityNodeInfo) {
+        while (list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+            SystemClock.sleep(SCROLL_SETTLE_MS)
+        }
+    }
+
+    /** [find]가 노드를 찾을 때까지 [list]를 한 화면씩 내린다. 끝까지 내려도 없으면 [description] 단계에서 멈춘다. */
+    private tailrec fun scrollUntilFound(
+        list: AccessibilityNodeInfo,
+        description: String,
+        find: () -> AccessibilityNodeInfo?,
+    ): AccessibilityNodeInfo {
+        val found = find()
+        if (found != null) return found
+        if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+            throw ExportStepFailedException("$description: 목록 끝까지 내려도 없음")
+        }
+        SystemClock.sleep(SCROLL_SETTLE_MS)
+        return scrollUntilFound(list, description, find)
     }
 
     /** 공유 화면에서 Home을 누른다. 공유 대상의 둘째 줄에 보이는 앱 이름으로 찾아, 같은 이름의 연락처나 대화를 피한다. */
@@ -133,6 +157,9 @@ class ExportAccessibilityService : AccessibilityService() {
         private const val HOME_APP_NAME = "Home Second Brain"
         private const val STEP_TIMEOUT_MS = 10_000L
         private const val POLL_INTERVAL_MS = 300L
+
+        /** 목록을 한 번 넘긴 뒤 새 항목이 그려질 때까지 기다리는 시간. 짧으면 넘기기 전 화면을 읽고 지나친다. */
+        private const val SCROLL_SETTLE_MS = 500L
 
         /** 채팅방 [roomName]의 내보내기 시험을 시작하는 startService용 Intent. */
         fun startIntent(context: Context, roomName: String): Intent =

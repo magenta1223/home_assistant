@@ -1,13 +1,17 @@
 import { alertController, toastController } from '@ionic/vue';
 
-/** Tells how an action ended, over the page above the tab bar, so nothing on the page moves and no bar is covered. */
-export async function notify(message: string, tone: 'success' | 'danger'): Promise<void> {
+/**
+ * Tells how an action ended, over the page above the tab bar, so nothing on the page moves and no bar is covered. With
+ * [undo], a button takes the action back.
+ */
+export async function notify(message: string, tone: 'success' | 'danger', undo?: () => void): Promise<void> {
   const tabBar = document.querySelector<HTMLElement>('ion-tab-bar');
   const toast = await toastController.create({
     message,
     color: tone,
     duration: 4000,
     position: 'bottom',
+    buttons: undo && [{ text: '실행 취소', handler: undo }],
     // An on-screen keyboard hides the tab bar, which leaves the bottom of the screen free.
     positionAnchor: tabBar?.clientHeight ? tabBar : undefined,
   });

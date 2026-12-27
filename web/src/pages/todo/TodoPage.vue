@@ -22,6 +22,7 @@ import { askNotificationPermission, isPushEnabled, resendPushSubscription, subsc
 import {
   changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoVisibility,
 } from '../../api/todos';
+import { showInLists, TODOS_KEY } from './todoEdit';
 import { OPEN_STATUSES, STATUSES } from './todoOptions';
 
 /** What the detail sheet saves: an existing todo, or a new one under a parent or at the top (parentId null). */
@@ -30,8 +31,6 @@ type Editing = { todo: Todo } | { parentId: string | null };
 const MISPLACED_ASSIGNEE = '담당자는 이 할 일을 볼 수 있는 구성원이어야 하고, 선택한 구성원에는 나를 포함해야 합니다.';
 
 const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
-/** What the key of every todo list starts with. */
-const TODOS_KEY = ['todos'];
 const TODO_PATH = '/todo';
 
 const route = useRoute();
@@ -69,8 +68,8 @@ onMounted(resendPushSubscription);
 const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
   queryKey: [...TODOS_KEY, focusedId, whose, includeClosed],
   queryFn: ({ signal }) => focusedId.value
-    ? loadFocused(focusedId.value, signal)
-    : loadFiltered(whose.value === 'mine', includeClosed.value, signal),
+    ? findTodoTree(focusedId.value, signal)
+    : listTodos(includeClosed.value ? STATUSES.map((option) => option.value) : OPEN_STATUSES, whose.value === 'mine', signal),
   placeholderData: keepPreviousData,
   enabled: active,
 });
@@ -90,29 +89,22 @@ function showAll() {
   router.replace(TODO_PATH);
 }
 
-async function loadFocused(id: string, signal: AbortSignal) {
-  const tree = await findTodoTree(id, signal);
-  return { tops: tree.slice(0, 1), all: tree };
-}
-
 /** A todo whose parent is not listed shows at the top, so a filtered-out parent hides none of its subtasks. */
-async function loadFiltered(mineOnly: boolean, withClosed: boolean, signal: AbortSignal) {
-  const todos = await listTodos(withClosed ? STATUSES.map((option) => option.value) : OPEN_STATUSES, mineOnly, signal);
-  if (mineOnly) return { tops: todos, all: [] };
-  const ids = new Set(todos.map((todo) => todo.id));
-  return { tops: todos.filter((todo) => !todo.parentId || !ids.has(todo.parentId)), all: todos };
-}
+const tops = computed(() => {
+  const ids = new Set(shown.value?.map((todo) => todo.id));
+  return (shown.value ?? []).filter((todo) => !todo.parentId || !ids.has(todo.parentId));
+});
 
 const childrenOf = computed(() => {
   const children = new Map<string, Todo[]>();
-  for (const todo of shown.value?.all ?? []) {
+  for (const todo of shown.value ?? []) {
     if (todo.parentId) children.set(todo.parentId, [...(children.get(todo.parentId) ?? []), todo]);
   }
   return children;
 });
 
 const groups = computed(() => STATUSES
-  .map((option) => ({ ...option, todos: (shown.value?.tops ?? []).filter((todo) => todo.status === option.value) }))
+  .map((option) => ({ ...option, todos: tops.value.filter((todo) => todo.status === option.value) }))
   .filter((group) => group.todos.length > 0));
 
 const editedTodo = computed(() => editing.value && 'todo' in editing.value ? editing.value.todo : null);
@@ -131,7 +123,7 @@ const topLevel = computed(() => editing.value !== null &&
 const { mutate: save, isPending: saving } = useMutation({
   mutationFn: (form: TodoForm) => submitForm(editing.value!, form),
   onSuccess: (changed) => {
-    if (changed) showChanged(changed);
+    if (changed) showInLists(queryClient, changed);
     notify(editedTodo.value ? '저장했습니다.' : '추가했습니다.', 'success');
     editing.value = null;
   },
@@ -147,15 +139,6 @@ const { mutate: save, isPending: saving } = useMutation({
 async function submitForm(edited: Editing, form: TodoForm): Promise<Todo | void> {
   if ('todo' in edited) return saveChanges(edited.todo, form);
   await createTodo(fieldsOf(form), edited.parentId ? { parentId: edited.parentId } : { access: accessOf(form) });
-}
-
-/** Puts [changed] in the lists at once, so opening it again before they reload edits its latest version. */
-function showChanged(changed: Todo) {
-  const replaced = (todos: Todo[]) => todos.map((todo) => todo.id === changed.id ? changed : todo);
-  queryClient.setQueriesData<{ tops: Todo[]; all: Todo[] }>(
-    { queryKey: TODOS_KEY },
-    (list) => list && { tops: replaced(list.tops), all: replaced(list.all) },
-  );
 }
 
 function reloadTodos() {

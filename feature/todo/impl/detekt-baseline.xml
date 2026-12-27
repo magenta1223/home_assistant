@@ -11,7 +11,6 @@
     <ID>MaxLineLength:TodoMcpTools.kt:stringArgument(DUE)?.let { if (it == NONE) TodoChange.ClearDue else TodoChange.Reschedule(LocalDate.parse(it)) }</ID>
     <ID>MaxLineLength:TodoNotifications.kt:TodoNotifications$Notification(recipient = todo.assignee ?: todo.createdBy, title = "오늘 마감인 할 일", body = todo.title, path = pathOf(todo))</ID>
     <ID>MaxLineLength:TodoRepository.kt:TodoRepository$/** Records that the todo [id] was reminded of its due [day], leaving [notification] to be pushed in the same transaction. */</ID>
-    <ID>MaxLineLength:TodoRepository.kt:TodoRepository$/** The todo [id] followed by every subtask under it, parents before their subtasks; empty when [viewer] cannot see it. */</ID>
     <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$todos.findVisibleMatching(TodoCriteria(viewerOf(DONGHOON), setOf(TodoStatus.TODO), titleContains = "_")).isEmpty()</ID>
     <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$todos.save(topLevel("todo-3", AccessControl.HOUSEHOLD).copy(title = "장보기 100%", assignee = DONGHOON), emptyList())</ID>
     <ID>MaxLineLength:TodoRepositoryTest.kt:TodoRepositoryTest$topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "장보기", due = LocalDate.of(2026, 12, 9), assignee = SEUNGMIN)</ID>

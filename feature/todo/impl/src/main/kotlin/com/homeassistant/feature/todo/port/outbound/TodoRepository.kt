@@ -20,7 +20,10 @@ interface TodoRepository {
     /** The todos matching [criteria], the soonest due first and undated last. */
     fun findVisibleMatching(criteria: TodoCriteria): List<Todo>
 
-    /** The todo [id] followed by every subtask under it, in the order they were added; empty when [viewer] cannot see it. */
+    /**
+     * The todo [id] followed by every subtask under it, in the order they were added; empty when [viewer] cannot
+     * see it.
+     */
     fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo>
 
     /** The progress of each todo in [ids] that [viewer] can see and that has a subtask not canceled. */

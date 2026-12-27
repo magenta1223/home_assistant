@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { IonIcon } from '@ionic/vue';
+import { repeat } from 'ionicons/icons';
 import type { Todo } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import { dayFromToday } from './dueDay';
 import { OPEN_STATUSES, priorityOf } from './todoOptions';
 
 /**
- * What a row or a card tells of a todo: its priority and title, then the [parentTitle] it is under, who does it, its
+ * What a row or a card tells of a todo: its priority, title and whether it repeats, then the [parentTitle] it is under, who does it, its
  * subtasks and when it is due.
  */
 const props = defineProps<{ todo: Todo; members: HouseholdMember[]; parentTitle?: string }>();
@@ -34,6 +36,7 @@ const meta = computed(() => {
       :aria-label="`우선순위 ${priorityOf(todo.priority).name}`"
     >{{ priorityOf(todo.priority).mark }}</span>
     {{ todo.title }}
+    <ion-icon v-if="todo.recurrence" class="repeats" :icon="repeat" role="img" aria-label="반복" />
   </span>
   <span class="meta">
     {{ meta }}
@@ -48,6 +51,7 @@ const meta = computed(() => {
 .meta { margin-top: 2px; color: var(--ion-color-medium); font-size: 12px; }
 .meta:empty { display: none; }
 .overdue { color: var(--ion-color-danger); font-weight: 600; }
+.repeats { color: var(--ion-color-medium); font-size: 14px; vertical-align: -2px; }
 .priority { font-weight: 800; }
 .priority[data-priority="URGENT"] { color: var(--ion-color-danger); }
 .priority[data-priority="HIGH"] { color: var(--ion-color-warning); }

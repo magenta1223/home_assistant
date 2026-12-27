@@ -1,5 +1,7 @@
 package com.homeassistant.feature.todo.adapter.inbound.http
 
+import com.homeassistant.feature.todo.api.domain.Recurrence
+import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
@@ -7,6 +9,7 @@ import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.api.domain.startingOn
 import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
 import com.homeassistant.feature.todo.api.port.inbound.TodoChangedConcurrentlyException
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
@@ -43,8 +46,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.MonthDay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -100,6 +105,7 @@ class TodoRoutesTest {
         val response = change(
             ifMatch = "\"$CURRENT_VERSION\"",
             """{"type":"assign","assigneeId":"seungmin"},{"type":"status","status":"DONE"},{"type":"clear-due"},""" +
+                """{"type":"repeat","recurrence":{"type":"daily","interval":1}},{"type":"stop-repeating"},""" +
                 """{"type":"access","access":{"visibility":"RESTRICTED","allowedUserIds":["operator"]}}""",
         )
 
@@ -109,10 +115,40 @@ class TodoRoutesTest {
                 TodoChange.Assign(UserId("seungmin")),
                 TodoChange.ChangeStatus(TodoStatus.DONE),
                 TodoChange.ClearDue,
+                TodoChange.Repeat(Recurrence.Daily(interval = 1)),
+                TodoChange.StopRepeating,
                 TodoChange.ChangeAccess(AccessControl.restricted(listOf(OPERATOR))),
             ),
             todos.changes.single(),
         )
+    }
+
+    @Test
+    fun `how a todo repeats is asked for and answered alike`() = testApplication {
+        val todos = RecordingTodos()
+        configure(todos)
+
+        listOf(
+            """{"type":"daily","interval":2}""" to Recurrence.Daily(2),
+            """{"type":"weekly","interval":1,"daysOfWeek":["MONDAY","SUNDAY"]}""" to
+                Recurrence.Weekly(1, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY)),
+            """{"type":"monthly","interval":1,"dayOfMonth":31}""" to Recurrence.Monthly(1, dayOfMonth = 31),
+            """{"type":"yearly","interval":1,"month":2,"dayOfMonth":29}""" to Recurrence.Yearly(1, MonthDay.of(2, 29)),
+            """{"type":"after-completion","frequency":"MONTHLY","interval":3}""" to
+                Recurrence.AfterCompletion(RecurrenceFrequency.MONTHLY, 3),
+        ).forEach { (message, recurrence) ->
+            val body = client.post(ROUTE_TODOS) {
+                bearerAuth(API_TOKEN)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    """{"title":"분리수거","access":{"visibility":"HOUSEHOLD"},"due":"2026-12-31","recurrence":$message}""",
+                )
+            }.bodyAsText()
+
+            assertEquals(recurrence, todos.drafts.last().recurrence)
+            val todo = JsonSerializer.json.parseToJsonElement(body).jsonObject
+            assertEquals(JsonSerializer.json.parseToJsonElement(message), todo["recurrence"])
+        }
     }
 
     @Test
@@ -231,7 +267,10 @@ class TodoRoutesTest {
 
         override fun create(requester: UserId, draft: TodoDraft): Todo {
             drafts += draft
-            return todo(TodoId("todo-1"))
+            return todo(TodoId("todo-1")).copy(
+                due = draft.due,
+                occurrence = draft.recurrence?.startingOn(draft.due),
+            )
         }
 
         override fun find(requester: UserId, search: TodoSearch): List<Todo> {

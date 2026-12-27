@@ -6,12 +6,14 @@ import {
 } from '@ionic/vue';
 import { chevronBack } from 'ionicons/icons';
 import TodoAccessFields from './TodoAccessFields.vue';
+import TodoRepeatFields from './TodoRepeatFields.vue';
 import TodoSubtasks from './TodoSubtasks.vue';
 import type { Todo, TodoPriority, TodoStatus } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import { confirmDiscard } from '../../prompts';
 import { isAccessChosen, type AccessChoice, type TodoDraft } from './todoAccess';
 import { PRIORITIES, STATUSES } from './todoOptions';
+import { isValidRecurrence, NOT_REPEATING, recurrenceOf, repeatChoiceOf, type RepeatChoice } from './todoRepeat';
 
 /** What the form holds: '' for no assignee or no due date. */
 export interface TodoForm extends AccessChoice {
@@ -21,12 +23,13 @@ export interface TodoForm extends AccessChoice {
   priority: TodoPriority;
   assigneeId: string;
   due: string;
+  repeat: RepeatChoice;
 }
 
 /**
  * The detail sheet of one todo. [todo] is the one being changed, or null for a new one, which starts from [draft] when
- * there is one; [topLevel] says whether the todo sets who may see it, which only a top-level todo does. It lists the
- * todo's subtasks, each opened in its place with openSubtask; [openedFromParent] offers the way back. Emits the filled form
+ * there is one; [topLevel] says whether the todo sets who may see it and how it repeats, which only a top-level todo does. It
+ * lists the todo's subtasks, each opened in its place with openSubtask; [openedFromParent] offers the way back. Emits the filled form
  * on save.
  */
 const props = defineProps<{
@@ -81,12 +84,27 @@ async function goBack() {
   if (await mayDiscard()) emit('back');
 }
 
-/** Saving needs a title and, for a top-level todo, who may see it, with at least one member when it is restricted. */
-const saveable = computed(() =>
-  form.title.trim() !== '' && (!props.topLevel || isAccessChosen(form)));
+/**
+ * Saving needs a title and, for a top-level todo, who may see it, with at least one member when it is restricted. How it
+ * repeats must be complete.
+ */
+const saveable = computed(() => {
+  const recurrence = recurrenceOf(form.repeat, form.due);
+  return form.title.trim() !== '' && (!props.topLevel || isAccessChosen(form)) && (!recurrence || isValidRecurrence(recurrence));
+});
 
 function emptyForm(): TodoForm {
-  return { title: '', description: '', status: 'TODO', priority: 'NONE', assigneeId: '', due: '', visibility: '', allowedUserIds: [] };
+  return {
+    title: '',
+    description: '',
+    status: 'TODO',
+    priority: 'NONE',
+    assigneeId: '',
+    due: '',
+    repeat: NOT_REPEATING,
+    visibility: '',
+    allowedUserIds: [],
+  };
 }
 
 function formOf(todo: Todo): TodoForm {
@@ -97,6 +115,7 @@ function formOf(todo: Todo): TodoForm {
     priority: todo.priority,
     assigneeId: todo.assigneeId ?? '',
     due: todo.due ?? '',
+    repeat: todo.recurrence ? repeatChoiceOf(todo.recurrence) : NOT_REPEATING,
     visibility: todo.access?.visibility ?? '',
     allowedUserIds: [...(todo.access?.allowedUserIds ?? [])].sort(),
   };
@@ -147,6 +166,7 @@ function formOf(todo: Todo): TodoForm {
         <ion-item>
           <ion-input v-model="form.due" label="마감일" type="date" />
         </ion-item>
+        <todo-repeat-fields v-if="topLevel" v-model="form.repeat" :due="form.due" />
       </ion-list>
 
       <todo-access-fields

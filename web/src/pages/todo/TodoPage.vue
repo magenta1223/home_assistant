@@ -28,6 +28,7 @@ import {
 import { accessOf, createTopLevelTodo, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
 import { childrenByParent, groupByDue, groupByStatus } from './todoGroups';
+import { recurrenceOf, sameRecurrence } from './todoRepeat';
 import { useTodoView, VIEWS } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
 
@@ -200,6 +201,10 @@ function changesOf(todo: Todo, form: TodoForm): TodoChange[] {
     changes.push(form.assigneeId ? { type: 'assign', assigneeId: form.assigneeId } : { type: 'unassign' });
   }
   if (form.due !== (todo.due ?? '')) changes.push(form.due ? { type: 'reschedule', due: form.due } : { type: 'clear-due' });
+  const recurrence = recurrenceOf(form.repeat, form.due);
+  if (!sameRecurrence(todo.recurrence, recurrence)) {
+    changes.push(recurrence ? { type: 'repeat', recurrence } : { type: 'stop-repeating' });
+  }
   if (todo.access && !sameAccess(todo.access, accessOf(form))) changes.push({ type: 'access', access: accessOf(form) });
   return changes;
 }
@@ -211,6 +216,7 @@ function fieldsOf(form: TodoForm) {
     priority: form.priority,
     assigneeId: form.assigneeId || null,
     due: form.due || null,
+    recurrence: recurrenceOf(form.repeat, form.due),
   };
 }
 

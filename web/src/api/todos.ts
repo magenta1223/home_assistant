@@ -9,6 +9,17 @@ export interface TodoAccess {
   allowedUserIds: string[];
 }
 
+export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
+/** How a todo comes back once it is finished or canceled: on set days, or some time after the day that was. */
+export type Recurrence =
+  | { type: 'daily'; interval: number }
+  | { type: 'weekly'; interval: number; daysOfWeek: DayOfWeek[] }
+  | { type: 'monthly'; interval: number; dayOfMonth: number }
+  | { type: 'yearly'; interval: number; month: number; dayOfMonth: number }
+  | { type: 'after-completion'; frequency: RecurrenceFrequency; interval: number };
+
 /** A todo; what it lacks is left out. Access is set only on a top-level todo, since a subtask follows its top-level todo's access. */
 export interface Todo {
   id: string;
@@ -20,6 +31,7 @@ export interface Todo {
   priority: TodoPriority;
   assigneeId?: string;
   due?: string;
+  recurrence?: Recurrence;
   access?: TodoAccess;
   /** Which save of the todo this is; a change names the one it was decided on. */
   version: number;
@@ -34,6 +46,7 @@ export interface TodoFields {
   priority?: TodoPriority;
   assigneeId?: string | null;
   due?: string | null;
+  recurrence?: Recurrence;
 }
 
 /** Where a new todo goes: under a parent, or at the top with who may see it. */
@@ -48,7 +61,9 @@ export type TodoChange =
   | { type: 'unassign' }
   | { type: 'reschedule'; due: string }
   | { type: 'clear-due' }
-  | { type: 'access'; access: TodoAccess };
+  | { type: 'access'; access: TodoAccess }
+  | { type: 'repeat'; recurrence: Recurrence }
+  | { type: 'stop-repeating' };
 
 /** Which todos to list. */
 export interface TodoSearch {

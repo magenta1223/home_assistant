@@ -158,6 +158,7 @@ private fun NewTodoRequest.toDraft() = TodoDraft(
     priority = priority,
     due = due?.let(LocalDate::parse),
     assignee = assigneeId?.let(::UserId),
+    recurrence = recurrence?.toRecurrence(),
 )
 
 private fun TodoAccessMessage.toAccess() = AccessControl(visibility, allowedUserIds.toSet())
@@ -172,6 +173,8 @@ private fun TodoChangeMessage.toChange(): TodoChange = when (this) {
     is TodoChangeMessage.Reschedule -> TodoChange.Reschedule(LocalDate.parse(due))
     TodoChangeMessage.ClearDue -> TodoChange.ClearDue
     is TodoChangeMessage.ChangeAccess -> TodoChange.ChangeAccess(access.toAccess())
+    is TodoChangeMessage.Repeat -> TodoChange.Repeat(recurrence.toRecurrence())
+    TodoChangeMessage.StopRepeating -> TodoChange.StopRepeating
 }
 
 /** The answers for [found], each with its parent's title and its subtasks' progress, looked up for [requester]. */
@@ -194,6 +197,7 @@ private fun Todo.toResponse(parentTitle: String?, subtasks: SubtaskProgress) = T
     status = status,
     priority = priority,
     due = due?.toString(),
+    recurrence = occurrence?.recurrence?.toMessage(),
     assigneeId = assignee?.value,
     createdBy = createdBy.value,
     createdAt = createdAt.toString(),
@@ -217,6 +221,7 @@ private data class NewTodoRequest(
     val priority: TodoPriority = TodoPriority.NONE,
     val due: String? = null,
     val assigneeId: String? = null,
+    val recurrence: RecurrenceMessage? = null,
 )
 
 @Serializable
@@ -263,6 +268,14 @@ private sealed interface TodoChangeMessage {
     @Serializable
     @SerialName("access")
     data class ChangeAccess(val access: TodoAccessMessage) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("repeat")
+    data class Repeat(val recurrence: RecurrenceMessage) : TodoChangeMessage
+
+    @Serializable
+    @SerialName("stop-repeating")
+    data object StopRepeating : TodoChangeMessage
 }
 
 @Serializable
@@ -283,6 +296,7 @@ private data class TodoResponse(
     val status: TodoStatus,
     val priority: TodoPriority,
     val due: String? = null,
+    val recurrence: RecurrenceMessage? = null,
     val assigneeId: String? = null,
     val createdBy: String,
     val createdAt: String,

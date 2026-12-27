@@ -72,6 +72,17 @@ class TodoRepositoryTest {
     }
 
     @Test
+    fun `titles are found only by the members who can see the todos`() = withTodos { todos ->
+        val shared = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "이사"), emptyList())
+        val hidden = todos.save(topLevel("todo-2", AccessControl.restricted(listOf(DONGHOON))), emptyList())
+
+        assertEquals(
+            mapOf(shared.id to "이사"),
+            todos.findVisibleTitles(setOf(shared.id, hidden.id), viewerOf(SEUNGMIN)),
+        )
+    }
+
+    @Test
     fun `todos are matched by status, assignee, due day and title, the soonest due first`() = withTodos { todos ->
         val later = todos.save(
             topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "장보기", due = LocalDate.of(2026, 12, 9), assignee = SEUNGMIN),

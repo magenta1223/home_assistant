@@ -53,7 +53,7 @@ fun Route.todoRoutes(todos: Todos) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val search = call.request.queryParameters.toTodoSearch(userId)
-            val found = withContext(Dispatchers.IO) { todos.withSubtaskProgress(userId, todos.find(userId, search)) }
+            val found = withContext(Dispatchers.IO) { todos.withRelatives(userId, todos.find(userId, search)) }
             call.respond(HttpStatusCode.OK, TodosResponse(found))
         }
     }
@@ -61,15 +61,17 @@ fun Route.todoRoutes(todos: Todos) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val draft = call.receive<NewTodoRequest>().toDraft()
-            val created = withContext(Dispatchers.IO) { todos.create(userId, draft) }
-            call.respond(HttpStatusCode.Created, created.toResponse(SubtaskProgress.NONE))
+            val created = withContext(Dispatchers.IO) {
+                todos.withRelatives(userId, listOf(todos.create(userId, draft))).single()
+            }
+            call.respond(HttpStatusCode.Created, created)
         }
     }
     get(ROUTE_TODO) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val tree = withContext(Dispatchers.IO) {
-                todos.withSubtaskProgress(userId, todos.findWithSubtasks(userId, call.todoId()))
+                todos.withRelatives(userId, todos.findWithSubtasks(userId, call.todoId()))
             }
             call.respond(HttpStatusCode.OK, TodosResponse(tree))
         }
@@ -85,7 +87,7 @@ fun Route.todoRoutes(todos: Todos) {
             val changes = call.receive<TodoChangesRequest>().changes.map { it.toChange() }
             val changed = withContext(Dispatchers.IO) {
                 val updated = todos.update(userId, call.todoId(), expectedVersion, changes)
-                todos.withSubtaskProgress(userId, listOf(updated)).single()
+                todos.withRelatives(userId, listOf(updated)).single()
             }
             call.respond(HttpStatusCode.OK, changed)
         }
@@ -172,15 +174,20 @@ private fun TodoChangeMessage.toChange(): TodoChange = when (this) {
     is TodoChangeMessage.ChangeAccess -> TodoChange.ChangeAccess(access.toAccess())
 }
 
-/** The answers for [found], each with the progress of its subtasks, which is looked up for [requester]. */
-private fun Todos.withSubtaskProgress(requester: UserId, found: List<Todo>): List<TodoResponse> {
+/** The answers for [found], each with its parent's title and its subtasks' progress, looked up for [requester]. */
+private fun Todos.withRelatives(requester: UserId, found: List<Todo>): List<TodoResponse> {
     val progress = findSubtaskProgress(requester, found.mapTo(hashSetOf(), Todo::id))
-    return found.map { it.toResponse(progress[it.id] ?: SubtaskProgress.NONE) }
+    val titles = findTitles(requester, found.mapNotNullTo(hashSetOf()) { it.parent })
+    return found.map { it.toResponse(titles[it.parent], progress[it.id] ?: SubtaskProgress.NONE) }
 }
 
-private fun Todo.toResponse(subtasks: SubtaskProgress) = TodoResponse(
+private val Todo.parent: TodoId?
+    get() = (placement as? TodoPlacement.Subtask)?.parent
+
+private fun Todo.toResponse(parentTitle: String?, subtasks: SubtaskProgress) = TodoResponse(
     id = id.value,
-    parentId = (placement as? TodoPlacement.Subtask)?.parent?.value,
+    parentId = parent?.value,
+    parentTitle = parentTitle,
     rootId = root.value,
     title = title,
     description = description,
@@ -269,6 +276,7 @@ private data class SubtaskProgressMessage(val done: Int, val total: Int)
 private data class TodoResponse(
     val id: String,
     val parentId: String? = null,
+    val parentTitle: String? = null,
     val rootId: String,
     val title: String,
     val description: String,

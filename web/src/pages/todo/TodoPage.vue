@@ -27,6 +27,7 @@ import {
 } from '../../api/todos';
 import { accessOf, createTopLevelTodo, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
+import { groupByDue, groupByStatus } from './todoGroups';
 import { useTodoView, VIEWS } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
 
@@ -71,8 +72,9 @@ const { data: members, error: membersError, refetch: reloadMembers } = useQuery(
 const { data: receivesPush } = useQuery({ ...pushQuery, enabled: active });
 onMounted(resendPushSubscription);
 
-/** Only the list offers closed todos; the board always has its column of finished ones. */
-const showsClosed = computed(() => view.value === 'list' && includeClosed.value);
+/** Only the list offers closed todos: the due view is about open ones, and the board has a column of finished ones. */
+const offersClosed = computed(() => view.value === 'list');
+const showsClosed = computed(() => offersClosed.value && includeClosed.value);
 const filtering = computed(() => whose.value === 'mine' || showsClosed.value);
 
 const search = computed<TodoSearch>(() => ({
@@ -120,17 +122,17 @@ const tops = computed(() => {
   return (shown.value ?? []).filter((todo) => !todo.parentId || !ids.has(todo.parentId));
 });
 
+/** The subtasks shown under each todo; the due view shows every todo on its own, by its own due day. */
 const childrenOf = computed(() => {
   const children = new Map<string, Todo[]>();
+  if (view.value === 'due') return children;
   for (const todo of shown.value ?? []) {
     if (todo.parentId) children.set(todo.parentId, [...(children.get(todo.parentId) ?? []), todo]);
   }
   return children;
 });
 
-const groups = computed(() => STATUSES
-  .map((option) => ({ ...option, todos: tops.value.filter((todo) => todo.status === option.value) }))
-  .filter((group) => group.todos.length > 0));
+const groups = computed(() => view.value === 'due' ? groupByDue(shown.value ?? []) : groupByStatus(tops.value));
 
 const editedTodo = computed(() => editing.value && 'todo' in editing.value ? editing.value.todo : null);
 
@@ -144,7 +146,7 @@ const heading = computed(() => {
 
 /** Only a top-level todo sets who may see it; a subtask follows its top-level todo. */
 const topLevel = computed(() => editing.value !== null &&
-  ('todo' in editing.value ? editing.value.todo.access !== null : 'draft' in editing.value));
+  ('todo' in editing.value ? !!editing.value.todo.access : 'draft' in editing.value));
 
 /** Goes on with what was typed in the quick-add sheet in the detail sheet, where the rest can be filled in. */
 function continueInDetail(typed: TodoDraft) {
@@ -251,7 +253,7 @@ async function turnOnPush() {
 <template>
   <page-layout title="할 일">
     <template #actions>
-      <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" :offers-closed="view === 'list'" :filtering="filtering" />
+      <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" :offers-closed="offersClosed" :filtering="filtering" />
     </template>
 
     <ion-list v-if="receivesPush === false" inset>
@@ -288,7 +290,7 @@ async function turnOnPush() {
       @open="editing = { todo: $event }"
     />
     <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
-      <ion-list v-for="group in groups" :key="group.value" inset>
+      <ion-list v-for="group in groups" :key="group.name" inset>
         <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
         <todo-tree
           :todos="group.todos"
@@ -300,7 +302,7 @@ async function turnOnPush() {
         />
       </ion-list>
     </transition-group>
-    <p v-if="view === 'list' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
+    <p v-if="view !== 'board' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
       <ion-fab-button aria-label="새 할 일" :disabled="!members" @click="quickAdding = true">

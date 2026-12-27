@@ -9,17 +9,18 @@ export interface TodoAccess {
   allowedUserIds: string[];
 }
 
-/** A todo; access is set only on a top-level todo, since a subtask follows its top-level todo's access. */
+/** A todo; what it lacks is left out. Access is set only on a top-level todo, since a subtask follows its top-level todo's access. */
 export interface Todo {
   id: string;
-  parentId: string | null;
+  parentId?: string;
+  parentTitle?: string;
   title: string;
   description: string;
   status: TodoStatus;
   priority: TodoPriority;
-  assigneeId: string | null;
-  due: string | null;
-  access: TodoAccess | null;
+  assigneeId?: string;
+  due?: string;
+  access?: TodoAccess;
   /** Which save of the todo this is; a change names the one it was decided on. */
   version: number;
   /** How many of its direct subtasks are done, out of those not canceled, counted by the server. */

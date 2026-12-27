@@ -94,6 +94,12 @@ class TodoRepositoryImpl(
             }
     }
 
+    override fun findVisibleTitles(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, String> = db.read {
+        TodoTable.select(TodoTable.id, TodoTable.title)
+            .where { (TodoTable.id inList ids.map(TodoId::value)) and visibleTo(viewer) }
+            .associate { TodoId(it[TodoTable.id]) to it[TodoTable.title] }
+    }
+
     override fun findDueUnreminded(day: LocalDate): List<Todo> = db.read {
         toTodos(
             TodoTable.selectAll()

@@ -5,15 +5,19 @@ import type { HouseholdMember } from '../../api/household';
 import { dayFromToday } from './dueDay';
 import { OPEN_STATUSES, priorityOf } from './todoOptions';
 
-/** What a row or a card tells of a todo: its priority and title, then who does it, its subtasks and when it is due. */
-const props = defineProps<{ todo: Todo; members: HouseholdMember[] }>();
+/**
+ * What a row or a card tells of a todo: its priority and title, then the [parentTitle] it is under, who does it, its
+ * subtasks and when it is due.
+ */
+const props = defineProps<{ todo: Todo; members: HouseholdMember[]; parentTitle?: string }>();
 
 const closed = computed(() => !OPEN_STATUSES.includes(props.todo.status));
-const overdue = computed(() => !closed.value && props.todo.due !== null && props.todo.due < dayFromToday(0));
+const overdue = computed(() => !closed.value && !!props.todo.due && props.todo.due < dayFromToday(0));
 
 const meta = computed(() => {
   const { assigneeId, subtasks } = props.todo;
   const parts = [];
+  if (props.parentTitle) parts.push(`상위: ${props.parentTitle}`);
   if (assigneeId) parts.push(props.members.find((member) => member.userId === assigneeId)?.name ?? assigneeId);
   if (subtasks.total > 0) parts.push(`하위 ${subtasks.done}/${subtasks.total} 완료`);
   return parts.join(' · ');

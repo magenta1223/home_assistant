@@ -82,6 +82,9 @@ class TodosService(
     override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
         todos.findVisibleSubtaskProgress(ids, viewerOf(requester))
 
+    override fun findTitles(requester: UserId, ids: Set<TodoId>): Map<TodoId, String> =
+        todos.findVisibleTitles(ids, viewerOf(requester))
+
     override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
         val current = requireVisible(id, requester)
         if (current.version != expectedVersion) throw TodoChangedConcurrentlyException(id)

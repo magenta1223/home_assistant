@@ -28,7 +28,7 @@ interface Todos {
      */
     fun create(requester: UserId, draft: TodoDraft): Todo
 
-    /** The todos [requester] can see that match [search], at any depth, the soonest due first and undated last. */
+    /** The todos [requester] can see that match [search], the soonest due first and undated last. */
     fun find(requester: UserId, search: TodoSearch): List<Todo>
 
     /**
@@ -40,6 +40,9 @@ interface Todos {
 
     /** The progress of each todo in [ids] that [requester] can see and that has a subtask not canceled. */
     fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress>
+
+    /** The title of each todo in [ids] that [requester] can see. */
+    fun findTitles(requester: UserId, ids: Set<TodoId>): Map<TodoId, String>
 
     /**
      * Makes [changes] to the todo [id] in order, all of them or none, and returns it. [expectedVersion] is the

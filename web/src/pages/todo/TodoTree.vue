@@ -6,7 +6,10 @@ import TodoRow from './TodoRow.vue';
 /** Levels of subtasks shown under a todo in the list; deeper ones open with the todo they are under. */
 const SHOWN_DEPTH = 3;
 
-/** [todos] each with its subtasks from [childrenOf] nested under it, down to SHOWN_DEPTH levels below the top. */
+/**
+ * [todos] each with its subtasks from [childrenOf] nested under it, down to SHOWN_DEPTH levels below the top. A subtask at
+ * the top tells which todo it is under.
+ */
 const props = defineProps<{
   todos: Todo[];
   childrenOf: Map<string, Todo[]>;
@@ -24,7 +27,7 @@ function childrenOf(todo: Todo): Todo[] {
 <template>
   <transition-group tag="ul" name="todo-row" class="todos" :class="{ nested: depth > 0 }">
     <li v-for="todo in todos" :key="todo.id">
-      <todo-row :todo="todo" :members="members" @open="emit('open', todo)" />
+      <todo-row :todo="todo" :members="members" :parent-title="depth === 0 ? todo.parentTitle : undefined" @open="emit('open', todo)" />
       <todo-tree
         v-if="childrenOf(todo).length > 0 && depth < SHOWN_DEPTH"
         :todos="childrenOf(todo)"

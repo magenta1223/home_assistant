@@ -8,7 +8,7 @@ export const TODOS_KEY = ['todos'];
 const EDIT_KEY = ['editTodo'];
 
 /** What one tap in a list changes of a todo. */
-export type TodoEdit = { status: TodoStatus } | { due: string | null };
+export type TodoEdit = { status: TodoStatus } | { due?: string };
 
 const STATUS_MESSAGES: Record<TodoStatus, string> = {
   TODO: '할 일로 바꿨습니다.',

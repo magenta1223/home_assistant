@@ -17,7 +17,7 @@ interface TodoRepository {
     /** The todo [id] when [viewer] can see it. */
     fun findVisible(id: TodoId, viewer: Viewer): Todo?
 
-    /** The todos matching [criteria], at any depth, the soonest due first and undated last. */
+    /** The todos matching [criteria], the soonest due first and undated last. */
     fun findVisibleMatching(criteria: TodoCriteria): List<Todo>
 
     /** The todo [id] followed by every subtask under it, parents before their subtasks; empty when [viewer] cannot see it. */
@@ -25,6 +25,9 @@ interface TodoRepository {
 
     /** The progress of each todo in [ids] that [viewer] can see and that has a subtask not canceled. */
     fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress>
+
+    /** The title of each todo in [ids] that [viewer] can see. */
+    fun findVisibleTitles(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, String>
 
     /**
      * The todos of every household due on [day] that are neither done nor canceled and whose due day has not been

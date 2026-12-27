@@ -5,6 +5,7 @@ const LAST_VIEW = 'todo-last-view';
 /** The ways the todo page shows todos, in the order the user switches between them. */
 export const VIEWS = [
   { value: 'list', name: '상태 목록' },
+  { value: 'due', name: '마감' },
   { value: 'board', name: '보드' },
 ] as const;
 

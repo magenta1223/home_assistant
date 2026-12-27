@@ -11,8 +11,9 @@ import { statusName } from './todoOptions';
 
 /**
  * One todo in a list: its circle checks it done, sliding it left offers more changes, and tapping the rest emits open.
+ * It names [parentTitle] as the todo it is under.
  */
-const props = defineProps<{ todo: Todo; members: HouseholdMember[] }>();
+const props = defineProps<{ todo: Todo; members: HouseholdMember[]; parentTitle?: string }>();
 
 const emit = defineEmits<{ open: [] }>();
 
@@ -43,7 +44,7 @@ function editFromOptions(edit: TodoEdit) {
           <ion-icon :icon="done ? checkmarkCircle : ellipseOutline" aria-hidden="true" />
         </button>
         <button type="button" class="content" @click="emit('open')">
-          <span><todo-summary :todo="todo" :members="members" /></span>
+          <span><todo-summary :todo="todo" :members="members" :parent-title="parentTitle" /></span>
           <span class="pill">{{ statusName(todo.status) }}</span>
         </button>
       </div>

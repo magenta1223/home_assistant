@@ -106,6 +106,8 @@ class TodoMcpToolsTest {
         override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
             error("unused")
 
+        override fun findTitles(requester: UserId, ids: Set<TodoId>): Map<TodoId, String> = error("unused")
+
         override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
             expectedVersions += expectedVersion
             this.changes += changes

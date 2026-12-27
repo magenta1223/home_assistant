@@ -244,6 +244,8 @@ class TodosServiceTest {
         override fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress> =
             error("unused")
 
+        override fun findVisibleTitles(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, String> = error("unused")
+
         override fun findDueUnreminded(day: LocalDate): List<Todo> = error("unused")
 
         override fun save(todo: Todo, notifications: List<Notification>): Todo {

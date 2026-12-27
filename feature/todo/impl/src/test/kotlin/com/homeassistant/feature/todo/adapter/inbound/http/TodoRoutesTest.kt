@@ -163,6 +163,16 @@ class TodoRoutesTest {
     }
 
     @Test
+    fun `a subtask comes with the title of its parent`() = testApplication {
+        configure(RecordingTodos())
+
+        val body = client.get("/api/todos/${SUBTASK.value}") { bearerAuth(API_TOKEN) }.bodyAsText()
+
+        val todo = JsonSerializer.json.parseToJsonElement(body).jsonObject.getValue("todos").jsonArray.single()
+        assertEquals("이사", todo.jsonObject.getValue("parentTitle").jsonPrimitive.content)
+    }
+
+    @Test
     fun `the list is searched by status and the caller as assignee`() = testApplication {
         val todos = RecordingTodos()
         configure(todos)
@@ -211,8 +221,8 @@ class TodoRoutesTest {
     }
 
     /**
-     * Keeps what it was asked; every todo is of [CURRENT_VERSION] with one of two subtasks done, and only the todo
-     * `hidden` cannot be seen.
+     * Keeps what it was asked; every todo is of [CURRENT_VERSION] with one of two subtasks done, only [SUBTASK] has a
+     * parent, and only the todo `hidden` cannot be seen.
      */
     private class RecordingTodos : Todos {
         val drafts = mutableListOf<TodoDraft>()
@@ -235,6 +245,8 @@ class TodoRoutesTest {
         override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
             ids.associateWith { SubtaskProgress(done = 1, total = 2) }
 
+        override fun findTitles(requester: UserId, ids: Set<TodoId>): Map<TodoId, String> = ids.associateWith { "이사" }
+
         override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
             if (expectedVersion != CURRENT_VERSION) throw TodoChangedConcurrentlyException(id)
             this.changes += changes
@@ -248,7 +260,11 @@ class TodoRoutesTest {
         private fun todo(id: TodoId) = Todo(
             id = id,
             household = HouseholdId("home"),
-            placement = TodoPlacement.TopLevel(AccessControl.HOUSEHOLD),
+            placement = if (id == SUBTASK) {
+                TodoPlacement.Subtask(parent = TodoId("todo-1"), root = TodoId("todo-1"))
+            } else {
+                TodoPlacement.TopLevel(AccessControl.HOUSEHOLD)
+            },
             title = "분리수거",
             description = "",
             status = TodoStatus.TODO,
@@ -266,6 +282,7 @@ class TodoRoutesTest {
         const val API_TOKEN = "test-token"
         const val CURRENT_VERSION = 3L
         val OPERATOR = UserId("operator")
+        val SUBTASK = TodoId("todo-2")
         val HIDDEN = TodoId("hidden")
     }
 }

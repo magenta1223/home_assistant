@@ -12,6 +12,7 @@ import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import TodoTree from './TodoTree.vue';
 import TodoFilterButton from './TodoFilterButton.vue';
+import QuickAddModal from './QuickAddModal.vue';
 import TodoDetailModal, { type TodoForm } from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
 import { confirmDestructive, notify } from '../../prompts';
@@ -20,15 +21,14 @@ import { useViewActive } from '../../viewActive';
 import { isOutsideHousehold } from '../../api/household';
 import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
-  changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoVisibility,
+  changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange,
 } from '../../api/todos';
+import { accessOf, createTopLevelTodo, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
 import { OPEN_STATUSES, STATUSES } from './todoOptions';
 
-/** What the detail sheet saves: an existing todo, or a new one under a parent or at the top (parentId null). */
-type Editing = { todo: Todo } | { parentId: string | null };
-
-const MISPLACED_ASSIGNEE = '담당자는 이 할 일을 볼 수 있는 구성원이어야 하고, 선택한 구성원에는 나를 포함해야 합니다.';
+/** What the detail sheet saves: an existing todo, a new subtask of a parent, or a new top-level todo begun as a draft. */
+type Editing = { todo: Todo } | { parentId: string } | { draft: TodoDraft };
 
 const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
 const TODO_PATH = '/todo';
@@ -54,6 +54,7 @@ const PUSH_STEPS = {
 };
 const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const pushFailure = ref('');
+const quickAdding = ref(false);
 const editing = ref<Editing | null>(null);
 
 watch([whose, includeClosed], () => {
@@ -109,15 +110,23 @@ const groups = computed(() => STATUSES
 
 const editedTodo = computed(() => editing.value && 'todo' in editing.value ? editing.value.todo : null);
 
+const draft = computed(() => editing.value && 'draft' in editing.value ? editing.value.draft : null);
+
 const heading = computed(() => {
   if (!editing.value) return '';
   if ('todo' in editing.value) return '할 일';
-  return editing.value.parentId ? '하위 할 일 추가' : '새 할 일';
+  return 'parentId' in editing.value ? '하위 할 일 추가' : '새 할 일';
 });
 
 /** Only a top-level todo sets who may see it; a subtask follows its top-level todo. */
 const topLevel = computed(() => editing.value !== null &&
-  ('todo' in editing.value ? editing.value.todo.access !== null : editing.value.parentId === null));
+  ('todo' in editing.value ? editing.value.todo.access !== null : 'draft' in editing.value));
+
+/** Goes on with what was typed in the quick-add sheet in the detail sheet, where the rest can be filled in. */
+function continueInDetail(typed: TodoDraft) {
+  quickAdding.value = false;
+  editing.value = { draft: typed };
+}
 
 /** Saves what the sheet holds, then closes it. */
 const { mutate: save, isPending: saving } = useMutation({
@@ -138,7 +147,8 @@ const { mutate: save, isPending: saving } = useMutation({
 /** The changed todo when the sheet edited one, or nothing when it added one or changed nothing. */
 async function submitForm(edited: Editing, form: TodoForm): Promise<Todo | void> {
   if ('todo' in edited) return saveChanges(edited.todo, form);
-  await createTodo(fieldsOf(form), edited.parentId ? { parentId: edited.parentId } : { access: accessOf(form) });
+  if ('parentId' in edited) return createTodo(fieldsOf(form), { parentId: edited.parentId });
+  await createTopLevelTodo(fieldsOf(form), form);
 }
 
 function reloadTodos() {
@@ -173,12 +183,6 @@ function fieldsOf(form: TodoForm) {
     assigneeId: form.assigneeId || null,
     due: form.due || null,
   };
-}
-
-/** Who may see a top-level todo; saving a top-level todo needs its visibility chosen, so it is set here. */
-function accessOf(form: TodoForm): TodoAccess {
-  const visibility = form.visibility as TodoVisibility;
-  return { visibility, allowedUserIds: visibility === 'RESTRICTED' ? form.allowedUserIds : [] };
 }
 
 function sameAccess(before: TodoAccess, after: TodoAccess): boolean {
@@ -262,15 +266,22 @@ async function turnOnPush() {
     <p v-if="shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-      <ion-fab-button aria-label="새 할 일" @click="editing = { parentId: null }">
+      <ion-fab-button aria-label="새 할 일" :disabled="!members" @click="quickAdding = true">
         <ion-icon :icon="add" />
       </ion-fab-button>
     </ion-fab>
 
+    <quick-add-modal
+      :open="quickAdding"
+      :members="members ?? []"
+      @detail="continueInDetail"
+      @close="quickAdding = false"
+    />
     <todo-detail-modal
       :open="editing !== null"
       :heading="heading"
       :todo="editedTodo"
+      :draft="draft"
       :top-level="topLevel"
       :members="members ?? []"
       :busy="saving || removing"

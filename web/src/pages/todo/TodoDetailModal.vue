@@ -1,34 +1,36 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import {
-  IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonModal,
-  IonNote, IonSelect, IonSelectOption, IonTextarea, IonTitle, IonToolbar,
+  IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonSelect,
+  IonSelectOption, IonTextarea, IonTitle, IonToolbar,
 } from '@ionic/vue';
-import type { Todo, TodoPriority, TodoStatus, TodoVisibility } from '../../api/todos';
+import TodoAccessFields from './TodoAccessFields.vue';
+import type { Todo, TodoPriority, TodoStatus } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import { confirmDestructive } from '../../prompts';
+import { isAccessChosen, type AccessChoice, type TodoDraft } from './todoAccess';
 import { PRIORITIES, STATUSES } from './todoOptions';
 
-/** What the form holds: '' for no assignee, no due date or no visibility chosen yet. */
-export interface TodoForm {
+/** What the form holds: '' for no assignee or no due date. */
+export interface TodoForm extends AccessChoice {
   title: string;
   description: string;
   status: TodoStatus;
   priority: TodoPriority;
   assigneeId: string;
   due: string;
-  visibility: TodoVisibility | '';
-  allowedUserIds: string[];
 }
 
 /**
- * The detail sheet of one todo. [todo] is the one being changed, or null for a new one; [topLevel] says whether the
- * todo sets who may see it, which only a top-level todo does. Emits the filled form on save.
+ * The detail sheet of one todo. [todo] is the one being changed, or null for a new one, which starts from [draft] when
+ * there is one; [topLevel] says whether the todo sets who may see it, which only a top-level todo does. Emits the filled
+ * form on save.
  */
 const props = defineProps<{
   open: boolean;
   heading: string;
   todo: Todo | null;
+  draft: TodoDraft | null;
   topLevel: boolean;
   members: HouseholdMember[];
   /** A save or a delete is running. */
@@ -41,16 +43,18 @@ const modal = ref<InstanceType<typeof IonModal> | null>(null);
 const form = reactive<TodoForm>(emptyForm());
 
 watch(() => [props.open, props.todo] as const, ([open]) => {
-  if (open) Object.assign(form, openedForm());
+  if (!open) return;
+  Object.assign(form, untouchedForm());
+  if (props.draft) form.title = props.draft.title;
 });
 
-/** The form as it opened: what is stored of the todo, or an empty form for a new one. */
-function openedForm(): TodoForm {
-  return props.todo ? formOf(props.todo) : emptyForm();
+/** The form before the user typed anything: what is stored of the todo, or empty but for the access a draft came with. */
+function untouchedForm(): TodoForm {
+  return props.todo ? formOf(props.todo) : { ...emptyForm(), ...props.draft, title: '' };
 }
 
 async function mayDiscard(): Promise<boolean> {
-  const edited = JSON.stringify(form) !== JSON.stringify(openedForm());
+  const edited = JSON.stringify(form) !== JSON.stringify(untouchedForm());
   return !edited || await confirmDestructive('저장하지 않은 내용을 버릴까요?', '버리기');
 }
 
@@ -68,8 +72,7 @@ async function addSubtask() {
 
 /** Saving needs a title and, for a top-level todo, who may see it, with at least one member when it is restricted. */
 const saveable = computed(() =>
-  form.title.trim() !== '' &&
-  (!props.topLevel || (form.visibility !== '' && (form.visibility === 'HOUSEHOLD' || form.allowedUserIds.length > 0))));
+  form.title.trim() !== '' && (!props.topLevel || isAccessChosen(form)));
 
 function emptyForm(): TodoForm {
   return { title: '', description: '', status: 'TODO', priority: 'NONE', assigneeId: '', due: '', visibility: '', allowedUserIds: [] };
@@ -86,10 +89,6 @@ function formOf(todo: Todo): TodoForm {
     visibility: todo.access?.visibility ?? '',
     allowedUserIds: [...(todo.access?.allowedUserIds ?? [])].sort(),
   };
-}
-
-function toggleAllowed(userId: string, allowed: boolean) {
-  form.allowedUserIds = allowed ? [...form.allowedUserIds, userId].sort() : form.allowedUserIds.filter((id) => id !== userId);
 }
 </script>
 
@@ -138,23 +137,12 @@ function toggleAllowed(userId: string, allowed: boolean) {
         </ion-item>
       </ion-list>
 
-      <ion-list v-if="topLevel" inset>
-        <ion-list-header><ion-label>공개 (필수)</ion-label></ion-list-header>
-        <ion-item>
-          <ion-select v-model="form.visibility" label="볼 수 있는 사람" placeholder="선택하세요" interface="popover">
-            <ion-select-option value="HOUSEHOLD">가족 전체</ion-select-option>
-            <ion-select-option value="RESTRICTED">선택한 구성원</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <template v-if="form.visibility === 'RESTRICTED'">
-          <ion-item v-for="member in members" :key="member.userId">
-            <ion-checkbox
-              :checked="form.allowedUserIds.includes(member.userId)"
-              @ion-change="toggleAllowed(member.userId, $event.detail.checked)"
-            >{{ member.name }}</ion-checkbox>
-          </ion-item>
-        </template>
-      </ion-list>
+      <todo-access-fields
+        v-if="topLevel"
+        v-model:visibility="form.visibility"
+        v-model:allowed-user-ids="form.allowedUserIds"
+        :members="members"
+      />
       <ion-note v-else-if="todo" class="hint">하위 할 일은 최상위 할 일의 공개 범위를 따릅니다.</ion-note>
 
       <ion-list v-if="todo" inset>

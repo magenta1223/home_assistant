@@ -26,12 +26,13 @@ export interface Todo {
   subtasks: { done: number; total: number };
 }
 
+/** What a new todo starts with; what is left out is empty. */
 export interface TodoFields {
   title: string;
-  description: string;
-  priority: TodoPriority;
-  assigneeId: string | null;
-  due: string | null;
+  description?: string;
+  priority?: TodoPriority;
+  assigneeId?: string | null;
+  due?: string | null;
 }
 
 /** Where a new todo goes: under a parent, or at the top with who may see it. */

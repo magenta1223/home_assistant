@@ -6,6 +6,7 @@ import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.api.domain.startingOn
 import com.homeassistant.feature.todo.api.port.inbound.AssigneeCannotSeeTodoException
 import com.homeassistant.feature.todo.api.port.inbound.InvalidTodoAccessException
 import com.homeassistant.feature.todo.api.port.inbound.NewTodoPlacement
@@ -15,9 +16,11 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.feature.todo.collaborator.TodoNotifications
+import com.homeassistant.feature.todo.collaborator.TodoRounds
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
+import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
@@ -30,23 +33,25 @@ import com.homeassistant.sharedkernel.UserAccessDeniedException
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import java.time.Clock
-import java.util.UUID
+import java.time.ZoneId
 
 /**
  * Keeps the todos of each household in [todos], telling a member with a notification when someone else hands them a
  * todo. Who is in a household is read from [householdMembers] when asked, and [permissions] tells who may change the
- * access of, or delete, todos they did not create.
+ * access of, or delete, todos they did not create. A todo is closed on the day it is in [zone].
  */
 class TodosService(
     private val todos: TodoRepository,
     private val householdMembers: HouseholdMembers,
     private val permissions: PermissionPolicy,
+    zone: ZoneId,
     private val clock: Clock = Clock.systemUTC(),
 ) : Todos {
+    private val rounds = TodoRounds(todos, zone)
 
     override fun create(requester: UserId, draft: TodoDraft): Todo {
         val todo = Todo(
-            id = TodoId("todo-${UUID.randomUUID()}"),
+            id = TodoId.next(),
             household = householdOf(requester),
             placement = placementOf(requester, draft.placement),
             title = draft.title.trim(),
@@ -59,6 +64,7 @@ class TodosService(
             createdAt = clock.instant(),
             completedAt = null,
             version = 0,
+            occurrence = draft.recurrence?.startingOn(draft.due),
         )
         draft.assignee?.let { requireCanSee(it, accessOf(todo, requester), memberIdsOf(requester)) }
         return todos.save(todo, assignmentNotifications(todo, previousAssignee = null, requester))
@@ -91,11 +97,15 @@ class TodosService(
         changes.filterIsInstance<TodoChange.ChangeAccess>()
             .forEach { requireMayChangeAccess(requester, current, it.access) }
         val now = clock.instant()
-        val changed = changes.fold(current) { todo, change -> todo.with(change, now) }
+        val changed = current.with(changes, now)
         val access = accessOf(changed, requester)
         val members = memberIdsOf(requester)
         assigneesAffected(requester, current, changed).forEach { requireCanSee(it, access, members) }
-        return saveUnlessChangedMeanwhile(changed, assignmentNotifications(changed, current.assignee, requester))
+        return saveUnlessChangedMeanwhile(
+            changed,
+            assignmentNotifications(changed, current.assignee, requester),
+            rounds.changesAfter(current, changed, viewerOf(requester), now),
+        )
     }
 
     override fun delete(requester: UserId, id: TodoId) {
@@ -167,9 +177,13 @@ class TodosService(
         if (assignee !in members || !access.isVisibleTo(assignee, members)) throw AssigneeCannotSeeTodoException(assignee)
     }
 
-    private fun saveUnlessChangedMeanwhile(todo: Todo, notifications: List<Notification>): Todo =
+    private fun saveUnlessChangedMeanwhile(
+        todo: Todo,
+        notifications: List<Notification>,
+        related: RelatedChanges,
+    ): Todo =
         try {
-            todos.save(todo, notifications)
+            todos.save(todo, notifications, related)
         } catch (_: TodoChangeConflict) {
             throw TodoChangedConcurrentlyException(todo.id)
         }

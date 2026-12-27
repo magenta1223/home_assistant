@@ -1,5 +1,8 @@
 package com.homeassistant.feature.todo.adapter.outbound.persistence
 
+import com.homeassistant.feature.todo.api.domain.Occurrence
+import com.homeassistant.feature.todo.api.domain.Recurrence
+import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -7,6 +10,7 @@ import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.domain.Viewer
+import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.platform.notification.api.domain.Notification
@@ -17,8 +21,10 @@ import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.MonthDay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -165,6 +171,60 @@ class TodoRepositoryTest {
     }
 
     @Test
+    fun `a todo keeps how it repeats`() = withTodos { todos ->
+        listOf(
+            Recurrence.Daily(interval = 2),
+            Recurrence.Weekly(interval = 1, daysOfWeek = setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)),
+            Recurrence.Monthly(interval = 1, dayOfMonth = 31),
+            Recurrence.Yearly(interval = 1, day = MonthDay.of(2, 29)),
+            Recurrence.AfterCompletion(RecurrenceFrequency.WEEKLY, interval = 3),
+        ).forEachIndexed { index, recurrence ->
+            val saved = todos.save(repeating("todo-$index", recurrence), emptyList())
+
+            assertEquals(saved, todos.findVisible(saved.id, viewerOf(DONGHOON)))
+        }
+    }
+
+    @Test
+    fun `related todos are saved and deleted with the todo`() = withTodos { todos ->
+        val top = todos.save(repeating("todo-1"), emptyList())
+        val subtask = todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
+        val next = repeating("todo-3").copy(previous = top.id)
+        val copy = subtask("todo-4", parent = next.id, root = next.id).copy(previous = subtask.id)
+
+        val closed = todos.save(
+            done(top),
+            emptyList(),
+            RelatedChanges(saved = listOf(subtask.cancelWithParent(), next, copy)),
+        )
+
+        val made = todos.findNextRoundSubtree(top.id)
+        assertEquals(listOf(next.copy(version = 1), copy.copy(version = 1)), made)
+        assertTrue(todos.findVisible(subtask.id, viewerOf(DONGHOON))!!.canceledWithParent)
+        val reopened = closed.copy(status = TodoStatus.TODO, completedAt = null)
+        todos.save(reopened, emptyList(), RelatedChanges(deleted = made))
+        assertTrue(todos.findNextRoundSubtree(top.id).isEmpty())
+    }
+
+    @Test
+    fun `nothing is saved when a todo to delete has a subtask it was not read with`() = withTodos { todos ->
+        val done = todos.save(done(repeating("todo-1")), emptyList())
+        val next = todos.save(repeating("todo-2").copy(previous = done.id), emptyList())
+        todos.save(subtask("todo-3", parent = next.id, root = next.id), emptyList())
+
+        assertFailsWith<TodoChangeConflict> {
+            todos.save(
+                done.copy(status = TodoStatus.TODO, completedAt = null),
+                emptyList(),
+                RelatedChanges(deleted = listOf(next)),
+            )
+        }
+
+        assertEquals(done, todos.findVisible(done.id, viewerOf(DONGHOON)))
+        assertEquals(2, todos.findNextRoundSubtree(done.id).size)
+    }
+
+    @Test
     fun `notifications are enqueued with the todo, and a due day is reminded of once`() = withDatabase { db ->
         val notifications = RecordingNotifications()
         val todos = TodoRepositoryImpl(db, notifications)
@@ -199,6 +259,11 @@ class TodoRepositoryTest {
 
     private fun subtask(id: String, parent: TodoId, root: TodoId) =
         topLevel(id, AccessControl.HOUSEHOLD).copy(placement = TodoPlacement.Subtask(parent, root))
+
+    private fun repeating(id: String, recurrence: Recurrence = Recurrence.Daily(interval = 1)): Todo {
+        val due = LocalDate.of(2026, 12, 9)
+        return topLevel(id, AccessControl.HOUSEHOLD).copy(due = due, occurrence = Occurrence(recurrence, due))
+    }
 
     private fun done(todo: Todo) = todo.copy(status = TodoStatus.DONE, completedAt = CREATED)
 

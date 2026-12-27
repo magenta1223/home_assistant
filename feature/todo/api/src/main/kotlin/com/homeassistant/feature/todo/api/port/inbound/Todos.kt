@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.api.port.inbound
 
+import com.homeassistant.feature.todo.api.domain.Recurrence
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
@@ -48,6 +49,10 @@ interface Todos {
      * Makes [changes] to the todo [id] in order, all of them or none, and returns it. [expectedVersion] is the
      * [Todo.version] the changes were decided on.
      *
+     * Closing a repeating todo, by finishing or canceling it, also cancels its open subtasks and makes its next round
+     * with its subtasks to do again, unless that round is there already. Reopening it takes both back, but keeps a next
+     * round that was changed since.
+     *
      * @throws TodoNotFoundException when [requester] cannot see [id]
      * @throws TodoChangedConcurrentlyException when the todo is no longer of [expectedVersion]
      * @throws PermissionDeniedException when [changes] change its access and [requester] neither created it nor may
@@ -71,7 +76,10 @@ interface Todos {
     fun findAssignableMembers(requester: UserId): List<RegisteredUser>
 }
 
-/** A todo to create, placed by [placement], with no assignee or due day when those are null. */
+/**
+ * A todo to create, placed by [placement], with no assignee or due day when those are null. It repeats when
+ * [recurrence] is given, which takes a top-level todo with a due day.
+ */
 data class TodoDraft(
     val title: String,
     val placement: NewTodoPlacement,
@@ -79,6 +87,7 @@ data class TodoDraft(
     val priority: TodoPriority = TodoPriority.NONE,
     val due: LocalDate? = null,
     val assignee: UserId? = null,
+    val recurrence: Recurrence? = null,
 )
 
 /** Where a new todo goes. */

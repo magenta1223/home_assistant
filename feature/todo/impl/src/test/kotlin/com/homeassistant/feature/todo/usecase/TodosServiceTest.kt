@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.usecase
 
+import com.homeassistant.feature.todo.api.domain.Recurrence
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
@@ -16,6 +17,7 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
+import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
@@ -28,6 +30,7 @@ import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +43,7 @@ class TodosServiceTest {
         todos,
         HOUSEHOLDS,
         AdminsOnly(setOf(DONGHOON)),
+        ZoneId.of("Asia/Seoul"),
         Clock.fixed(NOW, ZoneOffset.UTC),
     )
 
@@ -219,6 +223,97 @@ class TodosServiceTest {
         assertEquals(listOf(DONGHOON, SEUNGMIN), service.findAssignableMembers(DONGHOON).map(RegisteredUser::userId))
     }
 
+    @Test
+    fun `finishing or canceling a repeating todo makes its next round, telling no one it was handed to them`() {
+        val todo = service.create(SEUNGMIN, repeating("분리수거").copy(assignee = SEUNGMIN))
+
+        val done = changeStatus(todo, TodoStatus.DONE, by = DONGHOON)
+
+        val next = openTodos().single()
+        assertEquals(DUE.plusDays(1), next.due)
+        assertEquals(done.title, next.title)
+        assertEquals(done.assignee, next.assignee)
+        assertEquals(done.createdBy, next.createdBy)
+        changeStatus(next, TodoStatus.CANCELED)
+        assertEquals(DUE.plusDays(2), openTodos().single().due)
+        assertTrue(todos.notifications.isEmpty())
+    }
+
+    @Test
+    fun `the next round has the subtasks to do again as many days later, but for the canceled ones`() {
+        val top = service.create(SEUNGMIN, repeating("청소"))
+        val room = service.create(SEUNGMIN, under(top.id, "방").copy(due = DUE.minusDays(1)))
+        val bed = service.create(SEUNGMIN, under(room.id, "침대"))
+        val yard = service.create(SEUNGMIN, under(top.id, "마당"))
+        service.create(SEUNGMIN, under(yard.id, "잔디"))
+        changeStatus(bed, TodoStatus.DONE)
+        changeStatus(yard, TodoStatus.CANCELED)
+
+        changeStatus(top, TodoStatus.DONE)
+
+        assertEquals(
+            listOf("청소" to DUE.plusDays(1), "방" to DUE, "침대" to null),
+            openTodos().map { it.title to it.due },
+        )
+        assertEquals(
+            listOf(TodoStatus.DONE, TodoStatus.CANCELED, TodoStatus.DONE, TodoStatus.CANCELED, TodoStatus.CANCELED),
+            service.findWithSubtasks(SEUNGMIN, top.id).map(Todo::status),
+        )
+    }
+
+    @Test
+    fun `reopening a round takes back its next one and the subtasks canceled with it only`() {
+        val top = service.create(SEUNGMIN, repeating("청소"))
+        service.create(SEUNGMIN, under(top.id, "방"))
+        changeStatus(service.create(SEUNGMIN, under(top.id, "마당")), TodoStatus.CANCELED)
+        val done = changeStatus(top, TodoStatus.DONE)
+
+        changeStatus(done, TodoStatus.TODO)
+
+        assertEquals(listOf("청소", "방"), openTodos().map(Todo::title))
+        assertEquals(listOf("마당"), service.find(SEUNGMIN, TodoSearch(setOf(TodoStatus.CANCELED))).map(Todo::title))
+    }
+
+    @Test
+    fun `reopening a round keeps a next one that was changed since, and closing it again makes no other`() {
+        listOf<(Todo) -> Unit>(
+            { service.update(SEUNGMIN, it.id, it.version, listOf(TodoChange.Rename("대청소"))) },
+            { service.create(SEUNGMIN, under(it.id, "창문")) },
+        ).forEach { change ->
+            val done = changeStatus(service.create(SEUNGMIN, repeating("청소")), TodoStatus.DONE)
+            val next = openTodos().single { it.previous == done.id }
+            change(next)
+
+            val reopened = changeStatus(done, TodoStatus.TODO)
+            changeStatus(reopened, TodoStatus.DONE)
+
+            assertEquals(listOf(next.id), openTodos().filter { it.previous == done.id }.map(Todo::id))
+        }
+    }
+
+    @Test
+    fun `a closed round turned from done to canceled, and a reopened subtask, leave the next round as it is`() {
+        val top = service.create(SEUNGMIN, repeating("청소"))
+        val room = changeStatus(service.create(SEUNGMIN, under(top.id, "방")), TodoStatus.DONE)
+        val done = changeStatus(top, TodoStatus.DONE)
+        val next = openTodos()
+
+        changeStatus(done, TodoStatus.CANCELED)
+        val reopened = changeStatus(room, TodoStatus.TODO)
+
+        assertEquals(next.toSet() + reopened, openTodos().toSet())
+    }
+
+    private fun openTodos(): List<Todo> =
+        service.find(SEUNGMIN, TodoSearch(setOf(TodoStatus.TODO, TodoStatus.IN_PROGRESS)))
+
+    private fun changeStatus(todo: Todo, status: TodoStatus, by: UserId = SEUNGMIN): Todo =
+        service.update(by, todo.id, todo.version, listOf(TodoChange.ChangeStatus(status)))
+
+    /** A todo of the household that is due on [DUE] and every day after. */
+    private fun repeating(title: String) =
+        topLevel(title, AccessControl.HOUSEHOLD).copy(due = DUE, recurrence = Recurrence.Daily(interval = 1))
+
     private fun topLevel(title: String, access: AccessControl) = TodoDraft(title, NewTodoPlacement.TopLevel(access))
 
     private fun under(parent: TodoId, title: String) = TodoDraft(title, NewTodoPlacement.Under(parent))
@@ -248,9 +343,20 @@ class TodosServiceTest {
 
         override fun findDueUnreminded(day: LocalDate): List<Todo> = error("unused")
 
-        override fun save(todo: Todo, notifications: List<Notification>): Todo {
-            if (todo.version != 0L && stored[todo.id]?.version != todo.version) throw TodoChangeConflict(todo.id)
+        override fun findNextRoundSubtree(id: TodoId): List<Todo> {
+            val next = stored.values.find { it.previous == id } ?: return emptyList()
+            return listOf(next) + stored.values.filter { isUnder(it, next.id) }
+        }
+
+        override fun save(todo: Todo, notifications: List<Notification>, related: RelatedChanges): Todo {
             this.notifications += notifications
+            related.saved.forEach(::store)
+            related.deleted.forEach { stored.remove(it.id) }
+            return store(todo)
+        }
+
+        private fun store(todo: Todo): Todo {
+            if (todo.version != 0L && stored[todo.id]?.version != todo.version) throw TodoChangeConflict(todo.id)
             return todo.copy(version = todo.version + 1).also { stored[it.id] = it }
         }
 
@@ -288,6 +394,7 @@ class TodosServiceTest {
 
     private companion object {
         val NOW: Instant = Instant.parse("2026-12-07T10:00:00Z")
+        val DUE: LocalDate = LocalDate.of(2026, 12, 7)
         val DONGHOON = UserId("donghoon")
         val SEUNGMIN = UserId("seungmin")
         val GUEST = UserId("guest")

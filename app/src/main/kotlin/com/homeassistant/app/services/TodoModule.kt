@@ -27,6 +27,7 @@ internal class TodoModule(
         repository,
         IdentityHouseholdMembers(households, memberships),
         IdentityPermissionPolicy(memberships),
+        HOUSEHOLD_ZONE,
     )
 
     /** Reminds of the todos due each day, from 9 AM in the household's time zone. */

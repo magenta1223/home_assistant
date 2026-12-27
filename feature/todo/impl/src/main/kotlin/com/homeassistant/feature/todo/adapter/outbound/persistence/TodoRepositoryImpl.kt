@@ -7,6 +7,7 @@ import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.domain.Viewer
+import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
@@ -69,17 +70,10 @@ class TodoRepositoryImpl(
     }
 
     override fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo> = db.read {
-        val path = TodoTable.select(TodoTable.path)
-            .where { (TodoTable.id eq id.value) and visibleTo(viewer) }
-            .singleOrNull()
-            ?.get(TodoTable.path)
-            ?: return@read emptyList()
-        toTodos(
-            TodoTable.selectAll()
-                .where { TodoTable.path like startingWith(path) }
-                .orderBy(TodoTable.createdAt to SortOrder.ASC, TodoTable.path to SortOrder.ASC),
-        )
+        subtreeOf((TodoTable.id eq id.value) and visibleTo(viewer))
     }
+
+    override fun findNextRoundSubtree(id: TodoId): List<Todo> = db.read { subtreeOf(TodoTable.previousId eq id.value) }
 
     override fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress> = db.read {
         val isDone = Case().When(TodoTable.status eq TodoStatus.DONE.name, intLiteral(1)).Else(intLiteral(0))
@@ -116,9 +110,9 @@ class TodoRepositoryImpl(
         )
     }
 
-    override fun save(todo: Todo, notifications: List<Notification>): Todo = db.write {
-        if (todo.version == 0L) add(todo) else replace(todo)
-        replaceAllowedUsers(todo)
+    override fun save(todo: Todo, notifications: List<Notification>, related: RelatedChanges): Todo = db.write {
+        (listOf(todo) + related.saved).forEach(::store)
+        deleteUnchanged(related.deleted)
         enqueueNotifications.enqueue(notifications)
         todo.copy(version = todo.version + 1)
     }
@@ -132,12 +126,44 @@ class TodoRepositoryImpl(
 
     override fun deleteSubtree(id: TodoId) {
         db.write {
-            val path = TodoTable.select(TodoTable.path).where { TodoTable.id eq id.value }.singleOrNull()
-                ?.get(TodoTable.path)
-                ?: return@write
-            TodoAllowedUserTable.deleteWhere { TodoAllowedUserTable.todoId eq id.value }
-            TodoTable.deleteWhere { TodoTable.path like startingWith(path) }
+            val path = pathWhere(TodoTable.id eq id.value) ?: return@write
+            deletePath(id, path)
         }
+    }
+
+    /** The todo that meets [condition] followed by every subtask under it, or nothing when none does. */
+    private fun subtreeOf(condition: Op<Boolean>): List<Todo> {
+        val path = pathWhere(condition) ?: return emptyList()
+        return toTodos(
+            TodoTable.selectAll()
+                .where { TodoTable.path like startingWith(path) }
+                .orderBy(TodoTable.createdAt to SortOrder.ASC, TodoTable.path to SortOrder.ASC),
+        )
+    }
+
+    private fun pathWhere(condition: Op<Boolean>): String? =
+        TodoTable.select(TodoTable.path).where(condition).singleOrNull()?.get(TodoTable.path)
+
+    /** Deletes the todo [id], which is at [path], and every subtask under it. */
+    private fun deletePath(id: TodoId, path: String) {
+        TodoAllowedUserTable.deleteWhere { TodoAllowedUserTable.todoId eq id.value }
+        TodoTable.deleteWhere { TodoTable.path like startingWith(path) }
+    }
+
+    /** Deletes [subtree], or throws [TodoChangeConflict] when a todo in it was changed, added or deleted since. */
+    private fun deleteUnchanged(subtree: List<Todo>) {
+        val top = subtree.firstOrNull() ?: return
+        val path = pathWhere(TodoTable.id eq top.id.value) ?: throw TodoChangeConflict(top.id)
+        val storedVersions = TodoTable.select(TodoTable.id, TodoTable.version)
+            .where { TodoTable.path like startingWith(path) }
+            .associate { TodoId(it[TodoTable.id]) to it[TodoTable.version] }
+        if (storedVersions != subtree.associate { it.id to it.version }) throw TodoChangeConflict(top.id)
+        deletePath(top.id, path)
+    }
+
+    private fun store(todo: Todo) {
+        if (todo.version == 0L) add(todo) else replace(todo)
+        replaceAllowedUsers(todo)
     }
 
     private fun add(todo: Todo) {
@@ -153,6 +179,7 @@ class TodoRepositoryImpl(
             it[TodoTable.path] = path
             it[createdBy] = todo.createdBy.value
             it[createdAt] = todo.createdAt.toEpochMilli()
+            it[previousId] = todo.previous?.value
             it.setContent(todo)
         }
     }
@@ -175,7 +202,9 @@ class TodoRepositoryImpl(
         this[TodoTable.assigneeId] = todo.assignee?.value
         this[TodoTable.completedAt] = todo.completedAt?.toEpochMilli()
         this[TodoTable.visibility] = (todo.placement as? TodoPlacement.TopLevel)?.access?.visibility?.name
+        this[TodoTable.canceledWithParent] = todo.canceledWithParent
         this[TodoTable.version] = todo.version + 1
+        setOccurrence(todo.occurrence)
     }
 
     private fun replaceAllowedUsers(todo: Todo) {
@@ -252,6 +281,9 @@ class TodoRepositoryImpl(
         createdAt = Instant.ofEpochMilli(this[TodoTable.createdAt]),
         completedAt = this[TodoTable.completedAt]?.let(Instant::ofEpochMilli),
         version = this[TodoTable.version],
+        occurrence = toOccurrence(),
+        previous = this[TodoTable.previousId]?.let(::TodoId),
+        canceledWithParent = this[TodoTable.canceledWithParent],
     )
 
     private fun ResultRow.placement(allowedUserIds: List<String>): TodoPlacement =
@@ -271,6 +303,6 @@ class TodoRepositoryImpl(
 
     private companion object {
         const val ESCAPE = '\\'
-        val OPEN_STATUSES = listOf(TodoStatus.TODO.name, TodoStatus.IN_PROGRESS.name)
+        val OPEN_STATUSES = TodoStatus.entries.filter(TodoStatus::isOpen).map(TodoStatus::name)
     }
 }

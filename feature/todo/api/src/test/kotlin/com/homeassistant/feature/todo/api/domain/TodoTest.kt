@@ -4,6 +4,7 @@ import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -12,22 +13,24 @@ import kotlin.test.assertNull
 class TodoTest {
     @Test
     fun `becoming done records when, and reopening clears it`() {
-        val done = TODO.with(TodoChange.ChangeStatus(TodoStatus.DONE), LATER)
+        val done = TODO.with(listOf(TodoChange.ChangeStatus(TodoStatus.DONE)), LATER)
 
         assertEquals(LATER, done.completedAt)
-        assertNull(done.with(TodoChange.ChangeStatus(TodoStatus.IN_PROGRESS), LATER).completedAt)
+        assertNull(done.with(listOf(TodoChange.ChangeStatus(TodoStatus.IN_PROGRESS)), LATER).completedAt)
     }
 
     @Test
     fun `marking a done todo done again keeps its first completion time`() {
-        val done = TODO.with(TodoChange.ChangeStatus(TodoStatus.DONE), LATER)
+        val done = TODO.with(listOf(TodoChange.ChangeStatus(TodoStatus.DONE)), LATER)
 
-        assertEquals(LATER, done.with(TodoChange.ChangeStatus(TodoStatus.DONE), LATER.plusSeconds(60)).completedAt)
+        val doneAgain = done.with(listOf(TodoChange.ChangeStatus(TodoStatus.DONE)), LATER.plusSeconds(60))
+
+        assertEquals(LATER, doneAgain.completedAt)
     }
 
     @Test
     fun `a blank title is refused`() {
-        assertFailsWith<IllegalArgumentException> { TODO.with(TodoChange.Rename("  "), LATER) }
+        assertFailsWith<IllegalArgumentException> { TODO.with(listOf(TodoChange.Rename("  ")), LATER) }
     }
 
     @Test
@@ -35,7 +38,7 @@ class TodoTest {
         val subtask = TODO.copy(id = TodoId("todo-2"), placement = TodoPlacement.Subtask(TODO.id, TODO.id))
 
         assertFailsWith<IllegalArgumentException> {
-            subtask.with(TodoChange.ChangeAccess(AccessControl.restricted(listOf(UserId("member-1")))), LATER)
+            subtask.with(listOf(TodoChange.ChangeAccess(AccessControl.restricted(listOf(UserId("member-1"))))), LATER)
         }
     }
 
@@ -47,7 +50,36 @@ class TodoTest {
         assertEquals(TODO.id, subtask.root)
     }
 
+    @Test
+    fun `a new recurrence starts on the due day the changes come to, and rescheduling leaves that day`() {
+        val repeating = TODO.with(listOf(TodoChange.Repeat(DAILY), TodoChange.Reschedule(DUE)), LATER)
+
+        assertEquals(Occurrence(DAILY, DUE), repeating.occurrence)
+        val postponed = repeating.with(
+            listOf(TodoChange.Reschedule(DUE.plusDays(1)), TodoChange.Repeat(DAILY)),
+            LATER,
+        )
+        assertEquals(Occurrence(DAILY, DUE), postponed.occurrence)
+    }
+
+    @Test
+    fun `the due day of a repeating todo is cleared only when it stops repeating`() {
+        val repeating = TODO.with(listOf(TodoChange.Reschedule(DUE), TodoChange.Repeat(DAILY)), LATER)
+
+        assertFailsWith<IllegalArgumentException> { repeating.with(listOf(TodoChange.ClearDue), LATER) }
+        assertNull(repeating.with(listOf(TodoChange.ClearDue, TodoChange.StopRepeating), LATER).occurrence)
+    }
+
+    @Test
+    fun `a subtask does not repeat`() {
+        val subtask = TODO.copy(id = TodoId("todo-2"), placement = TodoPlacement.Subtask(TODO.id, TODO.id), due = DUE)
+
+        assertFailsWith<IllegalArgumentException> { subtask.with(listOf(TodoChange.Repeat(DAILY)), LATER) }
+    }
+
     private companion object {
+        val DUE: LocalDate = LocalDate.of(2026, 12, 9)
+        val DAILY = Recurrence.Daily(interval = 1)
         val CREATED = Instant.parse("2026-12-07T00:00:00Z")
         val LATER = Instant.parse("2026-12-08T00:00:00Z")
         val TODO = Todo(

@@ -33,6 +33,12 @@ interface TodoRepository {
     fun findVisibleTitles(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, String>
 
     /**
+     * The round that was made when the todo [id] was closed, followed by every subtask under it, in the order they were
+     * added; empty when there is none. It is found for every viewer, since who can see it may have changed.
+     */
+    fun findNextRoundSubtree(id: TodoId): List<Todo>
+
+    /**
      * The todos of every household due on [day] that are neither done nor canceled and whose due day has not been
      * reminded of yet.
      */
@@ -40,12 +46,12 @@ interface TodoRepository {
 
     /**
      * Stores [todo] and returns it with its version raised by one: a todo of version 0 is added, any other replaces
-     * the stored todo of that version. [notifications] are left to be pushed in the same transaction, so they are kept
-     * exactly when the change is.
+     * the stored todo of that version. [related] changes and [notifications] left to be pushed are kept in the same
+     * transaction, exactly when the change is.
      *
-     * @throws TodoChangeConflict when the stored todo is no longer of [todo]'s version or no longer exists.
+     * @throws TodoChangeConflict when a stored todo is no longer of the version it was read as or no longer exists.
      */
-    fun save(todo: Todo, notifications: List<Notification>): Todo
+    fun save(todo: Todo, notifications: List<Notification>, related: RelatedChanges = RelatedChanges()): Todo
 
     /** Records that the todo [id] was reminded of its due [day], leaving [notification] to be pushed in the same transaction. */
     fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification)
@@ -53,6 +59,15 @@ interface TodoRepository {
     /** Deletes the todo [id] and every subtask under it. */
     fun deleteSubtree(id: TodoId)
 }
+
+/**
+ * What changes along with a todo: [saved] is added or replaced as the todo is, a todo before those under it, and
+ * [deleted], a todo followed by every subtask under it, is deleted when that is still all there is and none changed.
+ */
+data class RelatedChanges(
+    val saved: List<Todo> = emptyList(),
+    val deleted: List<Todo> = emptyList(),
+)
 
 /**
  * The todos [viewer] can see that are in one of [statuses], only those assigned to [assignee] when it is given, only

@@ -7,6 +7,7 @@ import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
 import com.homeassistant.feature.todo.domain.Viewer
+import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import com.homeassistant.platform.notification.api.domain.Notification
@@ -71,7 +72,9 @@ class RemindDueTodosServiceTest {
         override fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress> =
             error("unused")
         override fun findVisibleTitles(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, String> = error("unused")
-        override fun save(todo: Todo, notifications: List<Notification>): Todo = error("unused")
+        override fun findNextRoundSubtree(id: TodoId): List<Todo> = error("unused")
+        override fun save(todo: Todo, notifications: List<Notification>, related: RelatedChanges): Todo =
+            error("unused")
         override fun deleteSubtree(id: TodoId) = error("unused")
     }
 

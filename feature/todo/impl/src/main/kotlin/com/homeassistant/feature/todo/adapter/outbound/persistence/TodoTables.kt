@@ -20,6 +20,15 @@ internal object TodoTable : Table("todos") {
     val completedAt = long("completed_at").nullable()
     val visibility = text("visibility").nullable()
     val version = long("version")
+    val repeatBasis = text("repeat_basis").nullable()
+    val repeatFrequency = text("repeat_frequency").nullable()
+    val repeatInterval = long("repeat_interval").nullable()
+    val repeatDaysOfWeek = text("repeat_days_of_week").nullable()
+    val repeatDayOfMonth = long("repeat_day_of_month").nullable()
+    val repeatMonth = long("repeat_month").nullable()
+    val originalDueDate = text("original_due_date").nullable()
+    val previousId = text("previous_id").nullable()
+    val canceledWithParent = bool("canceled_with_parent").default(false)
     override val primaryKey = PrimaryKey(id)
 
     init {
@@ -27,6 +36,7 @@ internal object TodoTable : Table("todos") {
         index(false, rootId)
         index(false, path)
         index(false, dueDate)
+        uniqueIndex(previousId)
     }
 }
 

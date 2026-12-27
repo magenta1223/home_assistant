@@ -22,6 +22,11 @@ sealed interface TodoChange {
 
     data object ClearDue : TodoChange
 
+    /** Has the todo come back by [recurrence], the todo as changed being its first round. */
+    data class Repeat(val recurrence: Recurrence) : TodoChange
+
+    data object StopRepeating : TodoChange
+
     /**
      * Lets [access] decide who can see a top-level todo and every subtask under it. Only its creator and those who may
      * manage the household's todos may make it.

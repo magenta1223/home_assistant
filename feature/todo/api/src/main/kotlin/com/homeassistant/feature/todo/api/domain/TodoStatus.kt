@@ -6,4 +6,9 @@ enum class TodoStatus {
     IN_PROGRESS,
     DONE,
     CANCELED,
+    ;
+
+    /** Whether there is still something to do. */
+    val isOpen: Boolean
+        get() = this == TODO || this == IN_PROGRESS
 }

@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.http
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -152,6 +153,16 @@ class TodoRoutesTest {
     }
 
     @Test
+    fun `a todo comes with how many of its subtasks are done`() = testApplication {
+        configure(RecordingTodos())
+
+        val body = client.get(ROUTE_TODOS) { bearerAuth(API_TOKEN) }.bodyAsText()
+
+        val todo = JsonSerializer.json.parseToJsonElement(body).jsonObject.getValue("todos").jsonArray.single()
+        assertEquals(JsonSerializer.json.parseToJsonElement("""{"done":1,"total":2}"""), todo.jsonObject["subtasks"])
+    }
+
+    @Test
     fun `the list is searched by status and the caller as assignee`() = testApplication {
         val todos = RecordingTodos()
         configure(todos)
@@ -189,7 +200,10 @@ class TodoRoutesTest {
         }
     }
 
-    /** Keeps what it was asked; every todo is of [CURRENT_VERSION], and only the todo `hidden` cannot be seen. */
+    /**
+     * Keeps what it was asked; every todo is of [CURRENT_VERSION] with one of two subtasks done, and only the todo
+     * `hidden` cannot be seen.
+     */
     private class RecordingTodos : Todos {
         val drafts = mutableListOf<TodoDraft>()
         val changes = mutableListOf<List<TodoChange>>()
@@ -207,6 +221,9 @@ class TodoRoutesTest {
 
         override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> =
             if (id == HIDDEN) throw TodoNotFoundException(id) else listOf(todo(id))
+
+        override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
+            ids.associateWith { SubtaskProgress(done = 1, total = 2) }
 
         override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
             if (expectedVersion != CURRENT_VERSION) throw TodoChangedConcurrentlyException(id)

@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.outbound.persistence
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
@@ -16,14 +17,19 @@ import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
+import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.IntegerColumnType
 import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Sum
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.like
@@ -69,6 +75,23 @@ class TodoRepositoryImpl(
             ?.get(TodoTable.path)
             ?: return@read emptyList()
         toTodos(TodoTable.selectAll().where { TodoTable.path like startingWith(path) }.orderBy(TodoTable.path))
+    }
+
+    override fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress> = db.read {
+        val isDone = Case().When(TodoTable.status eq TodoStatus.DONE.name, intLiteral(1)).Else(intLiteral(0))
+        val done = Sum(isDone, IntegerColumnType())
+        val total = TodoTable.id.count()
+        TodoTable.select(TodoTable.parentId, done, total)
+            .where {
+                (TodoTable.parentId inList ids.map(TodoId::value)) and
+                    (TodoTable.status neq TodoStatus.CANCELED.name) and
+                    visibleTo(viewer)
+            }
+            .groupBy(TodoTable.parentId)
+            .associate {
+                TodoId(checkNotNull(it[TodoTable.parentId])) to
+                    SubtaskProgress(done = checkNotNull(it[done]), total = it[total].toInt())
+            }
     }
 
     override fun findDueUnreminded(day: LocalDate): List<Todo> = db.read {

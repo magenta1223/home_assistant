@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -101,6 +102,9 @@ class TodoMcpToolsTest {
         }
 
         override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> = error("unused")
+
+        override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
+            error("unused")
 
         override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
             expectedVersions += expectedVersion

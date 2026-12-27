@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.usecase
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -76,6 +77,9 @@ class TodosService(
 
     override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> =
         todos.findVisibleSubtree(id, viewerOf(requester)).ifEmpty { throw TodoNotFoundException(id) }
+
+    override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
+        todos.findVisibleSubtaskProgress(ids, viewerOf(requester))
 
     override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo {
         val current = requireVisible(id, requester)

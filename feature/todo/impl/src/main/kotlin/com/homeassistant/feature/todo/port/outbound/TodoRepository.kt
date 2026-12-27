@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.port.outbound
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoStatus
@@ -21,6 +22,9 @@ interface TodoRepository {
 
     /** The todo [id] followed by every subtask under it, parents before their subtasks; empty when [viewer] cannot see it. */
     fun findVisibleSubtree(id: TodoId, viewer: Viewer): List<Todo>
+
+    /** The progress of each todo in [ids] that [viewer] can see and that has a subtask not canceled. */
+    fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress>
 
     /**
      * The todos of every household due on [day] that are neither done nor canceled and whose due day has not been

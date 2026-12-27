@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.http
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -52,8 +53,8 @@ fun Route.todoRoutes(todos: Todos) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
             val search = call.request.queryParameters.toTodoSearch(userId)
-            val found = withContext(Dispatchers.IO) { todos.find(userId, search) }
-            call.respond(HttpStatusCode.OK, TodosResponse(found.map { it.toResponse() }))
+            val found = withContext(Dispatchers.IO) { todos.withSubtaskProgress(userId, todos.find(userId, search)) }
+            call.respond(HttpStatusCode.OK, TodosResponse(found))
         }
     }
     post(ROUTE_TODOS) {
@@ -61,14 +62,16 @@ fun Route.todoRoutes(todos: Todos) {
         call.answeringTodoFailures {
             val draft = call.receive<NewTodoRequest>().toDraft()
             val created = withContext(Dispatchers.IO) { todos.create(userId, draft) }
-            call.respond(HttpStatusCode.Created, created.toResponse())
+            call.respond(HttpStatusCode.Created, created.toResponse(SubtaskProgress.NONE))
         }
     }
     get(ROUTE_TODO) {
         val userId = call.authenticatedUserId()
         call.answeringTodoFailures {
-            val tree = withContext(Dispatchers.IO) { todos.findWithSubtasks(userId, call.todoId()) }
-            call.respond(HttpStatusCode.OK, TodosResponse(tree.map { it.toResponse() }))
+            val tree = withContext(Dispatchers.IO) {
+                todos.withSubtaskProgress(userId, todos.findWithSubtasks(userId, call.todoId()))
+            }
+            call.respond(HttpStatusCode.OK, TodosResponse(tree))
         }
     }
     patch(ROUTE_TODO) {
@@ -80,8 +83,11 @@ fun Route.todoRoutes(todos: Todos) {
                 return@answeringTodoFailures
             }
             val changes = call.receive<TodoChangesRequest>().changes.map { it.toChange() }
-            val changed = withContext(Dispatchers.IO) { todos.update(userId, call.todoId(), expectedVersion, changes) }
-            call.respond(HttpStatusCode.OK, changed.toResponse())
+            val changed = withContext(Dispatchers.IO) {
+                val updated = todos.update(userId, call.todoId(), expectedVersion, changes)
+                todos.withSubtaskProgress(userId, listOf(updated)).single()
+            }
+            call.respond(HttpStatusCode.OK, changed)
         }
     }
     delete(ROUTE_TODO) {
@@ -165,7 +171,13 @@ private fun TodoChangeMessage.toChange(): TodoChange = when (this) {
     is TodoChangeMessage.ChangeAccess -> TodoChange.ChangeAccess(access.toAccess())
 }
 
-private fun Todo.toResponse() = TodoResponse(
+/** The answers for [found], each with the progress of its subtasks, which is looked up for [requester]. */
+private fun Todos.withSubtaskProgress(requester: UserId, found: List<Todo>): List<TodoResponse> {
+    val progress = findSubtaskProgress(requester, found.mapTo(hashSetOf(), Todo::id))
+    return found.map { it.toResponse(progress[it.id] ?: SubtaskProgress.NONE) }
+}
+
+private fun Todo.toResponse(subtasks: SubtaskProgress) = TodoResponse(
     id = id.value,
     parentId = (placement as? TodoPlacement.Subtask)?.parent?.value,
     rootId = root.value,
@@ -182,6 +194,7 @@ private fun Todo.toResponse() = TodoResponse(
         TodoAccessMessage(it.visibility, it.allowedUserIds.toList())
     },
     version = version,
+    subtasks = SubtaskProgressMessage(subtasks.done, subtasks.total),
 )
 
 private const val ME = "me"
@@ -247,6 +260,10 @@ private sealed interface TodoChangeMessage {
 @Serializable
 private data class TodosResponse(val todos: List<TodoResponse>)
 
+/** How many of the todo's direct subtasks are done, out of those not canceled. */
+@Serializable
+private data class SubtaskProgressMessage(val done: Int, val total: Int)
+
 @Serializable
 private data class TodoResponse(
     val id: String,
@@ -263,4 +280,5 @@ private data class TodoResponse(
     val completedAt: String? = null,
     val access: TodoAccessMessage? = null,
     val version: Long,
+    val subtasks: SubtaskProgressMessage,
 )

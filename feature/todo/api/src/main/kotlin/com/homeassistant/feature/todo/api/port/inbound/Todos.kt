@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.api.port.inbound
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -36,6 +37,9 @@ interface Todos {
      * @throws TodoNotFoundException when [requester] cannot see [id]
      */
     fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo>
+
+    /** The progress of each todo in [ids] that [requester] can see and that has a subtask not canceled. */
+    fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress>
 
     /**
      * Makes [changes] to the todo [id] in order, all of them or none, and returns it. [expectedVersion] is the

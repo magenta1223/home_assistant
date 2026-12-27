@@ -24,6 +24,7 @@ import com.homeassistant.feature.identity.api.port.inbound.PendingInvitation
 import com.homeassistant.feature.identity.api.port.inbound.UserAuthentication
 import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -113,6 +114,8 @@ object UnusedTodos : Todos {
     override fun create(requester: UserId, draft: TodoDraft): Todo = error("unused")
     override fun find(requester: UserId, search: TodoSearch): List<Todo> = error("unused")
     override fun findWithSubtasks(requester: UserId, id: TodoId): List<Todo> = error("unused")
+    override fun findSubtaskProgress(requester: UserId, ids: Set<TodoId>): Map<TodoId, SubtaskProgress> =
+        error("unused")
     override fun update(requester: UserId, id: TodoId, expectedVersion: Long, changes: List<TodoChange>): Todo =
         error("unused")
     override fun delete(requester: UserId, id: TodoId) = error("unused")

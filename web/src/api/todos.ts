@@ -22,6 +22,8 @@ export interface Todo {
   access: TodoAccess | null;
   /** Which save of the todo this is; a change names the one it was decided on. */
   version: number;
+  /** How many of its direct subtasks are done, out of those not canceled, counted by the server. */
+  subtasks: { done: number; total: number };
 }
 
 export interface TodoFields {

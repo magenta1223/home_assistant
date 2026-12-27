@@ -21,10 +21,9 @@ function childrenOf(todo: Todo): Todo[] {
 }
 
 function meta(todo: Todo): string {
-  const children = childrenOf(todo);
   const parts = [];
   if (todo.assigneeId) parts.push(props.members.find((member) => member.userId === todo.assigneeId)?.name ?? todo.assigneeId);
-  if (children.length > 0) parts.push(`하위 ${children.filter((child) => child.status === 'DONE').length}/${children.length} 완료`);
+  if (todo.subtasks.total > 0) parts.push(`하위 ${todo.subtasks.done}/${todo.subtasks.total} 완료`);
   return parts.join(' · ');
 }
 

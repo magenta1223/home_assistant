@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.usecase
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -239,6 +240,9 @@ class TodosServiceTest {
             val top = findVisible(id, viewer) ?: return emptyList()
             return listOf(top) + stored.values.filter { it.placement is TodoPlacement.Subtask && isUnder(it, id) }
         }
+
+        override fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress> =
+            error("unused")
 
         override fun findDueUnreminded(day: LocalDate): List<Todo> = error("unused")
 

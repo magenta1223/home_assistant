@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.outbound.persistence
 
+import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
@@ -52,6 +53,22 @@ class TodoRepositoryTest {
         todos.save(subtask("todo-4", parent = top.id, root = top.id), emptyList())
 
         assertEquals(listOf(middle, bottom), todos.findVisibleSubtree(middle.id, viewerOf(SEUNGMIN)))
+    }
+
+    @Test
+    fun `progress counts the direct subtasks that are not canceled`() = withTodos { todos ->
+        val top = todos.save(topLevel("todo-1", AccessControl.restricted(listOf(DONGHOON))), emptyList())
+        val open = todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
+        todos.save(done(subtask("todo-3", parent = top.id, root = top.id)), emptyList())
+        todos.save(subtask("todo-4", parent = top.id, root = top.id).copy(status = TodoStatus.CANCELED), emptyList())
+        val nested = todos.save(done(subtask("todo-5", parent = open.id, root = top.id)), emptyList())
+
+        val ids = setOf(top.id, open.id, nested.id)
+        assertEquals(
+            mapOf(top.id to SubtaskProgress(done = 1, total = 2), open.id to SubtaskProgress(done = 1, total = 1)),
+            todos.findVisibleSubtaskProgress(ids, viewerOf(DONGHOON)),
+        )
+        assertTrue(todos.findVisibleSubtaskProgress(ids, viewerOf(SEUNGMIN)).isEmpty())
     }
 
     @Test
@@ -150,6 +167,8 @@ class TodoRepositoryTest {
 
     private fun subtask(id: String, parent: TodoId, root: TodoId) =
         topLevel(id, AccessControl.HOUSEHOLD).copy(placement = TodoPlacement.Subtask(parent, root))
+
+    private fun done(todo: Todo) = todo.copy(status = TodoStatus.DONE, completedAt = CREATED)
 
     /** [userId] viewing todos as a member of the household these tests place them in. */
     private fun viewerOf(userId: UserId) = Viewer(userId, HOUSEHOLDS.getValue(userId))

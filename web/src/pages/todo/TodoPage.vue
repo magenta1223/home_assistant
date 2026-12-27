@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
-  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner, onIonViewWillEnter,
+  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner,
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
@@ -32,6 +32,7 @@ const MISPLACED_ASSIGNEE = '담당자는 이 할 일을 볼 수 있는 구성원
 const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
 /** What the key of every todo list starts with. */
 const TODOS_KEY = ['todos'];
+const TODO_PATH = '/todo';
 
 const route = useRoute();
 const router = useRouter();
@@ -39,8 +40,14 @@ const queryClient = useQueryClient();
 const active = useViewActive();
 const whose = ref<'all' | 'mine'>('all');
 const includeClosed = ref(false);
-/** The todo a notification opened the page at, shown alone with its subtasks; from ?id= in the address. */
-const focusedId = ref<string | null>(null);
+/**
+ * The todo shown alone with its subtasks, from ?id= in the address; null shows the whole list. Ionic keeps this page while
+ * another tab is open, so it stays as it was until the address is this page's again.
+ */
+const focusedId = computed<string | null>((previous) => {
+  if (route.path !== TODO_PATH) return previous ?? null;
+  return typeof route.query.id === 'string' ? route.query.id : null;
+});
 /** The step turning on notifications waits on, shown on its row so a stuck step can be told apart. */
 const PUSH_STEPS = {
   asking: '알림 허용을 기다리는 중… 창이 뜨지 않으면 브라우저 설정의 사이트 알림에서 이 사이트를 허용하세요.',
@@ -50,11 +57,8 @@ const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const pushFailure = ref('');
 const editing = ref<Editing | null>(null);
 
-onIonViewWillEnter(() => {
-  focusedId.value = typeof route.query.id === 'string' ? route.query.id : null;
-});
 watch([whose, includeClosed], () => {
-  focusedId.value = null;
+  if (focusedId.value) showAll();
 });
 
 const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
@@ -75,6 +79,16 @@ const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
 watch(error, (failure) => {
   if (isOutsideHousehold(failure)) router.replace('/family');
 });
+
+/** Shows [id] alone with its subtasks; going back returns to the list it was opened from. */
+function focus(id: string) {
+  router.push({ path: TODO_PATH, query: { id } });
+}
+
+/** Shows the whole list in place of the focused todo, so going back does not open that todo again. */
+function showAll() {
+  router.replace(TODO_PATH);
+}
 
 async function loadFocused(id: string, signal: AbortSignal) {
   const tree = await findTodoTree(id, signal);
@@ -195,7 +209,7 @@ const { mutate: remove, isPending: removing } = useMutation({
   onSuccess: (_, id) => {
     notify('삭제했습니다.', 'success');
     editing.value = null;
-    if (focusedId.value === id) focusedId.value = null;
+    if (focusedId.value === id) showAll();
   },
   onError: (failure) => notify(failureMessage(failure, { 403: '만든 사람이나 관리자만 삭제할 수 있습니다.' }), 'danger'),
   onSettled: reloadTodos,
@@ -241,7 +255,7 @@ async function turnOnPush() {
     </ion-list>
     <action-failure :message="pushFailure" />
 
-    <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="focusedId = null">
+    <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="showAll">
       <ion-icon slot="start" :icon="chevronBack" />전체로
     </ion-button>
 
@@ -258,7 +272,7 @@ async function turnOnPush() {
           :members="members"
           :depth="0"
           @open="editing = { todo: $event }"
-          @focus="focusedId = $event"
+          @focus="focus"
         />
       </ion-list>
     </transition-group>

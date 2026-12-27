@@ -3,8 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
-  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSegment,
-  IonSegmentButton, IonSpinner,
+  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSearchbar,
+  IonSegment, IonSegmentButton, IonSpinner,
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
@@ -39,7 +39,9 @@ const router = useRouter();
 const queryClient = useQueryClient();
 const active = useViewActive();
 const chosenView = useTodoView();
-const whose = ref<'all' | 'mine'>('all');
+/** The member whose todos are shown, 'me' for the user; '' for everyone's. */
+const assignee = ref('');
+const title = ref('');
 const includeClosed = ref(false);
 /**
  * The todo shown alone with its subtasks, from ?id= in the address; null shows the whole list. Ionic keeps this page while
@@ -64,7 +66,7 @@ const draft = ref<TodoDraft | null>(null);
 /** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
 const openedTodos = ref<Todo[]>([]);
 
-watch([whose, includeClosed], () => {
+watch([assignee, includeClosed], () => {
   if (focusedId.value) showAll();
 });
 
@@ -75,11 +77,12 @@ onMounted(resendPushSubscription);
 /** Only the list offers closed todos: the due view is about open ones, and the board has a column of finished ones. */
 const offersClosed = computed(() => view.value === 'list');
 const showsClosed = computed(() => offersClosed.value && includeClosed.value);
-const filtering = computed(() => whose.value === 'mine' || showsClosed.value);
+const filtering = computed(() => assignee.value !== '' || showsClosed.value);
 
 const search = computed<TodoSearch>(() => ({
   statuses: statusesShown(),
-  mineOnly: whose.value === 'mine',
+  assignee: assignee.value,
+  title: title.value.trim(),
   topLevelOnly: view.value === 'board',
 }));
 
@@ -253,7 +256,7 @@ async function turnOnPush() {
 <template>
   <page-layout title="할 일">
     <template #actions>
-      <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" :offers-closed="offersClosed" :filtering="filtering" />
+      <todo-filter-button v-model:assignee="assignee" v-model:include-closed="includeClosed" :members="members ?? []" :offers-closed="offersClosed" :filtering="filtering" />
     </template>
 
     <ion-list v-if="receivesPush === false" inset>
@@ -272,11 +275,14 @@ async function turnOnPush() {
       <ion-icon slot="start" :icon="chevronBack" />전체로
     </ion-button>
 
-    <ion-segment v-else v-model="chosenView" class="views">
-      <ion-segment-button v-for="option in VIEWS" :key="option.value" :value="option.value">
-        <ion-label>{{ option.name }}</ion-label>
-      </ion-segment-button>
-    </ion-segment>
+    <template v-else>
+      <ion-segment v-model="chosenView" class="views">
+        <ion-segment-button v-for="option in VIEWS" :key="option.value" :value="option.value">
+          <ion-label>{{ option.name }}</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+      <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
+    </template>
 
     <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
     <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
@@ -336,7 +342,8 @@ async function turnOnPush() {
 
 <style scoped>
 .leave-focus { margin: 0 8px; }
-.views { width: auto; margin: 0 16px 16px; }
+.views { width: auto; margin: 0 16px; }
+.title-search { padding: 8px 16px 16px; }
 /* The last list scrolls clear of the floating add button, so the button never covers a todo. */
 .groups:not(:empty) { margin-bottom: 88px; }
 /* The first list starts where its skeleton stood: Ionic and PageLayout drop the same margin when lists are not nested. */

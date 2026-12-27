@@ -50,17 +50,22 @@ export type TodoChange =
   | { type: 'clear-due' }
   | { type: 'access'; access: TodoAccess };
 
-/** Which todos to list: those in [statuses], only those assigned to the caller when [mineOnly], no subtasks when [topLevelOnly]. */
+/** Which todos to list. */
 export interface TodoSearch {
   statuses: TodoStatus[];
-  mineOnly: boolean;
+  /** Only those assigned to this member, 'me' for the caller; '' for all. */
+  assignee: string;
+  /** Only those whose title contains this; '' for all. */
+  title: string;
+  /** Leaves out subtasks. */
   topLevelOnly: boolean;
 }
 
 /** The todos of [search], the soonest due first and undated last; answers 403 to a caller in no household. */
-export async function listTodos({ statuses, mineOnly, topLevelOnly }: TodoSearch, signal?: AbortSignal): Promise<Todo[]> {
+export async function listTodos({ statuses, assignee, title, topLevelOnly }: TodoSearch, signal?: AbortSignal): Promise<Todo[]> {
   const query = new URLSearchParams({ status: statuses.join(','), top: String(topLevelOnly) });
-  if (mineOnly) query.set('assignee', 'me');
+  if (assignee) query.set('assignee', assignee);
+  if (title) query.set('q', title);
   return (await request<{ todos: Todo[] }>(`/api/todos?${query}`, { signal })).todos;
 }
 

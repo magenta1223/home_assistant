@@ -4,6 +4,7 @@ import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.DueReminder
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.UserId
@@ -39,10 +40,10 @@ interface TodoRepository {
     fun findNextRoundSubtree(id: TodoId): List<Todo>
 
     /**
-     * The todos of every household due on [day] that are neither done nor canceled and whose due day has not been
-     * reminded of yet.
+     * The todos of every household due on [day] that are neither done nor canceled and for which [reminder] of that day
+     * has not been given yet.
      */
-    fun findDueUnreminded(day: LocalDate): List<Todo>
+    fun findDueUnreminded(day: LocalDate, reminder: DueReminder): List<Todo>
 
     /**
      * Stores [todo] and returns it with its version raised by one: a todo of version 0 is added, any other replaces
@@ -53,8 +54,11 @@ interface TodoRepository {
      */
     fun save(todo: Todo, notifications: List<Notification>, related: RelatedChanges = RelatedChanges()): Todo
 
-    /** Records that the todo [id] was reminded of its due [day], leaving [notification] to be pushed in the same transaction. */
-    fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification)
+    /**
+     * Records that [reminder] of its due [day] was given for the todo [id], leaving [notification] to be pushed in the
+     * same transaction.
+     */
+    fun saveDueReminder(id: TodoId, day: LocalDate, reminder: DueReminder, notification: Notification)
 
     /** Deletes the todo [id] and every subtask under it. */
     fun deleteSubtree(id: TodoId)

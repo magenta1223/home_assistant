@@ -6,6 +6,7 @@ import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.DueReminder
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
@@ -19,6 +20,7 @@ import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.IntegerColumnType
 import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
@@ -98,13 +100,14 @@ class TodoRepositoryImpl(
             .associate { TodoId(it[TodoTable.id]) to it[TodoTable.title] }
     }
 
-    override fun findDueUnreminded(day: LocalDate): List<Todo> = db.read {
+    override fun findDueUnreminded(day: LocalDate, reminder: DueReminder): List<Todo> = db.read {
+        val remindedOn = remindedOnOf(reminder)
         toTodos(
             TodoTable.selectAll()
                 .where {
                     (TodoTable.dueDate eq day.toString()) and
                         (TodoTable.status inList OPEN_STATUSES) and
-                        (TodoTable.dueRemindedOn.isNull() or (TodoTable.dueRemindedOn neq day.toString()))
+                        (remindedOn.isNull() or (remindedOn neq day.toString()))
                 }
                 .orderBy(TodoTable.createdAt),
         )
@@ -117,9 +120,9 @@ class TodoRepositoryImpl(
         todo.copy(version = todo.version + 1)
     }
 
-    override fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification) {
+    override fun saveDueReminder(id: TodoId, day: LocalDate, reminder: DueReminder, notification: Notification) {
         db.write {
-            TodoTable.update({ TodoTable.id eq id.value }) { it[dueRemindedOn] = day.toString() }
+            TodoTable.update({ TodoTable.id eq id.value }) { it[remindedOnOf(reminder)] = day.toString() }
             enqueueNotifications.enqueue(listOf(notification))
         }
     }
@@ -129,6 +132,12 @@ class TodoRepositoryImpl(
             val path = pathWhere(TodoTable.id eq id.value) ?: return@write
             deletePath(id, path)
         }
+    }
+
+    /** The column that keeps the due day [reminder] was last given for. */
+    private fun remindedOnOf(reminder: DueReminder): Column<String?> = when (reminder) {
+        DueReminder.DUE -> TodoTable.dueRemindedOn
+        DueReminder.OVERDUE -> TodoTable.overdueRemindedOn
     }
 
     /** The todo that meets [condition] followed by every subtask under it, or nothing when none does. */

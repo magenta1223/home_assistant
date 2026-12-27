@@ -9,6 +9,7 @@ import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.domain.TodoPlacement
 import com.homeassistant.feature.todo.api.domain.TodoPriority
 import com.homeassistant.feature.todo.api.domain.TodoStatus
+import com.homeassistant.feature.todo.domain.DueReminder
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
@@ -234,12 +235,29 @@ class TodoRepositoryTest {
             listOf(Notification(SEUNGMIN, "할 일이 맡겨졌어요", "분리수거", "/todo?id=todo-1")),
         )
 
-        assertEquals(listOf(todo), todos.findDueUnreminded(due))
-        todos.saveDueReminder(todo.id, due, Notification(DONGHOON, "오늘 마감인 할 일", "분리수거", "/todo?id=todo-1"))
+        assertEquals(listOf(todo), todos.findDueUnreminded(due, DueReminder.DUE))
+        todos.saveDueReminder(todo.id, due, DueReminder.DUE, reminderTo(DONGHOON))
 
-        assertTrue(todos.findDueUnreminded(due).isEmpty())
+        assertTrue(todos.findDueUnreminded(due, DueReminder.DUE).isEmpty())
         assertEquals(listOf(SEUNGMIN, DONGHOON), notifications.enqueued.map { it.recipient })
     }
+
+    @Test
+    fun `a todo is told to be overdue once for each due day, apart from being reminded of it`() = withTodos { todos ->
+        val due = LocalDate.of(2026, 12, 9)
+        val todo = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD).copy(due = due), emptyList())
+        todos.save(done(topLevel("todo-2", AccessControl.HOUSEHOLD)).copy(due = due), emptyList())
+        todos.saveDueReminder(todo.id, due, DueReminder.DUE, reminderTo(DONGHOON))
+
+        assertEquals(listOf(todo), todos.findDueUnreminded(due, DueReminder.OVERDUE))
+        todos.saveDueReminder(todo.id, due, DueReminder.OVERDUE, reminderTo(DONGHOON))
+        assertTrue(todos.findDueUnreminded(due, DueReminder.OVERDUE).isEmpty())
+
+        val postponed = todos.save(todo.copy(due = due.plusDays(1)), emptyList())
+        assertEquals(listOf(postponed), todos.findDueUnreminded(due.plusDays(1), DueReminder.OVERDUE))
+    }
+
+    private fun reminderTo(recipient: UserId) = Notification(recipient, "마감 알림", "분리수거", "/todo?id=todo-1")
 
     private fun topLevel(id: String, access: AccessControl) = Todo(
         id = TodoId(id),

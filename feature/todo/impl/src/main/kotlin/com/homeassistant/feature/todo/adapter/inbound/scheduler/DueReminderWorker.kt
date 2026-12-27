@@ -9,7 +9,7 @@ class DueReminderWorker(
     intervalSeconds: Long = DEFAULT_INTERVAL_SECONDS,
 ) : ScheduledWorker("due-reminder", intervalSeconds) {
     override fun execute() {
-        remindDueTodos.remindDueToday()
+        remindDueTodos.remindDueAndOverdue()
     }
 
     private companion object {

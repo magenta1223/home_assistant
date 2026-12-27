@@ -14,6 +14,7 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoChangedConcurrentlyEx
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
+import com.homeassistant.feature.todo.domain.DueReminder
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.HouseholdMembers
 import com.homeassistant.feature.todo.port.outbound.PermissionPolicy
@@ -371,7 +372,7 @@ class TodosServiceTest {
 
         override fun findVisibleTitles(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, String> = error("unused")
 
-        override fun findDueUnreminded(day: LocalDate): List<Todo> = error("unused")
+        override fun findDueUnreminded(day: LocalDate, reminder: DueReminder): List<Todo> = error("unused")
 
         override fun findNextRoundSubtree(id: TodoId): List<Todo> {
             val next = stored.values.find { it.previous == id } ?: return emptyList()
@@ -390,7 +391,8 @@ class TodosServiceTest {
             return todo.copy(version = todo.version + 1).also { stored[it.id] = it }
         }
 
-        override fun saveDueReminder(id: TodoId, day: LocalDate, notification: Notification) = error("unused")
+        override fun saveDueReminder(id: TodoId, day: LocalDate, reminder: DueReminder, notification: Notification) =
+            error("unused")
 
         override fun deleteSubtree(id: TodoId) {
             stored.values.filter { it.id == id || isUnder(it, id) }.map(Todo::id).forEach { stored.remove(it) }

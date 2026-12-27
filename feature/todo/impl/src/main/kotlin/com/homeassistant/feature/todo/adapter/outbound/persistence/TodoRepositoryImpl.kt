@@ -188,6 +188,7 @@ class TodoRepositoryImpl(
             criteria.assignee?.let { TodoTable.assigneeId eq it.value },
             criteria.dueOnOrBefore?.let { TodoTable.dueDate lessEq it.toString() },
             criteria.titleContains?.let { TodoTable.title like containing(it) },
+            if (criteria.topLevelOnly) TodoTable.parentId.isNull() else null,
         ).reduce(Op<Boolean>::and)
 
     /**

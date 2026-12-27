@@ -89,13 +89,15 @@ sealed interface NewTodoPlacement {
 
 /**
  * Which todos to find: those in one of [statuses], only those assigned to [assignee] when it is given, only those due
- * on or before [dueOnOrBefore] when it is given, and only those whose title contains [titleContains] when it is given.
+ * on or before [dueOnOrBefore] when it is given, only those whose title contains [titleContains] when it is given, and
+ * no subtasks when [topLevelOnly].
  */
 data class TodoSearch(
     val statuses: Set<TodoStatus> = TodoStatus.entries.toSet(),
     val assignee: UserId? = null,
     val dueOnOrBefore: LocalDate? = null,
     val titleContains: String? = null,
+    val topLevelOnly: Boolean = false,
 ) {
     init {
         require(statuses.isNotEmpty()) { "at least one status is required" }

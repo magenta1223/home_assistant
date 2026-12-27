@@ -177,6 +177,16 @@ class TodoRoutesTest {
     }
 
     @Test
+    fun `the list can leave out subtasks`() = testApplication {
+        val todos = RecordingTodos()
+        configure(todos)
+
+        client.get("${ROUTE_TODOS}?status=TODO&top=true") { bearerAuth(API_TOKEN) }
+
+        assertEquals(TodoSearch(statuses = setOf(TodoStatus.TODO), topLevelOnly = true), todos.searches.single())
+    }
+
+    @Test
     fun `a todo the caller cannot see is not found`() = testApplication {
         configure(RecordingTodos())
 

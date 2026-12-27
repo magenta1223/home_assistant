@@ -50,8 +50,8 @@ interface TodoRepository {
 
 /**
  * The todos [viewer] can see that are in one of [statuses], only those assigned to [assignee] when it is given, only
- * those due on or before [dueOnOrBefore] when it is given, and only those whose title contains [titleContains] when it
- * is given.
+ * those due on or before [dueOnOrBefore] when it is given, only those whose title contains [titleContains] when it is
+ * given, and no subtasks when [topLevelOnly].
  */
 data class TodoCriteria(
     val viewer: Viewer,
@@ -59,6 +59,7 @@ data class TodoCriteria(
     val assignee: UserId? = null,
     val dueOnOrBefore: LocalDate? = null,
     val titleContains: String? = null,
+    val topLevelOnly: Boolean = false,
 )
 
 /** The todo was changed or deleted by someone else since it was read. */

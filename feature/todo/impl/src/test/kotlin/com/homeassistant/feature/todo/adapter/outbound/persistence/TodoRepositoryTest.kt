@@ -101,6 +101,16 @@ class TodoRepositoryTest {
     }
 
     @Test
+    fun `subtasks are left out when only top-level todos are asked for`() = withTodos { todos ->
+        val top = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+        todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())
+
+        val topLevelTodos = TodoCriteria(viewerOf(DONGHOON), setOf(TodoStatus.TODO), topLevelOnly = true)
+
+        assertEquals(listOf(top), todos.findVisibleMatching(topLevelTodos))
+    }
+
+    @Test
     fun `saving a todo read before someone else saved it is refused`() = withTodos { todos ->
         val read = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
         todos.save(read.copy(title = "먼저 고침"), emptyList())

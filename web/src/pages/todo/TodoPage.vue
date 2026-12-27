@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
-  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner,
+  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSegment,
+  IonSegmentButton, IonSpinner,
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
 import ActionFailure from '../../layout/ActionFailure.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
+import TodoBoard from './TodoBoard.vue';
 import TodoTree from './TodoTree.vue';
 import TodoFilterButton from './TodoFilterButton.vue';
 import QuickAddModal from './QuickAddModal.vue';
@@ -21,11 +23,12 @@ import { useViewActive } from '../../viewActive';
 import { isOutsideHousehold } from '../../api/household';
 import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
-  changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange,
+  changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
 } from '../../api/todos';
 import { accessOf, createTopLevelTodo, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
-import { OPEN_STATUSES, STATUSES } from './todoOptions';
+import { useTodoView, VIEWS } from './todoView';
+import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
 
 /** What the detail sheet saves: an existing todo, a new subtask of a parent, or a new top-level todo begun as a draft. */
 type Editing = { todo: Todo } | { parentId: string } | { draft: TodoDraft };
@@ -37,6 +40,7 @@ const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
 const active = useViewActive();
+const chosenView = useTodoView();
 const whose = ref<'all' | 'mine'>('all');
 const includeClosed = ref(false);
 /**
@@ -47,6 +51,8 @@ const focusedId = computed<string | null>((previous) => {
   if (route.path !== TODO_PATH) return previous ?? null;
   return typeof route.query.id === 'string' ? route.query.id : null;
 });
+/** The view on screen: the chosen one, except that a focused todo shows as a list. */
+const view = computed(() => focusedId.value ? 'list' : chosenView.value);
 /** The step turning on notifications waits on, shown on its row so a stuck step can be told apart. */
 const PUSH_STEPS = {
   asking: '알림 허용을 기다리는 중… 창이 뜨지 않으면 브라우저 설정의 사이트 알림에서 이 사이트를 허용하세요.',
@@ -65,13 +71,31 @@ const { data: members, error: membersError, refetch: reloadMembers } = useQuery(
 const { data: receivesPush } = useQuery({ ...pushQuery, enabled: active });
 onMounted(resendPushSubscription);
 
-/** The focused todo with its subtasks, or the todos the filters ask for; what is shown stays, dimmed, until they arrive. */
+/** Only the list offers closed todos; the board always has its column of finished ones. */
+const showsClosed = computed(() => view.value === 'list' && includeClosed.value);
+const filtering = computed(() => whose.value === 'mine' || showsClosed.value);
+
+const search = computed<TodoSearch>(() => ({
+  statuses: statusesShown(),
+  mineOnly: whose.value === 'mine',
+  topLevelOnly: view.value === 'board',
+}));
+
+function statusesShown() {
+  if (view.value === 'board') return BOARD_STATUSES;
+  return showsClosed.value ? STATUSES.map((option) => option.value) : OPEN_STATUSES;
+}
+
+/**
+ * The focused todo with its subtasks, or the todos the view and the filters ask for. What is shown stays, dimmed, until
+ * they arrive, unless it was loaded for another view.
+ */
 const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
-  queryKey: [...TODOS_KEY, focusedId, whose, includeClosed],
+  queryKey: [...TODOS_KEY, view, focusedId, search] as const,
   queryFn: ({ signal }) => focusedId.value
     ? findTodoTree(focusedId.value, signal)
-    : listTodos(includeClosed.value ? STATUSES.map((option) => option.value) : OPEN_STATUSES, whose.value === 'mine', signal),
-  placeholderData: keepPreviousData,
+    : listTodos(search.value, signal),
+  placeholderData: (previous, previousQuery) => previousQuery?.queryKey[TODOS_KEY.length] === view.value ? previous : undefined,
   enabled: active,
 });
 
@@ -227,7 +251,7 @@ async function turnOnPush() {
 <template>
   <page-layout title="할 일">
     <template #actions>
-      <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" />
+      <todo-filter-button v-model:whose="whose" v-model:include-closed="includeClosed" :offers-closed="view === 'list'" :filtering="filtering" />
     </template>
 
     <ion-list v-if="receivesPush === false" inset>
@@ -246,11 +270,24 @@ async function turnOnPush() {
       <ion-icon slot="start" :icon="chevronBack" />전체로
     </ion-button>
 
+    <ion-segment v-else v-model="chosenView" class="views">
+      <ion-segment-button v-for="option in VIEWS" :key="option.value" :value="option.value">
+        <ion-label>{{ option.name }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
     <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
     <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
     <list-skeleton v-else-if="!shown || !members" :rows="5" />
 
-    <transition-group v-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
+    <todo-board
+      v-if="view === 'board' && shown && members"
+      :todos="shown"
+      :members="members"
+      :class="{ outdated }"
+      @open="editing = { todo: $event }"
+    />
+    <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
       <ion-list v-for="group in groups" :key="group.value" inset>
         <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
         <todo-tree
@@ -263,7 +300,7 @@ async function turnOnPush() {
         />
       </ion-list>
     </transition-group>
-    <p v-if="shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
+    <p v-if="view === 'list' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
       <ion-fab-button aria-label="새 할 일" :disabled="!members" @click="quickAdding = true">
@@ -295,6 +332,7 @@ async function turnOnPush() {
 
 <style scoped>
 .leave-focus { margin: 0 8px; }
+.views { width: auto; margin: 0 16px 16px; }
 /* The last list scrolls clear of the floating add button, so the button never covers a todo. */
 .groups:not(:empty) { margin-bottom: 88px; }
 /* The first list starts where its skeleton stood: Ionic and PageLayout drop the same margin when lists are not nested. */

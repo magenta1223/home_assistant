@@ -20,6 +20,9 @@ export const PRIORITIES: { value: TodoPriority; name: string; mark: string }[] =
 /** The statuses still open, which the list shows unless closed ones are asked for. */
 export const OPEN_STATUSES: TodoStatus[] = ['TODO', 'IN_PROGRESS'];
 
+/** The statuses the board has a column for, in the order of its columns. */
+export const BOARD_STATUSES: TodoStatus[] = ['TODO', 'IN_PROGRESS', 'DONE'];
+
 export function statusName(status: TodoStatus): string {
   return STATUSES.find((option) => option.value === status)!.name;
 }

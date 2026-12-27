@@ -72,6 +72,7 @@ class TodosService(
                 assignee = search.assignee,
                 dueOnOrBefore = search.dueOnOrBefore,
                 titleContains = search.titleContains,
+                topLevelOnly = search.topLevelOnly,
             ),
         )
 

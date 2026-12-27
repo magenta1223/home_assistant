@@ -1,5 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
+import com.homeassistant.feature.todo.api.domain.Recurrence
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -43,7 +44,7 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
         addTool(
             name = FIND_TODOS,
             description = "Lists the household todos the user can see, at any depth, the soonest due first. Each line is " +
-                "id | title | status | priority | due | assignee | parent id | version.",
+                "id | title | status | priority | due | recurrence | assignee | parent id | version.",
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
                     string(STATUS, "Optional. Comma-separated statuses among $STATUS_NAMES. Defaults to TODO,IN_PROGRESS.")
@@ -63,7 +64,7 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
             name = CREATE_TODO,
             description = "Creates a household todo, or a subtask under parent_id, only when the user asks to. A " +
                 "top-level todo needs visibility: ask the user who may see it when they have not said. Returns the " +
-                "created todo as a find_todos line.",
+                "created todo as a find_todos line. $NEXT_ROUND_NOTICE",
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
                     string(TITLE, "What to do, in the user's language.")
@@ -75,6 +76,8 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
                     )
                     string(ASSIGNEE, "Optional. $ME or a household member's name.")
                     string(DUE, "Optional. The due day, as YYYY-MM-DD.")
+                    string(REPEAT, "Optional. How a top-level todo with a due day repeats: $RULE_FORMAT.")
+                    string(REPEAT_BASIS, REPEAT_BASIS_DESCRIPTION)
                     string(PRIORITY, "Optional. One of $PRIORITY_NAMES. Defaults to NONE.")
                     string(DESCRIPTION, "Optional. Details.")
                 },
@@ -91,7 +94,7 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
             name = UPDATE_TODO,
             description = "Changes a household todo the user can see, only when the user asks to, and returns it as " +
                 "a find_todos line. Refused when someone changed the todo since that version: find it again and " +
-                "check the change still fits.",
+                "check the change still fits. $NEXT_ROUND_NOTICE",
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
                     string(ID, "The todo's id from find_todos.")
@@ -101,6 +104,12 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
                     string(PRIORITY, "Optional. One of $PRIORITY_NAMES.")
                     string(ASSIGNEE, "Optional. $ME, a household member's name, or $NONE to unassign.")
                     string(DUE, "Optional. The due day as YYYY-MM-DD, or $NONE to clear it.")
+                    string(
+                        REPEAT,
+                        "Optional. How a top-level todo with a due day repeats from now on, or $NONE to end it, as " +
+                            "when its due day is cleared: $RULE_FORMAT.",
+                    )
+                    string(REPEAT_BASIS, REPEAT_BASIS_DESCRIPTION)
                 },
                 required = listOf(ID, VERSION),
             ),
@@ -153,6 +162,7 @@ private fun CallToolRequest.todoDraft(owner: UserId, members: List<RegisteredUse
     priority = stringArgument(PRIORITY)?.let { TodoPriority.valueOf(it.uppercase()) } ?: TodoPriority.NONE,
     due = stringArgument(DUE)?.let(LocalDate::parse),
     assignee = stringArgument(ASSIGNEE)?.let { memberNamed(it, owner, members) },
+    recurrence = recurrenceArgument(),
 )
 
 /** The changes the arguments ask for, in a fixed order. */
@@ -165,9 +175,18 @@ private fun CallToolRequest.todoChanges(owner: UserId, members: List<RegisteredU
             if (it == NONE) TodoChange.Unassign else TodoChange.Assign(memberNamed(it, owner, members))
         },
         stringArgument(DUE)?.let { if (it == NONE) TodoChange.ClearDue else TodoChange.Reschedule(LocalDate.parse(it)) },
+        if (stringArgument(REPEAT) == NONE) TodoChange.StopRepeating else recurrenceArgument()?.let(TodoChange::Repeat),
     )
     require(changes.isNotEmpty()) { "nothing to change" }
     return changes
+}
+
+/** The recurrence the arguments name, or null when they name none. */
+private fun CallToolRequest.recurrenceArgument(): Recurrence? {
+    val rule = stringArgument(REPEAT)
+    val basis = stringArgument(REPEAT_BASIS)
+    require(rule != null || basis == null) { "$REPEAT_BASIS is given only with a rule to $REPEAT by" }
+    return rule?.let { recurrenceOf(it, basis) }
 }
 
 private fun statusesOf(names: String): Set<TodoStatus> =
@@ -203,6 +222,7 @@ private fun todoLine(todo: Todo, members: List<RegisteredUser>): String =
         todo.status.name,
         todo.priority.name,
         todo.due?.let { "due $it" } ?: "no due day",
+        todo.occurrence?.let { "repeats ${it.recurrence.asRule()}" } ?: "does not repeat",
         todo.assignee?.let { nameOf(it, members) } ?: "unassigned",
         (todo.placement as? TodoPlacement.Subtask)?.let { "under ${it.parent.value}" } ?: "top-level",
         "version ${todo.version}",
@@ -222,6 +242,8 @@ private const val STATUS = "status"
 private const val PRIORITY = "priority"
 private const val ASSIGNEE = "assignee"
 private const val DUE = "due"
+private const val REPEAT = "repeat"
+private const val REPEAT_BASIS = "repeat_basis"
 private const val DUE_BY = "due_by"
 private const val QUERY = "query"
 private const val PARENT_ID = "parent_id"
@@ -231,5 +253,12 @@ private const val ME = "me"
 private const val NONE = "none"
 private const val MAX_LISTED = 200
 private const val VISIBILITY_REQUIRED = "$VISIBILITY is required for a top-level todo: ask the user who may see it"
+private const val NEXT_ROUND_NOTICE = "When a repeating todo is done or canceled, its next round is made as a new " +
+    "todo, so never create that one yourself; to end the repeating, set $REPEAT to $NONE first."
+private const val RULE_FORMAT = "an RFC 5545 rule of FREQ and INTERVAL with, on the $SCHEDULE basis, BYDAY for " +
+    "FREQ=WEEKLY, BYMONTHDAY for FREQ=MONTHLY, or BYMONTH and BYMONTHDAY for FREQ=YEARLY, such as " +
+    "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH. No other parts are taken; a day a month lacks falls on its last day"
+private const val REPEAT_BASIS_DESCRIPTION = "Optional, with $REPEAT. $SCHEDULE for the days the rule sets, the " +
+    "default, or $COMPLETION to count from the day the todo is done, for a rule of FREQ and INTERVAL only."
 private val STATUS_NAMES = TodoStatus.entries.joinToString(", ")
 private val PRIORITY_NAMES = TodoPriority.entries.joinToString(", ")

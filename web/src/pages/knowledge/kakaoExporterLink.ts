@@ -1,4 +1,4 @@
-import { exporterAppLink } from './exporterApp';
+import { exporterAppLink } from '../../exporterApp';
 
 // The intent filter of ExportLinkActivity in tools/kakao-android-exporter; both names are repeated there.
 const KAKAO_EXPORT_SCHEME = 'homesecondbrain-kakao-export';

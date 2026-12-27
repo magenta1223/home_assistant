@@ -153,7 +153,7 @@ function revoke(invitation: UnusedInvitation) {
       <load-failure v-if="backlogError" :message="failureMessage(backlogError)" @retry="reloadBacklog" />
       <list-skeleton v-else-if="!backlog" :rows="2" />
       <ion-list v-if="backlog" inset>
-        <ion-list-header><ion-label>지식 주입 분석</ion-label></ion-list-header>
+        <ion-list-header><ion-label>가져오기 분석</ion-label></ion-list-header>
         <ion-item>
           <ion-label>대기 {{ backlog.pending }} · 분석 중 {{ backlog.processing }} · 실패 {{ backlog.failed }}</ion-label>
         </ion-item>

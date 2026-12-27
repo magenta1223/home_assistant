@@ -87,7 +87,7 @@ function importNow() {
 </template>
 
 <style scoped>
-/* The same side margin as the page's wizard; the app loads no Ionic padding utilities. */
+/* The same side margin as the Banksalad sheet; the app loads no Ionic padding utilities. */
 ion-content { --padding-top: 16px; --padding-start: 20px; --padding-end: 20px; --padding-bottom: 24px; }
 /* Outranks Ionic's .list-ios.list-inset margin, which the built app loads after this component's styles. */
 ion-list.flush { margin-inline: 0; }

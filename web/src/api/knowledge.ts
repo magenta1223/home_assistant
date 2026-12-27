@@ -1,44 +1,32 @@
 import { jsonRequest, request } from './http';
 
-/** Enough for the largest file, 32MB as sent, at 0.3Mbps. */
+/** Enough for the largest file, 30MB as sent, at 0.3Mbps. */
 const UPLOAD_TIMEOUT_MILLIS = 15 * 60_000;
 
-/** A file kept as evidence: its original bytes, for PDFs and images the server interprets. */
-export interface ReferenceFile {
-  fileName: string;
-  mediaType: string;
-  contentBase64: string;
-}
-
-export interface KnowledgeImport {
-  sourceType: 'KAKAO' | 'TEXT';
+/** The exported text of the KakaoTalk room [sourceName] and who may see its records. */
+export interface KakaoImport {
   sourceName: string;
   householdVisible: boolean;
   allowedUserIds: string[];
   text: string;
-  reference: ReferenceFile | null;
 }
 
-export interface AcceptedImport {
-  jobId: number;
-  importedRecordCount: number;
-  alreadyStoredRecordCount: number;
-}
-
-export type ImportJob =
+/** An import the user submitted and where its analysis stood at [updatedAt]. */
+export type ImportJob = { jobId: number; sourceName: string; updatedAt: string } & (
   | { status: 'PENDING' | 'PROCESSING' }
   | { status: 'COMPLETED'; recordCount: number }
-  | { status: 'FAILED'; lastError: string };
+  | { status: 'FAILED'; lastError: string }
+);
 
-/** Stores the records of an import and queues their analysis; the analysis runs later on the server. */
-export function submitImport(knowledgeImport: KnowledgeImport): Promise<AcceptedImport> {
+/** Stores the new records of a KakaoTalk export and queues their analysis; the analysis runs later on the server. */
+export function submitKakaoImport(kakaoImport: KakaoImport): Promise<void> {
   return request('/api/knowledge/import/analyze', {
-    ...jsonRequest('POST', knowledgeImport),
+    ...jsonRequest('POST', { sourceType: 'KAKAO', ...kakaoImport }),
     timeoutMillis: UPLOAD_TIMEOUT_MILLIS,
   });
 }
 
-/** Where the analysis of a submitted import stands. */
-export function findImportJob(jobId: number, signal?: AbortSignal): Promise<ImportJob> {
-  return request(`/api/knowledge/import/jobs/${jobId}`, { signal });
+/** The latest imports the user submitted, newest first. */
+export function findRecentImportJobs(signal?: AbortSignal): Promise<ImportJob[]> {
+  return request('/api/knowledge/import/jobs', { signal });
 }

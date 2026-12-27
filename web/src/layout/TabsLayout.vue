@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { IonIcon, IonLabel, IonPage, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/vue';
 import { cardOutline, chatbubbleOutline, checkmarkCircleOutline, downloadOutline, peopleOutline } from 'ionicons/icons';
+import { isExporterAppAvailable } from '../exporterApp';
 
-/** The main features, one tab each, in the order the tab bar shows them. */
+/**
+ * The main features, one tab each, in the order the tab bar shows them. Importing starts in the phone's exporter app, so
+ * only a device that can run that app shows its tab.
+ */
 const FEATURES = [
   { path: '/conversation', name: '대화', icon: chatbubbleOutline },
   { path: '/finance', name: '지출', icon: cardOutline },
   { path: '/todo', name: '할 일', icon: checkmarkCircleOutline },
   { path: '/family', name: '가족', icon: peopleOutline },
-  { path: '/knowledge', name: '지식 주입', icon: downloadOutline },
+  ...(isExporterAppAvailable() ? [{ path: '/knowledge', name: '가져오기', icon: downloadOutline }] : []),
 ];
 </script>
 

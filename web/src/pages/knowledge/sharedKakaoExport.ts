@@ -7,7 +7,8 @@ export async function takeSharedKakaoExport(): Promise<File | null> {
   const cache = await caches.open(SHARED_FILES);
   const shared = await cache.match(SHARED_KAKAO_EXPORT);
   if (!shared) return null;
-  const file = new File([await shared.blob()], decodeURIComponent(shared.headers.get('X-File-Name') ?? ''), { type: 'text/plain' });
+  const content = await shared.blob();
+  const file = new File([content], decodeURIComponent(shared.headers.get('X-File-Name') ?? ''), { type: content.type });
   await cache.delete(SHARED_KAKAO_EXPORT);
   return file;
 }

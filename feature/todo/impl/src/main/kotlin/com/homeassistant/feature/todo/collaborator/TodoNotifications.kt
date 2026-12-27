@@ -10,6 +10,10 @@ internal object TodoNotifications {
     fun assigned(todo: Todo, assignee: UserId) =
         Notification(recipient = assignee, title = "할 일이 맡겨졌어요", body = todo.title, path = pathOf(todo))
 
+    /** Tells the creator of [todo] that someone else finished it. */
+    fun completed(todo: Todo) =
+        Notification(recipient = todo.createdBy, title = "만든 할 일이 완료됐어요", body = todo.title, path = pathOf(todo))
+
     /** Tells whoever is responsible for [todo], its assignee or else its creator, that it is due today. */
     fun dueToday(todo: Todo) =
         Notification(recipient = todo.assignee ?: todo.createdBy, title = "오늘 마감인 할 일", body = todo.title, path = pathOf(todo))

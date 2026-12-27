@@ -37,8 +37,9 @@ import java.time.ZoneId
 
 /**
  * Keeps the todos of each household in [todos], telling a member with a notification when someone else hands them a
- * todo. Who is in a household is read from [householdMembers] when asked, and [permissions] tells who may change the
- * access of, or delete, todos they did not create. A todo is closed on the day it is in [zone].
+ * todo or finishes one they created. Who is in a household is read from [householdMembers] when asked, and
+ * [permissions] tells who may change the access of, or delete, todos they did not create. A todo is closed on the day
+ * it is in [zone].
  */
 class TodosService(
     private val todos: TodoRepository,
@@ -103,7 +104,8 @@ class TodosService(
         assigneesAffected(requester, current, changed).forEach { requireCanSee(it, access, members) }
         return saveUnlessChangedMeanwhile(
             changed,
-            assignmentNotifications(changed, current.assignee, requester),
+            assignmentNotifications(changed, current.assignee, requester) +
+                completionNotifications(current, changed, requester, access, members),
             rounds.changesAfter(current, changed, viewerOf(requester), now),
         )
     }
@@ -174,8 +176,11 @@ class TodosService(
     }
 
     private fun requireCanSee(assignee: UserId, access: AccessControl, members: Set<UserId>) {
-        if (assignee !in members || !access.isVisibleTo(assignee, members)) throw AssigneeCannotSeeTodoException(assignee)
+        if (!canSee(assignee, access, members)) throw AssigneeCannotSeeTodoException(assignee)
     }
+
+    private fun canSee(userId: UserId, access: AccessControl, members: Set<UserId>): Boolean =
+        userId in members && access.isVisibleTo(userId, members)
 
     private fun saveUnlessChangedMeanwhile(
         todo: Todo,
@@ -195,6 +200,19 @@ class TodosService(
                 ?.takeIf { it != previousAssignee && it != requester }
                 ?.let { TodoNotifications.assigned(todo, it) },
         )
+
+    /** Tells the creator that [changed] was done, unless they did it themselves or cannot see it now. */
+    private fun completionNotifications(
+        current: Todo,
+        changed: Todo,
+        requester: UserId,
+        access: AccessControl,
+        members: Set<UserId>,
+    ): List<Notification> {
+        val finished = changed.status == TodoStatus.DONE && current.status != TodoStatus.DONE
+        val creatorIsToKnow = changed.createdBy != requester && canSee(changed.createdBy, access, members)
+        return if (finished && creatorIsToKnow) listOf(TodoNotifications.completed(changed)) else emptyList()
+    }
 
     /** [userId] reading todos as a member of the household they are in now. */
     private fun viewerOf(userId: UserId): Viewer = Viewer(userId, householdMembers.findHouseholdOf(userId))

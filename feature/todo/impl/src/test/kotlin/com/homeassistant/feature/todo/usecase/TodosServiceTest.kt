@@ -236,6 +236,36 @@ class TodosServiceTest {
         assertEquals(done.createdBy, next.createdBy)
         changeStatus(next, TodoStatus.CANCELED)
         assertEquals(DUE.plusDays(2), openTodos().single().due)
+        assertEquals(listOf("만든 할 일이 완료됐어요"), todos.notifications.map(Notification::title))
+    }
+
+    @Test
+    fun `the creator is told once that someone else finished their todo or its subtask`() {
+        val top = service.create(SEUNGMIN, topLevel("이사", AccessControl.HOUSEHOLD))
+        val subtask = service.create(SEUNGMIN, under(top.id, "짐 싸기"))
+
+        changeStatus(changeStatus(subtask, TodoStatus.DONE, by = DONGHOON), TodoStatus.DONE, by = DONGHOON)
+        changeStatus(top, TodoStatus.DONE, by = DONGHOON)
+
+        assertEquals(
+            listOf(subtask, top).map {
+                Notification(SEUNGMIN, "만든 할 일이 완료됐어요", it.title, "/todo?id=${it.id.value}")
+            },
+            todos.notifications,
+        )
+    }
+
+    @Test
+    fun `no one is told of a todo that was canceled, that its creator finished or that its creator cannot see now`() {
+        val canceled = service.create(SEUNGMIN, topLevel("이사", AccessControl.HOUSEHOLD))
+        val finished = service.create(SEUNGMIN, topLevel("장보기", AccessControl.HOUSEHOLD))
+        val hidden = service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.HOUSEHOLD))
+        val hiding = listOf(TodoChange.ChangeAccess(AccessControl.restricted(listOf(DONGHOON))))
+
+        changeStatus(canceled, TodoStatus.CANCELED, by = DONGHOON)
+        changeStatus(finished, TodoStatus.DONE)
+        changeStatus(service.update(DONGHOON, hidden.id, hidden.version, hiding), TodoStatus.DONE, by = DONGHOON)
+
         assertTrue(todos.notifications.isEmpty())
     }
 

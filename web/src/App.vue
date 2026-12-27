@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
-import { IonApp, IonRouterOutlet, IonToast } from '@ionic/vue';
+import { IonApp, IonRouterOutlet, IonToast, toastController, useBackButton } from '@ionic/vue';
 import { bundlesOf, findDeployedBundles } from './api/webApp';
 
 // A phone keeps an installed app open for days, so a deploy leaves it on the old version. The query asks again whenever
@@ -21,6 +21,10 @@ const NEW_VERSION_BUTTONS = [
   { text: '새로고침', handler: () => window.location.reload() },
   { text: '나중에', role: 'cancel' },
 ];
+
+// When a toast covers an open sheet, Ionic passes the back gesture on to the router, which leaves the page. This handler
+// comes before the router's (priority 0) and closes the toast instead.
+useBackButton(1, () => { toastController.dismiss(); });
 </script>
 
 <template>

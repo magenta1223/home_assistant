@@ -21,9 +21,11 @@ onUnauthorized(() => window.location.reload());
 
 // The iOS look on every device, so an Android phone shows the same screens as an iPhone. The browser shrinks the page
 // for an on-screen keyboard (interactive-widget in index.html), so Ionic's own iOS keyboard shims, which move a focused
-// field and pad the content, would move the page a second time.
+// field and pad the content, would move the page a second time. The Close Watcher API is how a browser hands Android's back
+// gesture to an open sheet, menu or alert; without it, going back leaves the page they are on.
 const IONIC_CONFIG = {
   mode: 'ios',
+  experimentalCloseWatcher: true,
   scrollAssist: false,
   scrollPadding: false,
   animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,

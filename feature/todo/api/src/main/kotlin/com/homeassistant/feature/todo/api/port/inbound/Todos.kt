@@ -32,7 +32,7 @@ interface Todos {
     fun find(requester: UserId, search: TodoSearch): List<Todo>
 
     /**
-     * The todo [id] followed by every subtask under it, at any depth, parents before their subtasks.
+     * The todo [id] followed by every subtask under it, at any depth, in the order they were added.
      *
      * @throws TodoNotFoundException when [requester] cannot see [id]
      */

@@ -23,16 +23,13 @@ import { useViewActive } from '../../viewActive';
 import { isOutsideHousehold } from '../../api/household';
 import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
-  changeTodo, createTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
+  changeTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
 } from '../../api/todos';
 import { accessOf, createTopLevelTodo, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
-import { groupByDue, groupByStatus } from './todoGroups';
+import { childrenByParent, groupByDue, groupByStatus } from './todoGroups';
 import { useTodoView, VIEWS } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
-
-/** What the detail sheet saves: an existing todo, a new subtask of a parent, or a new top-level todo begun as a draft. */
-type Editing = { todo: Todo } | { parentId: string } | { draft: TodoDraft };
 
 const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
 const TODO_PATH = '/todo';
@@ -62,7 +59,10 @@ const PUSH_STEPS = {
 const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const pushFailure = ref('');
 const quickAdding = ref(false);
-const editing = ref<Editing | null>(null);
+/** The new top-level todo the detail sheet goes on with, or null while it holds none. */
+const draft = ref<TodoDraft | null>(null);
+/** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
+const openedTodos = ref<Todo[]>([]);
 
 watch([whose, includeClosed], () => {
   if (focusedId.value) showAll();
@@ -123,44 +123,45 @@ const tops = computed(() => {
 });
 
 /** The subtasks shown under each todo; the due view shows every todo on its own, by its own due day. */
-const childrenOf = computed(() => {
-  const children = new Map<string, Todo[]>();
-  if (view.value === 'due') return children;
-  for (const todo of shown.value ?? []) {
-    if (todo.parentId) children.set(todo.parentId, [...(children.get(todo.parentId) ?? []), todo]);
-  }
-  return children;
-});
+const childrenOf = computed(() => childrenByParent(view.value === 'due' ? [] : shown.value ?? []));
 
 const groups = computed(() => view.value === 'due' ? groupByDue(shown.value ?? []) : groupByStatus(tops.value));
 
-const editedTodo = computed(() => editing.value && 'todo' in editing.value ? editing.value.todo : null);
-
-const draft = computed(() => editing.value && 'draft' in editing.value ? editing.value.draft : null);
-
-const heading = computed(() => {
-  if (!editing.value) return '';
-  if ('todo' in editing.value) return '할 일';
-  return 'parentId' in editing.value ? '하위 할 일 추가' : '새 할 일';
-});
+/** The todo on the detail sheet, or null while it holds a new one. */
+const editedTodo = computed(() => openedTodos.value.at(-1) ?? null);
 
 /** Only a top-level todo sets who may see it; a subtask follows its top-level todo. */
-const topLevel = computed(() => editing.value !== null &&
-  ('todo' in editing.value ? !!editing.value.todo.access : 'draft' in editing.value));
+const topLevel = computed(() => editedTodo.value === null || !!editedTodo.value.access);
+
+const heading = computed(() => {
+  if (!editedTodo.value) return '새 할 일';
+  return topLevel.value ? '할 일' : '하위 할 일';
+});
 
 /** Goes on with what was typed in the quick-add sheet in the detail sheet, where the rest can be filled in. */
 function continueInDetail(typed: TodoDraft) {
   quickAdding.value = false;
-  editing.value = { draft: typed };
+  draft.value = typed;
 }
 
-/** Saves what the sheet holds, then closes it. */
+/** Leaves the todo on the sheet: back to the one it was opened from, or closing the sheet when there is none. */
+function leaveTodo() {
+  openedTodos.value.pop();
+  draft.value = null;
+}
+
+function closeSheet() {
+  openedTodos.value = [];
+  draft.value = null;
+}
+
+/** Saves what the sheet holds, then leaves it. */
 const { mutate: save, isPending: saving } = useMutation({
-  mutationFn: (form: TodoForm) => submitForm(editing.value!, form),
+  mutationFn: submitForm,
   onSuccess: (changed) => {
     if (changed) showInLists(queryClient, changed);
     notify(editedTodo.value ? '저장했습니다.' : '추가했습니다.', 'success');
-    editing.value = null;
+    leaveTodo();
   },
   onError: (failure) => notify(failureMessage(failure, {
     400: MISPLACED_ASSIGNEE,
@@ -171,9 +172,8 @@ const { mutate: save, isPending: saving } = useMutation({
 });
 
 /** The changed todo when the sheet edited one, or nothing when it added one or changed nothing. */
-async function submitForm(edited: Editing, form: TodoForm): Promise<Todo | void> {
-  if ('todo' in edited) return saveChanges(edited.todo, form);
-  if ('parentId' in edited) return createTodo(fieldsOf(form), { parentId: edited.parentId });
+async function submitForm(form: TodoForm): Promise<Todo | void> {
+  if (editedTodo.value) return saveChanges(editedTodo.value, form);
   await createTopLevelTodo(fieldsOf(form), form);
 }
 
@@ -216,12 +216,12 @@ function sameAccess(before: TodoAccess, after: TodoAccess): boolean {
     [...before.allowedUserIds].sort().join() === [...after.allowedUserIds].sort().join();
 }
 
-/** Deletes a todo with every subtask under it, then closes the sheet. */
+/** Deletes a todo with every subtask under it, then leaves it. */
 const { mutate: remove, isPending: removing } = useMutation({
   mutationFn: deleteTodo,
   onSuccess: (_, id) => {
     notify('삭제했습니다.', 'success');
-    editing.value = null;
+    leaveTodo();
     if (focusedId.value === id) showAll();
   },
   onError: (failure) => notify(failureMessage(failure, { 403: '만든 사람이나 관리자만 삭제할 수 있습니다.' }), 'danger'),
@@ -287,7 +287,7 @@ async function turnOnPush() {
       :todos="shown"
       :members="members"
       :class="{ outdated }"
-      @open="editing = { todo: $event }"
+      @open="openedTodos = [$event]"
     />
     <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
       <ion-list v-for="group in groups" :key="group.name" inset>
@@ -297,7 +297,7 @@ async function turnOnPush() {
           :children-of="childrenOf"
           :members="members"
           :depth="0"
-          @open="editing = { todo: $event }"
+          @open="openedTodos = [$event]"
           @focus="focus"
         />
       </ion-list>
@@ -317,17 +317,19 @@ async function turnOnPush() {
       @close="quickAdding = false"
     />
     <todo-detail-modal
-      :open="editing !== null"
+      :open="editedTodo !== null || draft !== null"
       :heading="heading"
       :todo="editedTodo"
       :draft="draft"
       :top-level="topLevel"
+      :opened-from-parent="openedTodos.length > 1"
       :members="members ?? []"
       :busy="saving || removing"
       @save="save"
       @delete="confirmRemoval"
-      @add-subtask="editing = { parentId: editedTodo!.id }"
-      @close="editing = null"
+      @open-subtask="openedTodos.push($event)"
+      @back="leaveTodo"
+      @close="closeSheet"
     />
   </page-layout>
 </template>

@@ -31,3 +31,12 @@ function groupBy(todos: Todo[], names: string[], nameOf: (todo: Todo) => string)
     .map((name) => ({ name, todos: todos.filter((todo) => nameOf(todo) === name) }))
     .filter((group) => group.todos.length > 0);
 }
+
+/** The subtasks among [todos] by the id of the todo each is directly under. */
+export function childrenByParent(todos: Todo[]): Map<string, Todo[]> {
+  const children = new Map<string, Todo[]>();
+  for (const todo of todos) {
+    if (todo.parentId) children.set(todo.parentId, [...(children.get(todo.parentId) ?? []), todo]);
+  }
+  return children;
+}

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonSelect,
+  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonSelect,
   IonSelectOption, IonTextarea, IonTitle, IonToolbar,
 } from '@ionic/vue';
+import { chevronBack } from 'ionicons/icons';
 import TodoAccessFields from './TodoAccessFields.vue';
+import TodoSubtasks from './TodoSubtasks.vue';
 import type { Todo, TodoPriority, TodoStatus } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
-import { confirmDestructive } from '../../prompts';
+import { confirmDiscard } from '../../prompts';
 import { isAccessChosen, type AccessChoice, type TodoDraft } from './todoAccess';
 import { PRIORITIES, STATUSES } from './todoOptions';
 
@@ -23,8 +25,9 @@ export interface TodoForm extends AccessChoice {
 
 /**
  * The detail sheet of one todo. [todo] is the one being changed, or null for a new one, which starts from [draft] when
- * there is one; [topLevel] says whether the todo sets who may see it, which only a top-level todo does. Emits the filled
- * form on save.
+ * there is one; [topLevel] says whether the todo sets who may see it, which only a top-level todo does. It lists the
+ * todo's subtasks, each opened in its place with openSubtask; [openedFromParent] offers the way back. Emits the filled form
+ * on save.
  */
 const props = defineProps<{
   open: boolean;
@@ -32,20 +35,24 @@ const props = defineProps<{
   todo: Todo | null;
   draft: TodoDraft | null;
   topLevel: boolean;
+  openedFromParent: boolean;
   members: HouseholdMember[];
   /** A save or a delete is running. */
   busy: boolean;
 }>();
 
-const emit = defineEmits<{ save: [form: TodoForm]; delete: []; addSubtask: []; close: [] }>();
+const emit = defineEmits<{ save: [form: TodoForm]; delete: []; openSubtask: [todo: Todo]; back: []; close: [] }>();
 
 const modal = ref<InstanceType<typeof IonModal> | null>(null);
+const content = ref<InstanceType<typeof IonContent> | null>(null);
 const form = reactive<TodoForm>(emptyForm());
 
 watch(() => [props.open, props.todo] as const, ([open]) => {
   if (!open) return;
   Object.assign(form, untouchedForm());
+  // A title carried over from quick add is the user's own typing, so closing the sheet asks before dropping it.
   if (props.draft) form.title = props.draft.title;
+  content.value?.$el.scrollToTop();
 });
 
 /** The form before the user typed anything: what is stored of the todo, or empty but for the access a draft came with. */
@@ -55,7 +62,7 @@ function untouchedForm(): TodoForm {
 
 async function mayDiscard(): Promise<boolean> {
   const edited = JSON.stringify(form) !== JSON.stringify(untouchedForm());
-  return !edited || await confirmDestructive('저장하지 않은 내용을 버릴까요?', '버리기');
+  return !edited || await confirmDiscard();
 }
 
 /**
@@ -66,8 +73,12 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
   return role === undefined || (!props.busy && await mayDiscard());
 }
 
-async function addSubtask() {
-  if (await mayDiscard()) emit('addSubtask');
+async function openSubtask(subtask: Todo) {
+  if (await mayDiscard()) emit('openSubtask', subtask);
+}
+
+async function goBack() {
+  if (await mayDiscard()) emit('back');
 }
 
 /** Saving needs a title and, for a top-level todo, who may see it, with at least one member when it is restricted. */
@@ -97,7 +108,8 @@ function formOf(todo: Todo): TodoForm {
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-button @click="modal?.$el.dismiss(undefined, 'cancel')">닫기</ion-button>
+          <ion-button v-if="openedFromParent" :disabled="busy" @click="goBack"><ion-icon slot="start" :icon="chevronBack" />상위</ion-button>
+          <ion-button v-else @click="modal?.$el.dismiss(undefined, 'cancel')">닫기</ion-button>
         </ion-buttons>
         <ion-title>{{ heading }}</ion-title>
         <ion-buttons slot="end">
@@ -105,7 +117,7 @@ function formOf(todo: Todo): TodoForm {
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding-vertical">
+    <ion-content ref="content" class="ion-padding-vertical">
       <ion-list inset>
         <ion-item>
           <ion-input v-model="form.title" label="제목 (필수)" label-placement="stacked" :maxlength="200" />
@@ -145,10 +157,9 @@ function formOf(todo: Todo): TodoForm {
       />
       <ion-note v-else-if="todo" class="hint">하위 할 일은 최상위 할 일의 공개 범위를 따릅니다.</ion-note>
 
+      <todo-subtasks v-if="todo" :todo="todo" :members="members" @open="openSubtask" />
+
       <ion-list v-if="todo" inset>
-        <ion-item button :disabled="busy" @click="addSubtask">
-          <ion-label color="primary">하위 할 일 추가</ion-label>
-        </ion-item>
         <ion-item button :disabled="busy" @click="emit('delete')">
           <ion-label color="danger">삭제</ion-label>
         </ion-item>

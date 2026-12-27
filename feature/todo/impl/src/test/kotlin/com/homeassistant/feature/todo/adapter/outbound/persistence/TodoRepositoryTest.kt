@@ -56,6 +56,17 @@ class TodoRepositoryTest {
     }
 
     @Test
+    fun `a subtree lists subtasks in the order they were added`() = withTodos { todos ->
+        val top = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+        val added = listOf("todo-3", "todo-2").mapIndexed { index, id ->
+            val subtask = subtask(id, parent = top.id, root = top.id)
+            todos.save(subtask.copy(createdAt = CREATED.plusSeconds(index + 1L)), emptyList())
+        }
+
+        assertEquals(listOf(top) + added, todos.findVisibleSubtree(top.id, viewerOf(DONGHOON)))
+    }
+
+    @Test
     fun `progress counts the direct subtasks that are not canceled`() = withTodos { todos ->
         val top = todos.save(topLevel("todo-1", AccessControl.restricted(listOf(DONGHOON))), emptyList())
         val open = todos.save(subtask("todo-2", parent = top.id, root = top.id), emptyList())

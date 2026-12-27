@@ -18,6 +18,11 @@ export async function notify(message: string, tone: 'success' | 'danger', undo?:
   await toast.present();
 }
 
+/** Asks before closing a form drops what was typed into it. */
+export function confirmDiscard(): Promise<boolean> {
+  return confirmDestructive('저장하지 않은 내용을 버릴까요?', '버리기');
+}
+
 /** Asks before something that cannot be undone; [action] names it on the button. */
 export async function confirmDestructive(question: string, action: string): Promise<boolean> {
   const alert = await alertController.create({

@@ -74,7 +74,11 @@ class TodoRepositoryImpl(
             .singleOrNull()
             ?.get(TodoTable.path)
             ?: return@read emptyList()
-        toTodos(TodoTable.selectAll().where { TodoTable.path like startingWith(path) }.orderBy(TodoTable.path))
+        toTodos(
+            TodoTable.selectAll()
+                .where { TodoTable.path like startingWith(path) }
+                .orderBy(TodoTable.createdAt to SortOrder.ASC, TodoTable.path to SortOrder.ASC),
+        )
     }
 
     override fun findVisibleSubtaskProgress(ids: Set<TodoId>, viewer: Viewer): Map<TodoId, SubtaskProgress> = db.read {

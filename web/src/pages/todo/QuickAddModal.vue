@@ -6,7 +6,7 @@ import ActionFailure from '../../layout/ActionFailure.vue';
 import TodoAccessFields from './TodoAccessFields.vue';
 import type { HouseholdMember } from '../../api/household';
 import { failureMessage } from '../../format';
-import { confirmDestructive } from '../../prompts';
+import { confirmDiscard } from '../../prompts';
 import { createTopLevelTodo, isAccessChosen, lastAccessChoice, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
 import { TODOS_KEY } from './todoEdit';
 
@@ -50,7 +50,7 @@ function submit() {
 
 /** The user closing the sheet is asked first when a title is typed; the page closing it has no role. */
 async function canDismiss(_: unknown, role?: string): Promise<boolean> {
-  return role === undefined || draft.title.trim() === '' || await confirmDestructive('저장하지 않은 내용을 버릴까요?', '버리기');
+  return role === undefined || draft.title.trim() === '' || await confirmDiscard();
 }
 </script>
 

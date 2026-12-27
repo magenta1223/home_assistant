@@ -57,7 +57,7 @@ sequenceDiagram
 canonical commit에 추출 표시와 Component 할당 queue 행을 함께 남긴다. Component 배정은 같은 round가 이어서 처리하며,
 실패해도 저장된 canonical episode를 되돌리지 않는다.
 
-HTTP 지식 입력은 인증된 application userId로 `SourceImport`를 직접 호출하고, 같은 사용자가 job 상태를 조회한다.
+HTTP 지식 입력은 인증된 application userId로 `SourceImport`를 직접 호출하고, 같은 사용자가 최근 job들의 상태를 조회한다.
 
 ## HTTP chat 응답 흐름
 

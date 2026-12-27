@@ -7,6 +7,6 @@ interface SourceImport {
     /** Stores the new source records and reference of [request], queues their import job and returns it. */
     fun submit(request: SourceImportRequest): SourceImportSubmissionResult
 
-    /** The import job [jobId] when [userId] submitted it, otherwise null. */
-    fun findJob(userId: UserId, jobId: Int): SourceImportJobReport?
+    /** The latest import jobs [userId] submitted, newest first. */
+    fun findRecentJobs(userId: UserId): List<SourceImportJobReport>
 }

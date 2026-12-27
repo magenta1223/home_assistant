@@ -11,6 +11,7 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmi
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
 import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
+import com.homeassistant.feature.sourceimport.port.outbound.RecentImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
@@ -22,9 +23,11 @@ import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserAccessDeniedException
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
+import java.time.Instant
 
 /**
- * Stores submitted source records and their reference, queues their import job and reports it back to the submitter.
+ * Stores submitted source records and their reference, queues their import job and reports the latest jobs to their
+ * submitter.
  * Knowledge is shared only within the submitter's household as [household] tells it.
  */
 class SourceImportService(
@@ -55,8 +58,8 @@ class SourceImportService(
     private fun audienceOf(userId: UserId): List<RegisteredUser> =
         rethrowAsUnavailable { household.findMembersOf(userId) }
 
-    override fun findJob(userId: UserId, jobId: Int): SourceImportJobReport? =
-        rethrowAsUnavailable { jobs.findRequestedBy(jobId, userId) }?.toReport()
+    override fun findRecentJobs(userId: UserId): List<SourceImportJobReport> =
+        rethrowAsUnavailable { jobs.findRecentRequestedBy(userId, RECENT_JOB_LIMIT) }.map { it.toReport() }
 
     /** Saves [source]'s records as [submittedBy]'s in [household], reporting an access conflict apart from an unavailable store. */
     private fun saveSourceRecords(
@@ -103,7 +106,8 @@ class SourceImportService(
         if (invalid.isNotEmpty()) throw InvalidAllowedUsersException(invalid)
     }
 
-    private fun SourceImportJob.toReport() = SourceImportJobReport(id, status, recordCount, lastError)
+    private fun RecentImportJob.toReport() =
+        SourceImportJobReport(id, sourceName, status, recordCount, lastError, Instant.ofEpochMilli(updatedAt))
 
     /** The result of [operation], rethrowing its failure as [SourceImportUnavailableException]. */
     private fun <T> rethrowAsUnavailable(operation: () -> T): T =
@@ -112,4 +116,8 @@ class SourceImportService(
         } catch (error: Exception) {
             throw SourceImportUnavailableException(error)
         }
+
+    private companion object {
+        const val RECENT_JOB_LIMIT = 10
+    }
 }

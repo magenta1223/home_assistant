@@ -50,8 +50,8 @@ interface SourceImportJobQueue {
     /** Returns true only when the matching in-progress generation was transitioned. */
     fun markFailed(jobId: Int, expectedAttempt: Int, error: String, now: Long): Boolean
 
-    /** The job [jobId] when [userId] submitted it, otherwise null. */
-    fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob?
+    /** Up to [limit] jobs [requester] submitted, the latest submitted first. */
+    fun findRecentRequestedBy(requester: UserId, limit: Int): List<RecentImportJob>
 
     /** How many of the jobs any of [requesters] submitted are in each status; a status with none is left out. */
     fun findStatusCountsRequestedBy(requesters: Set<UserId>): Map<SourceImportJobStatus, Int>
@@ -59,6 +59,16 @@ interface SourceImportJobQueue {
     /** Up to [limit] failed jobs any of [requesters] submitted, the latest failure first. */
     fun findRecentFailedRequestedBy(requesters: Set<UserId>, limit: Int): List<FailedImportJob>
 }
+
+/** The job [id] importing [sourceName] and how far it had come when it last changed at [updatedAt]. */
+data class RecentImportJob(
+    val id: Int,
+    val sourceName: String,
+    val status: SourceImportJobStatus,
+    val recordCount: Int?,
+    val lastError: String?,
+    val updatedAt: Long,
+)
 
 /** A job importing [sourceName] whose latest of [attempts] attempts failed with [lastError] at [failedAt]. */
 data class FailedImportJob(

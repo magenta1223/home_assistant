@@ -7,6 +7,7 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus.F
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus.PENDING
 import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus.PROCESSING
 import com.homeassistant.feature.sourceimport.port.outbound.FailedImportJob
+import com.homeassistant.feature.sourceimport.port.outbound.RecentImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJob
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
@@ -45,7 +46,7 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
             this[SourceImportJobViewerTable.jobId] = jobId
             this[SourceImportJobViewerTable.userId] = allowedUserId
         }
-        findJob(SourceImportJobTable.id eq jobId)!!
+        findJob(jobId)!!
     }
 
     override fun claimNext(now: Long, window: ClaimWindow): SourceImportJob? = db.write {
@@ -61,7 +62,7 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
             it[attempts] = row[SourceImportJobTable.attempts] + 1
             it[updatedAt] = now
         }
-        if (claimed == 0) null else findJob(SourceImportJobTable.id eq jobId)
+        if (claimed == 0) null else findJob(jobId)
     }
 
     override fun markCompleted(jobId: Int, expectedAttempt: Int, recordCount: Int, now: Long): Boolean =
@@ -70,8 +71,28 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
     override fun markFailed(jobId: Int, expectedAttempt: Int, error: String, now: Long): Boolean =
         transition(jobId, expectedAttempt, FAILED, null, failureReason(error), now)
 
-    override fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob? = db.read {
-        findJob((SourceImportJobTable.id eq jobId) and (SourceImportJobTable.requestedByUserId eq userId.value))
+    override fun findRecentRequestedBy(requester: UserId, limit: Int): List<RecentImportJob> = db.read {
+        SourceImportJobTable.select(
+            SourceImportJobTable.id,
+            SourceImportJobTable.sourceName,
+            SourceImportJobTable.status,
+            SourceImportJobTable.recordCount,
+            SourceImportJobTable.lastError,
+            SourceImportJobTable.updatedAt,
+        )
+            .where { SourceImportJobTable.requestedByUserId eq requester.value }
+            .orderBy(SourceImportJobTable.id, SortOrder.DESC)
+            .limit(limit)
+            .map {
+                RecentImportJob(
+                    id = it[SourceImportJobTable.id],
+                    sourceName = it[SourceImportJobTable.sourceName],
+                    status = SourceImportJobStatus.valueOf(it[SourceImportJobTable.status]),
+                    recordCount = it[SourceImportJobTable.recordCount],
+                    lastError = it[SourceImportJobTable.lastError],
+                    updatedAt = it[SourceImportJobTable.updatedAt],
+                )
+            }
     }
 
     override fun findStatusCountsRequestedBy(requesters: Set<UserId>): Map<SourceImportJobStatus, Int> = db.read {
@@ -125,10 +146,9 @@ class SourceImportJobQueueRepository(private val db: SqliteDatabases) : SourceIm
         } == 1
     }
 
-    /** The job matching [condition] with its source records, oldest first, read inside the caller's transaction. */
-    private fun findJob(condition: Op<Boolean>): SourceImportJob? =
-        SourceImportJobTable.selectAll().where { condition }.singleOrNull()?.let { row ->
-            val jobId = row[SourceImportJobTable.id]
+    /** The job [jobId] with its source records, oldest first, read inside the caller's transaction. */
+    private fun findJob(jobId: Int): SourceImportJob? =
+        SourceImportJobTable.selectAll().where { SourceImportJobTable.id eq jobId }.singleOrNull()?.let { row ->
             val sourceRecordIds = SourceImportJobRecordTable.select(SourceImportJobRecordTable.sourceRecordId)
                 .where { SourceImportJobRecordTable.jobId eq jobId }
                 .orderBy(SourceImportJobRecordTable.sourceRecordId)

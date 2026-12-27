@@ -14,7 +14,8 @@ reference를 해석해 source record로 저장하고, job이 다루는 record �
 권한은 추출 모델이 판단하지 않고 근거 source의 immutable access에서 결정한다.
 
 HTTP adapter가 인증된 principal의 application userId, source, access를 `SourceImport.submit`에 직접 전달하고,
-같은 사용자가 `SourceImport.findJob`으로 job의 상태·record 수·마지막 오류를 조회한다. 다른 사용자의 job은 찾지 못한다.
+같은 사용자가 `SourceImport.findRecentJobs`로 자신이 최근 제출한 job 10건의 source 이름·상태·record 수·마지막 오류·시각을 조회한다.
+다른 사용자의 job은 보이지 않는다.
 `AnalyzeSubmittedSources.analyzeReadyJobs`는 준비된 job이 없을 때까지 job을 하나씩 차례로 분석하므로 두 job이 동시에
 처리되지 않는다. scheduler adapter의 `SourceImportWorker`는 한 스레드에서 이것을 10초 간격으로 한 번씩 호출하고 결과를 기록한다.
 채널 identity 해석과 등록 대기 workflow는 없다.

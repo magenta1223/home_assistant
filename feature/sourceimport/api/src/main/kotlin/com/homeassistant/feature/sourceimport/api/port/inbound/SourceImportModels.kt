@@ -5,6 +5,7 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceImportJobStatus
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.UserId
 import com.homeassistant.sharedkernel.Visibility
+import java.time.Instant
 
 data class SourceImportRequest(
     val userId: UserId,
@@ -23,14 +24,16 @@ data class SourceImportSubmissionResult(
     val allowedUserIds: Set<String>,
 )
 
-/** How the submitted import job [jobId] is going. */
+/** How the submitted import job [jobId] of [sourceName] is going, as of its latest change at [updatedAt]. */
 data class SourceImportJobReport(
     val jobId: Int,
+    val sourceName: String,
     val status: SourceImportJobStatus,
     /** How many source records the job stored for memory updates; null until it completes. */
     val recordCount: Int?,
     /** Why the latest attempt failed; null when no attempt failed or the job completed. */
     val lastError: String?,
+    val updatedAt: Instant,
 )
 
 class DuplicateSourceRecordsException(

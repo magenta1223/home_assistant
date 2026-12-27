@@ -11,7 +11,6 @@
     <ID>MaxLineLength:HouseholdMembershipGuardTest.kt:HouseholdMembershipGuardTest$households = FixedHouseholds { listOf(HouseholdMember(RegisteredUser(it, "운영자"), HouseholdRole.ADMIN)) }</ID>
     <ID>MaxLineLength:MemoryMethod.kt:MemoryMethod.Companion$?:</ID>
     <ID>MaxLineLength:XMemoryModule.kt:XMemoryModule$/** The memory search agents call during a turn: the Components and Episodes a user can read that relate to a query. */</ID>
-    <ID>MayBeConstant:HouseholdMembershipGuardTest.kt:HouseholdMembershipGuardTest.Companion$val IMPORT_JOB_ROUTE = "/api/knowledge/import/jobs/7"</ID>
     <ID>TooGenericExceptionCaught:Application.kt:failure: Exception</ID>
     <ID>WildcardImport:RetiredEpisodeTreeRoutesTest.kt:import kotlin.test.*</ID>
   </CurrentIssues>

@@ -43,6 +43,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -189,25 +190,31 @@ class KnowledgeInjectionRoutesTest {
     }
 
     @Test
-    fun `the submitter reads how the analysis job went`() = testApplication {
+    fun `the submitter reads how their latest imports went`() = testApplication {
         serveRoutes(RecordingSourceImport())
 
-        val response = client.get(jobRoute("7")) { bearerAuth(API_TOKEN) }
+        val response = client.get(ROUTE_KNOWLEDGE_IMPORT_JOBS) { bearerAuth(API_TOKEN) }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(
-            Json.parseToJsonElement("""{"jobId":7,"status":"COMPLETED","recordCount":2}"""),
+            Json.parseToJsonElement(
+                """[{
+                  "jobId":7,
+                  "sourceName":"가족방",
+                  "status":"COMPLETED",
+                  "recordCount":2,
+                  "updatedAt":"2026-12-27T00:00:00Z"
+                }]""",
+            ),
             Json.parseToJsonElement(response.bodyAsText()),
         )
     }
 
     @Test
-    fun `an analysis job the user did not submit is not found`() = testApplication {
+    fun `the latest imports are refused without a login`() = testApplication {
         serveRoutes(RecordingSourceImport())
 
-        assertEquals(HttpStatusCode.NotFound, client.get(jobRoute("8")) { bearerAuth(API_TOKEN) }.status)
-        assertEquals(HttpStatusCode.BadRequest, client.get(jobRoute("latest")) { bearerAuth(API_TOKEN) }.status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get(jobRoute("7")).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get(ROUTE_KNOWLEDGE_IMPORT_JOBS).status)
     }
 
     private class RecordingSourceImport : SourceImport {
@@ -224,9 +231,16 @@ class KnowledgeInjectionRoutesTest {
             )
         }
 
-        override fun findJob(userId: UserId, jobId: Int): SourceImportJobReport? =
-            SourceImportJobReport(jobId, SourceImportJobStatus.COMPLETED, recordCount = 2, lastError = null)
-                .takeIf { userId == UserId("operator") && jobId == 7 }
+        override fun findRecentJobs(userId: UserId): List<SourceImportJobReport> = listOf(
+            SourceImportJobReport(
+                jobId = 7,
+                sourceName = "가족방",
+                status = SourceImportJobStatus.COMPLETED,
+                recordCount = 2,
+                lastError = null,
+                updatedAt = Instant.parse("2026-12-27T00:00:00Z"),
+            ),
+        ).filter { userId == UserId("operator") }
     }
 
     /** Source records that were all stored before, so the submission brings nothing new. */
@@ -254,7 +268,7 @@ class KnowledgeInjectionRoutesTest {
 
         override fun markFailed(jobId: Int, expectedAttempt: Int, error: String, now: Long) = false
 
-        override fun findRequestedBy(jobId: Int, userId: UserId): SourceImportJob? = null
+        override fun findRecentRequestedBy(requester: UserId, limit: Int) = error("unused")
 
         override fun findStatusCountsRequestedBy(requesters: Set<UserId>) = error("unused")
 
@@ -279,8 +293,6 @@ class KnowledgeInjectionRoutesTest {
         }
     }
 
-
-    private fun jobRoute(jobId: String) = ROUTE_KNOWLEDGE_IMPORT_JOB.replace("{jobId}", jobId)
 
     private companion object {
         const val API_TOKEN = "test-token"

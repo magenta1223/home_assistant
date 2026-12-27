@@ -125,12 +125,14 @@ class SourceImportIntegrationTest {
         val submitted = submission(db).submit(request("a"))
         worker(db).analyzeReadyJobs()
 
-        val report = submission(db).findJob(USER_ID, submitted.jobId)
+        val report = submission(db).findRecentJobs(USER_ID).single()
 
-        assertEquals(SourceImportJobStatus.COMPLETED, report?.status)
-        assertEquals(1, report?.recordCount)
-        assertNull(report?.lastError)
-        assertNull(submission(db).findJob(OTHER_USER_ID, submitted.jobId))
+        assertEquals(submitted.jobId, report.jobId)
+        assertEquals("source", report.sourceName)
+        assertEquals(SourceImportJobStatus.COMPLETED, report.status)
+        assertEquals(1, report.recordCount)
+        assertNull(report.lastError)
+        assertTrue(submission(db).findRecentJobs(OTHER_USER_ID).isEmpty())
     }
 
     @Test

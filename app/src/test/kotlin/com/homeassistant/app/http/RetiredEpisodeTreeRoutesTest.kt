@@ -15,7 +15,7 @@ class RetiredEpisodeTreeRoutesTest {
             configureRoutes(
                 object : SourceImport {
                     override fun submit(request: SourceImportRequest) = error("unused")
-                    override fun findJob(userId: UserId, jobId: Int) = error("unused")
+                    override fun findRecentJobs(userId: UserId) = error("unused")
                 }, householdMemberships = EVERYONE_IN_A_HOUSEHOLD, households = FixedHouseholds(),
                 authentication = UnusedAuthentication,
                 importFinanceTransactions = UnusedFinanceImport,

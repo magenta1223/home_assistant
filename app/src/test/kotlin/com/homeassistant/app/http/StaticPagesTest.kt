@@ -145,7 +145,7 @@ class StaticPagesTest {
 
     private val unusedAnalysis = object : SourceImport {
         override fun submit(request: SourceImportRequest) = error("unused")
-        override fun findJob(userId: UserId, jobId: Int) = error("unused")
+        override fun findRecentJobs(userId: UserId) = error("unused")
     }
 }
 

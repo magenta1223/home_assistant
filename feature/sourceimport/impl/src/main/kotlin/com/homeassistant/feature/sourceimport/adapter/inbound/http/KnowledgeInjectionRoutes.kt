@@ -31,9 +31,9 @@ import kotlinx.serialization.Serializable
 import java.util.Base64
 
 internal const val ROUTE_KNOWLEDGE_IMPORT_ANALYZE = "/api/knowledge/import/analyze"
-internal const val ROUTE_KNOWLEDGE_IMPORT_JOB = "/api/knowledge/import/jobs/{jobId}"
+internal const val ROUTE_KNOWLEDGE_IMPORT_JOBS = "/api/knowledge/import/jobs"
 
-/** Lets a household member submit what they know for the members they choose, and follow its import job. */
+/** Lets a household member submit what they know for the members they choose, and see how their latest imports go. */
 fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
     post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
         val userId = call.authenticatedUserId()
@@ -115,19 +115,11 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
         }
     }
 
-    get(ROUTE_KNOWLEDGE_IMPORT_JOB) {
+    get(ROUTE_KNOWLEDGE_IMPORT_JOBS) {
         val userId = call.authenticatedUserId()
-        val jobId = call.parameters["jobId"]?.toIntOrNull()
-        if (jobId == null) {
-            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "jobId must be an integer"))
-            return@get
-        }
-
         try {
-            when (val report = withContext(Dispatchers.IO) { sourceImport.findJob(userId, jobId) }) {
-                null -> call.respond(HttpStatusCode.NotFound, mapOf("error" to "import job not found"))
-                else -> call.respond(HttpStatusCode.OK, report.toResponse())
-            }
+            val jobs = withContext(Dispatchers.IO) { sourceImport.findRecentJobs(userId) }
+            call.respond(HttpStatusCode.OK, jobs.map { it.toResponse() })
         } catch (error: SourceImportUnavailableException) {
             call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to error.message))
         }
@@ -201,16 +193,20 @@ private data class AlreadyStoredResponse(
 @Serializable
 private data class KnowledgeImportJobResponse(
     val jobId: Int,
+    val sourceName: String,
     val status: SourceImportJobStatus,
     val recordCount: Int?,
     val lastError: String?,
+    val updatedAt: String,
 )
 
 private fun SourceImportJobReport.toResponse() = KnowledgeImportJobResponse(
     jobId = jobId,
+    sourceName = sourceName,
     status = status,
     recordCount = recordCount,
     lastError = lastError,
+    updatedAt = updatedAt.toString(),
 )
 
 private fun SourceImportSubmissionResult.toResponse() = KnowledgeImportResponse(

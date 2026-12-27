@@ -265,56 +265,58 @@ async function turnOnPush() {
       <todo-filter-button v-model:assignee="assignee" v-model:include-closed="includeClosed" :members="members ?? []" :offers-closed="offersClosed" :filtering="filtering" />
     </template>
 
-    <ion-list v-if="receivesPush === false" inset>
-      <ion-list-header><ion-label>알림</ion-label></ion-list-header>
-      <ion-item lines="none">
-        <ion-note class="ion-text-wrap">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
-      </ion-item>
-      <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
-        <ion-label color="primary" class="ion-text-wrap">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
-        <ion-spinner v-if="pushStep" slot="end" />
-      </ion-item>
-    </ion-list>
-    <action-failure :message="pushFailure" />
-
-    <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="showAll">
-      <ion-icon slot="start" :icon="chevronBack" />전체로
-    </ion-button>
-
-    <template v-else>
-      <ion-segment v-model="chosenView" class="views">
-        <ion-segment-button v-for="option in VIEWS" :key="option.value" :value="option.value">
-          <ion-label>{{ option.name }}</ion-label>
-        </ion-segment-button>
-      </ion-segment>
-      <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
-    </template>
-
-    <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
-    <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
-    <list-skeleton v-else-if="!shown || !members" :rows="5" />
-
-    <todo-board
-      v-if="view === 'board' && shown && members"
-      :todos="shown"
-      :members="members"
-      :class="{ outdated }"
-      @open="openedTodos = [$event]"
-    />
-    <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
-      <ion-list v-for="group in groups" :key="group.name" inset>
-        <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
-        <todo-tree
-          :todos="group.todos"
-          :children-of="childrenOf"
-          :members="members"
-          :depth="0"
-          @open="openedTodos = [$event]"
-          @focus="focus"
-        />
+    <div class="content" :class="{ filled: view === 'board' }">
+      <ion-list v-if="receivesPush === false" inset>
+        <ion-list-header><ion-label>알림</ion-label></ion-list-header>
+        <ion-item lines="none">
+          <ion-note class="ion-text-wrap">할 일이 맡겨지거나 마감일이 되면 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
+        </ion-item>
+        <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
+          <ion-label color="primary" class="ion-text-wrap">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
+          <ion-spinner v-if="pushStep" slot="end" />
+        </ion-item>
       </ion-list>
-    </transition-group>
-    <p v-if="view !== 'board' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
+      <action-failure :message="pushFailure" />
+
+      <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="showAll">
+        <ion-icon slot="start" :icon="chevronBack" />전체로
+      </ion-button>
+
+      <template v-else>
+        <ion-segment v-model="chosenView" class="views">
+          <ion-segment-button v-for="option in VIEWS" :key="option.value" :value="option.value">
+            <ion-label>{{ option.name }}</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+        <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
+      </template>
+
+      <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
+      <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
+      <list-skeleton v-else-if="!shown || !members" :rows="5" />
+
+      <todo-board
+        v-if="view === 'board' && shown && members"
+        :todos="shown"
+        :members="members"
+        :class="{ outdated }"
+        @open="openedTodos = [$event]"
+      />
+      <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
+        <ion-list v-for="group in groups" :key="group.name" inset>
+          <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
+          <todo-tree
+            :todos="group.todos"
+            :children-of="childrenOf"
+            :members="members"
+            :depth="0"
+            @open="openedTodos = [$event]"
+            @focus="focus"
+          />
+        </ion-list>
+      </transition-group>
+      <p v-if="view !== 'board' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
+    </div>
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
       <ion-fab-button aria-label="새 할 일" :disabled="!members" @click="quickAdding = true">
@@ -347,13 +349,17 @@ async function turnOnPush() {
 </template>
 
 <style scoped>
+/* The board takes the height left on the page, which scrolls only once its cards need more. */
+.content.filled { display: flex; flex-direction: column; min-height: 100%; }
+.content.filled > .board { flex: 1 0 auto; }
 .leave-focus { margin: 0 8px; }
 .views { width: auto; margin: 0 16px; }
 .title-search { padding: 8px 16px 16px; }
 /* The last list scrolls clear of the floating add button, so the button never covers a todo. */
 .groups:not(:empty) { margin-bottom: 88px; }
-/* The first list starts where its skeleton stood: Ionic and PageLayout drop the same margin when lists are not nested. */
-.groups:first-child > :first-child, .list-inset + .groups > :first-child { margin-top: 0; }
+/* A list that comes first, or after another list, starts without its own margin, which Ionic and PageLayout drop only from
+   lists that are not nested. */
+.content > .list-inset:first-child, .groups:first-child > :first-child, .list-inset + .groups > :first-child { margin-top: 0; }
 .groups { position: relative; transition: opacity .18s ease; }
 .outdated { opacity: .5; }
 /* A status group fades in and out as a filter shows or hides all of its todos. One that leaves gives up its room at once,

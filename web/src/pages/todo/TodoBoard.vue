@@ -98,7 +98,7 @@ function moveFromMenu(status: TodoStatus) {
   grid-auto-flow: column;
   grid-auto-columns: calc(100% - 28px);
   gap: 12px;
-  padding: 0 16px 88px;
+  padding: 0 16px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding: 0 16px;
@@ -107,13 +107,13 @@ function moveFromMenu(status: TodoStatus) {
 .board.dragging { scroll-snap-type: none; }
 .column { display: flex; flex-direction: column; scroll-snap-align: start; scroll-snap-stop: always; }
 .column h2 { margin: 0 4px 8px; font-size: 17px; font-weight: 700; }
+/* The last card scrolls clear of the floating add button. */
 .cards {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 8px;
-  min-height: 50vh;
-  padding: 8px;
+  padding: 8px 8px 88px;
   border-radius: 12px;
   background: var(--ion-color-step-100, #e9e9eb);
 }

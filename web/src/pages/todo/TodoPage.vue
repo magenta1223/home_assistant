@@ -15,7 +15,7 @@ import TodoBoard from './TodoBoard.vue';
 import TodoTree from './TodoTree.vue';
 import TodoFilterButton from './TodoFilterButton.vue';
 import QuickAddModal from './QuickAddModal.vue';
-import TodoDetailModal, { type TodoForm } from './TodoDetailModal.vue';
+import TodoDetailModal from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
 import { confirmDestructive, notify } from '../../prompts';
 import { membersQuery } from '../../queries';
@@ -25,8 +25,9 @@ import { askNotificationPermission, isPushEnabled, resendPushSubscription, subsc
 import {
   changeTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
 } from '../../api/todos';
-import { accessOf, createTopLevelTodo, MISPLACED_ASSIGNEE, type TodoDraft } from './todoAccess';
+import { accessOf, MISPLACED_ASSIGNEE } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
+import type { TodoForm } from './todoForm';
 import { childrenByParent, groupByDue, groupByStatus } from './todoGroups';
 import { recurrenceOf, sameRecurrence } from './todoRepeat';
 import { useTodoView, VIEWS } from './todoView';
@@ -62,8 +63,6 @@ const PUSH_STEPS = {
 const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const pushFailure = ref('');
 const quickAdding = ref(false);
-/** The new top-level todo the detail sheet goes on with, or null while it holds none. */
-const draft = ref<TodoDraft | null>(null);
 /** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
 const openedTodos = ref<Todo[]>([]);
 
@@ -131,40 +130,29 @@ const childrenOf = computed(() => childrenByParent(view.value === 'due' ? [] : s
 
 const groups = computed(() => view.value === 'due' ? groupByDue(shown.value ?? []) : groupByStatus(tops.value));
 
-/** The todo on the detail sheet, or null while it holds a new one. */
+/** The todo on the detail sheet, or null while it is closed. */
 const editedTodo = computed(() => openedTodos.value.at(-1) ?? null);
 
 /** Only a top-level todo sets who may see it; a subtask follows its top-level todo. */
-const topLevel = computed(() => editedTodo.value === null || !!editedTodo.value.access);
+const topLevel = computed(() => !editedTodo.value?.parentId);
 
-const heading = computed(() => {
-  if (!editedTodo.value) return '새 할 일';
-  return topLevel.value ? '할 일' : '하위 할 일';
-});
-
-/** Goes on with what was typed in the quick-add sheet in the detail sheet, where the rest can be filled in. */
-function continueInDetail(typed: TodoDraft) {
-  quickAdding.value = false;
-  draft.value = typed;
-}
+const heading = computed(() => topLevel.value ? '할 일' : '하위 할 일');
 
 /** Leaves the todo on the sheet: back to the one it was opened from, or closing the sheet when there is none. */
 function leaveTodo() {
   openedTodos.value.pop();
-  draft.value = null;
 }
 
 function closeSheet() {
   openedTodos.value = [];
-  draft.value = null;
 }
 
 /** Saves what the sheet holds, then leaves it. */
 const { mutate: save, isPending: saving } = useMutation({
-  mutationFn: submitForm,
+  mutationFn: (form: TodoForm) => saveChanges(editedTodo.value!, form),
   onSuccess: (changed) => {
     if (changed) showInLists(queryClient, changed);
-    notify(editedTodo.value ? '저장했습니다.' : '추가했습니다.', 'success');
+    notify('저장했습니다.', 'success');
     leaveTodo();
   },
   onError: (failure) => notify(failureMessage(failure, {
@@ -175,17 +163,12 @@ const { mutate: save, isPending: saving } = useMutation({
   onSettled: reloadTodos,
 });
 
-/** The changed todo when the sheet edited one, or nothing when it added one or changed nothing. */
-async function submitForm(form: TodoForm): Promise<Todo | void> {
-  if (editedTodo.value) return saveChanges(editedTodo.value, form);
-  await createTopLevelTodo(fieldsOf(form), form);
-}
-
 function reloadTodos() {
   queryClient.invalidateQueries({ queryKey: TODOS_KEY });
 }
 
-async function saveChanges(todo: Todo, form: TodoForm) {
+/** The todo as saved, or nothing when the form changes nothing. */
+async function saveChanges(todo: Todo, form: TodoForm): Promise<Todo | void> {
   const changes = changesOf(todo, form);
   if (changes.length > 0) return changeTodo(todo, changes);
 }
@@ -207,17 +190,6 @@ function changesOf(todo: Todo, form: TodoForm): TodoChange[] {
   }
   if (todo.access && !sameAccess(todo.access, accessOf(form))) changes.push({ type: 'access', access: accessOf(form) });
   return changes;
-}
-
-function fieldsOf(form: TodoForm) {
-  return {
-    title: form.title,
-    description: form.description,
-    priority: form.priority,
-    assigneeId: form.assigneeId || null,
-    due: form.due || null,
-    recurrence: recurrenceOf(form.repeat, form.due),
-  };
 }
 
 function sameAccess(before: TodoAccess, after: TodoAccess): boolean {
@@ -327,14 +299,11 @@ async function turnOnPush() {
     <quick-add-modal
       :open="quickAdding"
       :members="members ?? []"
-      @detail="continueInDetail"
       @close="quickAdding = false"
     />
     <todo-detail-modal
-      :open="editedTodo !== null || draft !== null"
       :heading="heading"
       :todo="editedTodo"
-      :draft="draft"
       :top-level="topLevel"
       :opened-from-parent="openedTodos.length > 1"
       :members="members ?? []"

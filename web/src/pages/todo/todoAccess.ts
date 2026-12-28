@@ -12,9 +12,6 @@ export interface AccessChoice {
   allowedUserIds: string[];
 }
 
-/** What was typed of a new top-level todo in the quick-add sheet, which the detail sheet goes on with. */
-export type TodoDraft = AccessChoice & { title: string };
-
 /** Whether who may see a todo is settled: the whole household, or at least one ticked member. */
 export function isAccessChosen({ visibility, allowedUserIds }: AccessChoice): boolean {
   return visibility === 'HOUSEHOLD' || (visibility === 'RESTRICTED' && allowedUserIds.length > 0);

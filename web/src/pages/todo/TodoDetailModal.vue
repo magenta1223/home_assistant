@@ -2,41 +2,30 @@
 import { computed, reactive, ref, watch } from 'vue';
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonSelect,
-  IonSelectOption, IonTextarea, IonTitle, IonToolbar,
+  IonSelectOption, IonTitle, IonToolbar,
 } from '@ionic/vue';
 import { chevronBack } from 'ionicons/icons';
 import TodoAccessFields from './TodoAccessFields.vue';
+import TodoDescriptionField from './TodoDescriptionField.vue';
+import TodoPlanFields from './TodoPlanFields.vue';
 import TodoRepeatFields from './TodoRepeatFields.vue';
 import TodoSubtasks from './TodoSubtasks.vue';
-import type { Todo, TodoPriority, TodoStatus } from '../../api/todos';
+import type { Todo } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import { confirmDiscard } from '../../prompts';
-import { isAccessChosen, type AccessChoice, type TodoDraft } from './todoAccess';
-import { PRIORITIES, STATUSES } from './todoOptions';
-import { isValidRecurrence, NOT_REPEATING, recurrenceOf, repeatChoiceOf, type RepeatChoice } from './todoRepeat';
-
-/** What the form holds: '' for no assignee or no due date. */
-export interface TodoForm extends AccessChoice {
-  title: string;
-  description: string;
-  status: TodoStatus;
-  priority: TodoPriority;
-  assigneeId: string;
-  due: string;
-  repeat: RepeatChoice;
-}
+import { isAccessChosen } from './todoAccess';
+import { emptyForm, hasValidFields, type TodoForm } from './todoForm';
+import { STATUSES } from './todoOptions';
+import { NOT_REPEATING, repeatChoiceOf } from './todoRepeat';
 
 /**
- * The detail sheet of one todo. [todo] is the one being changed, or null for a new one, which starts from [draft] when
- * there is one; [topLevel] says whether the todo sets who may see it and how it repeats, which only a top-level todo does. It
- * lists the todo's subtasks, each opened in its place with openSubtask; [openedFromParent] offers the way back. Emits the filled form
- * on save.
+ * The detail sheet of [todo], closed while that is null. [topLevel] says whether the todo sets who may see it
+ * and how it repeats, which only a top-level todo does. It lists the todo's subtasks, each opened in its place with
+ * openSubtask; [openedFromParent] offers the way back. Emits the filled form on save.
  */
 const props = defineProps<{
-  open: boolean;
   heading: string;
   todo: Todo | null;
-  draft: TodoDraft | null;
   topLevel: boolean;
   openedFromParent: boolean;
   members: HouseholdMember[];
@@ -50,21 +39,14 @@ const modal = ref<InstanceType<typeof IonModal> | null>(null);
 const content = ref<InstanceType<typeof IonContent> | null>(null);
 const form = reactive<TodoForm>(emptyForm());
 
-watch(() => [props.open, props.todo] as const, ([open]) => {
-  if (!open) return;
-  Object.assign(form, untouchedForm());
-  // A title carried over from quick add is the user's own typing, so closing the sheet asks before dropping it.
-  if (props.draft) form.title = props.draft.title;
+watch(() => props.todo, (todo) => {
+  if (!todo) return;
+  Object.assign(form, formOf(todo));
   content.value?.$el.scrollToTop();
 });
 
-/** The form before the user typed anything: what is stored of the todo, or empty but for the access a draft came with. */
-function untouchedForm(): TodoForm {
-  return props.todo ? formOf(props.todo) : { ...emptyForm(), ...props.draft, title: '' };
-}
-
 async function mayDiscard(): Promise<boolean> {
-  const edited = JSON.stringify(form) !== JSON.stringify(untouchedForm());
+  const edited = JSON.stringify(form) !== JSON.stringify(formOf(props.todo!));
   return !edited || await confirmDiscard();
 }
 
@@ -88,24 +70,7 @@ async function goBack() {
  * Saving needs a title and, for a top-level todo, who may see it, with at least one member when it is restricted. How it
  * repeats must be complete.
  */
-const saveable = computed(() => {
-  const recurrence = recurrenceOf(form.repeat, form.due);
-  return form.title.trim() !== '' && (!props.topLevel || isAccessChosen(form)) && (!recurrence || isValidRecurrence(recurrence));
-});
-
-function emptyForm(): TodoForm {
-  return {
-    title: '',
-    description: '',
-    status: 'TODO',
-    priority: 'NONE',
-    assigneeId: '',
-    due: '',
-    repeat: NOT_REPEATING,
-    visibility: '',
-    allowedUserIds: [],
-  };
-}
+const saveable = computed(() => hasValidFields(form) && (!props.topLevel || isAccessChosen(form)));
 
 function formOf(todo: Todo): TodoForm {
   return {
@@ -123,7 +88,7 @@ function formOf(todo: Todo): TodoForm {
 </script>
 
 <template>
-  <ion-modal ref="modal" :is-open="open" :can-dismiss="canDismiss" @did-dismiss="emit('close')">
+  <ion-modal ref="modal" :is-open="todo !== null" :can-dismiss="canDismiss" @did-dismiss="emit('close')">
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start">
@@ -141,9 +106,7 @@ function formOf(todo: Todo): TodoForm {
         <ion-item>
           <ion-input v-model="form.title" label="제목 (필수)" label-placement="stacked" :maxlength="200" />
         </ion-item>
-        <ion-item>
-          <ion-textarea v-model="form.description" label="설명" label-placement="stacked" :maxlength="4000" auto-grow />
-        </ion-item>
+        <todo-description-field v-model="form.description" />
       </ion-list>
 
       <ion-list inset>
@@ -152,20 +115,7 @@ function formOf(todo: Todo): TodoForm {
             <ion-select-option v-for="option in STATUSES" :key="option.value" :value="option.value">{{ option.name }}</ion-select-option>
           </ion-select>
         </ion-item>
-        <ion-item>
-          <ion-select v-model="form.priority" label="우선순위" interface="popover">
-            <ion-select-option v-for="option in PRIORITIES" :key="option.value" :value="option.value">{{ option.name }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-select v-model="form.assigneeId" label="담당자" interface="popover">
-            <ion-select-option value="">없음</ion-select-option>
-            <ion-select-option v-for="member in members" :key="member.userId" :value="member.userId">{{ member.name }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-input v-model="form.due" label="마감일" type="date" />
-        </ion-item>
+        <todo-plan-fields v-model:priority="form.priority" v-model:assignee-id="form.assigneeId" v-model:due="form.due" :members="members" />
         <todo-repeat-fields v-if="topLevel" v-model="form.repeat" :due="form.due" />
       </ion-list>
 

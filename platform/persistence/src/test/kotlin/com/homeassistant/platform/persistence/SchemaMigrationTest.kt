@@ -17,7 +17,7 @@ class SchemaMigrationTest {
         DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(
-            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"),
+            (1..19).map(Int::toString),
             query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"),
         )
         assertFalse(dir.resolve("backups").exists())

@@ -44,6 +44,11 @@
   }
 }
 
+/* Pulling a page down does not reload it. Chrome takes this from the root element, while Ionic sets it on the body only. */
+html {
+  overscroll-behavior-y: contain;
+}
+
 ion-tab-bar {
   width: min(100% - 24px, 440px);
   height: 62px;

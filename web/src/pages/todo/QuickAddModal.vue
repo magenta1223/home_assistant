@@ -2,13 +2,14 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonList, IonModal, IonNote, IonTitle, IonToolbar,
+  IonButton, IonButtons, IonContent, IonHeader, IonItem, IonList, IonModal, IonNote, IonTitle, IonToolbar,
 } from '@ionic/vue';
 import ActionFailure from '../../layout/ActionFailure.vue';
 import TodoAccessFields from './TodoAccessFields.vue';
 import TodoDescriptionField from './TodoDescriptionField.vue';
 import TodoPlanFields from './TodoPlanFields.vue';
 import TodoRepeatFields from './TodoRepeatFields.vue';
+import TodoTitleField from './TodoTitleField.vue';
 import type { HouseholdMember } from '../../api/household';
 import { failureMessage } from '../../format';
 import { confirmDiscard } from '../../prompts';
@@ -29,7 +30,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const queryClient = useQueryClient();
 const modal = ref<InstanceType<typeof IonModal> | null>(null);
-const titleInput = ref<InstanceType<typeof IonInput> | null>(null);
+const titleField = ref<InstanceType<typeof TodoTitleField> | null>(null);
 const form = reactive<TodoForm>(emptyForm());
 const expanded = ref(false);
 
@@ -85,7 +86,7 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
     :breakpoints="[0, OPENING_BREAKPOINT, 1]"
     :initial-breakpoint="OPENING_BREAKPOINT"
     :can-dismiss="canDismiss"
-    @did-present="titleInput?.$el.setFocus()"
+    @did-present="titleField?.$el.setFocus()"
     @did-dismiss="emit('close')"
   >
     <ion-header>
@@ -100,7 +101,7 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
       <form @submit.prevent="submit">
         <ion-list inset>
           <ion-item>
-            <ion-input ref="titleInput" v-model="form.title" aria-label="제목" placeholder="할 일 제목" :maxlength="200" enterkeyhint="done" />
+            <todo-title-field ref="titleField" v-model="form.title" aria-label="제목" placeholder="할 일 제목" enterkeyhint="done" />
             <ion-button slot="end" type="submit" fill="clear" :disabled="!addable">추가</ion-button>
           </ion-item>
         </ion-list>

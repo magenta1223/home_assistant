@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { IonButton, IonInput, IonItem, IonLabel, IonList, IonListHeader } from '@ionic/vue';
+import { IonButton, IonItem, IonLabel, IonList, IonListHeader } from '@ionic/vue';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
+import TodoTitleField from './TodoTitleField.vue';
 import TodoTree from './TodoTree.vue';
 import type { HouseholdMember } from '../../api/household';
 import { createTodo, findTodoTree, type Todo } from '../../api/todos';
@@ -60,7 +61,7 @@ function submit() {
     />
     <form @submit.prevent="submit">
       <ion-item lines="none">
-        <ion-input v-model="title" aria-label="하위 할 일 제목" placeholder="하위 할 일 추가" :maxlength="200" enterkeyhint="done" />
+        <todo-title-field v-model="title" aria-label="하위 할 일 제목" placeholder="하위 할 일 추가" enterkeyhint="done" />
         <ion-button slot="end" type="submit" fill="clear" :disabled="title.trim() === ''">추가</ion-button>
       </ion-item>
     </form>

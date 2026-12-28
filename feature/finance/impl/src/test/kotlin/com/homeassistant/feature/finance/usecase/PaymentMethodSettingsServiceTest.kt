@@ -3,8 +3,10 @@ package com.homeassistant.feature.finance.usecase
 import com.homeassistant.feature.finance.api.domain.PaymentMethodSetting
 import com.homeassistant.feature.finance.api.domain.RoutingAccount
 import com.homeassistant.feature.finance.api.port.inbound.UnknownPaymentMethodException
+import com.homeassistant.feature.finance.collaborator.SpendingUpdates
 import com.homeassistant.feature.finance.port.outbound.PaymentMethodSettingRepository
 import com.homeassistant.feature.finance.port.outbound.RoutingAccountRepository
+import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UnitOfWork
 import com.homeassistant.sharedkernel.UserId
 import kotlin.test.Test
@@ -15,7 +17,13 @@ import kotlin.test.assertTrue
 class PaymentMethodSettingsServiceTest {
     private val repository = InMemorySettings(mapOf(OWNER to listOf("신용카드", "체크카드")))
     private val routingAccounts = InMemoryRoutingAccounts()
-    private val service = PaymentMethodSettingsService(repository, routingAccounts, RunAtOnce)
+    private val told = mutableListOf<Set<UserId>>()
+    private val service = PaymentMethodSettingsService(
+        repository,
+        routingAccounts,
+        RunAtOnce,
+        SpendingUpdates({ HOUSEHOLD }) { _, viewers -> told += viewers },
+    )
 
     @Test
     fun `settings of payment methods the owner used are stored and listed`() {
@@ -58,6 +66,29 @@ class PaymentMethodSettingsServiceTest {
         assertTrue(routingAccounts.stored.isEmpty())
     }
 
+    @Test
+    fun `the open pages of the owner's household are told of new settings`() {
+        service.save(listOf(PaymentMethodSetting(OWNER, "신용카드", shared = true, alias = null)), routingAccount = null)
+
+        assertEquals(listOf(setOf(OWNER, PARTNER)), told)
+    }
+
+    @Test
+    fun `the open pages of the owner's household are told of a new routing account`() {
+        service.save(emptyList(), RoutingAccount(OWNER, "신용카드"))
+
+        assertEquals(listOf(setOf(OWNER, PARTNER)), told)
+    }
+
+    @Test
+    fun `no page is told of settings that were refused`() {
+        val settings = listOf(PaymentMethodSetting(OWNER, "남의카드", shared = true, alias = null))
+
+        assertFailsWith<UnknownPaymentMethodException> { service.save(settings, routingAccount = null) }
+
+        assertTrue(told.isEmpty())
+    }
+
     /** Knows which payment methods each owner used and keeps their stored settings. */
     private class InMemorySettings(private val used: Map<UserId, List<String>>) : PaymentMethodSettingRepository {
         val stored = linkedMapOf<Pair<UserId, String>, PaymentMethodSetting>()
@@ -93,5 +124,7 @@ class PaymentMethodSettingsServiceTest {
 
     private companion object {
         val OWNER = UserId("member-1")
+        val PARTNER = UserId("member-2")
+        val HOUSEHOLD = listOf(RegisteredUser(OWNER, "김동훈"), RegisteredUser(PARTNER, "홍승민"))
     }
 }

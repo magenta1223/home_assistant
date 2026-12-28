@@ -62,7 +62,7 @@ internal class ApplicationModules(
     val chat = ChatModule(db, identity.households, contextToolUrl, agentTimeout)
 
     /** The household finance ledger. */
-    val finance = FinanceModule(db, identity.households)
+    val finance = FinanceModule(db, identity.households, liveUpdates)
 
     /** Notifications pushed to members' browsers. */
     val notification = NotificationModule(db, webPushSubject)

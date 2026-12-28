@@ -23,7 +23,7 @@ import { useViewActive } from '../../viewActive';
 import { isOutsideHousehold } from '../../api/household';
 import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
-  changeTodo, deleteTodo, findTodoTree, listTodos, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
+  changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
 } from '../../api/todos';
 import { accessOf, MISPLACED_ASSIGNEE } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
@@ -209,6 +209,21 @@ const { mutate: remove, isPending: removing } = useMutation({
   onSettled: reloadTodos,
 });
 
+/** Presses whoever is responsible for a todo to do it, leaving the sheet open. */
+const { mutate: nudge, isPending: nudging } = useMutation({
+  mutationFn: nudgeTodo,
+  onSuccess: () => notify('재촉했습니다.', 'success'),
+  onError: (failure) => {
+    notify(failureMessage(failure, {
+      404: '이 할 일을 볼 수 없습니다.',
+      409: '지금은 재촉할 수 없는 할 일입니다. 다시 열어 확인하세요.',
+      422: '상대가 알림을 켠 기기가 없어 보내지 못했습니다.',
+      429: '방금 재촉했습니다. 5초 뒤에 다시 할 수 있습니다.',
+    }), 'danger');
+    reloadTodos();
+  },
+});
+
 async function confirmRemoval() {
   const { id } = editedTodo.value!;
   if (await confirmDestructive('이 할 일과 그 아래 하위 할 일을 모두 삭제할까요?', '삭제')) remove(id);
@@ -241,7 +256,7 @@ async function turnOnPush() {
       <ion-list v-if="receivesPush === false" inset>
         <ion-list-header><ion-label>알림</ion-label></ion-list-header>
         <ion-item lines="none">
-          <ion-note class="ion-text-wrap">할 일이 맡겨지거나 완료됐을 때, 마감일과 그다음 날에 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
+          <ion-note class="ion-text-wrap">할 일이 맡겨지거나 완료되거나 누가 재촉했을 때, 마감일과 그다음 날에 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
         </ion-item>
         <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
           <ion-label color="primary" class="ion-text-wrap">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
@@ -308,8 +323,10 @@ async function turnOnPush() {
       :opened-from-parent="openedTodos.length > 1"
       :members="members ?? []"
       :busy="saving || removing"
+      :nudging="nudging"
       @save="save"
       @delete="confirmRemoval"
+      @nudge="nudge(editedTodo!.id)"
       @open-subtask="openedTodos.push($event)"
       @back="leaveTodo"
       @close="closeSheet"

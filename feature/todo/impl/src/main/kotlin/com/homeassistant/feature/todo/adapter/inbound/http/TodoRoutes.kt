@@ -200,6 +200,7 @@ private fun Todo.toResponse(requester: UserId, parentTitle: String?, subtasks: S
     recurrence = occurrence?.recurrence?.toMessage(),
     assigneeId = assignee?.value,
     createdBy = createdBy.value,
+    responsibleId = responsible.value,
     createdAt = createdAt.toString(),
     completedAt = completedAt?.toString(),
     access = (placement as? TodoPlacement.TopLevel)?.access?.let {
@@ -300,6 +301,7 @@ private data class TodoResponse(
     val recurrence: RecurrenceMessage? = null,
     val assigneeId: String? = null,
     val createdBy: String,
+    val responsibleId: String,
     val createdAt: String,
     val completedAt: String? = null,
     val access: TodoAccessMessage? = null,

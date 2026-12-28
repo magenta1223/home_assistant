@@ -30,9 +30,13 @@ export interface Todo {
   status: TodoStatus;
   priority: TodoPriority;
   assigneeId?: string;
+  /** Who is to do it: its assignee, or else its creator. */
+  responsibleId: string;
   due?: string;
   recurrence?: Recurrence;
   access?: TodoAccess;
+  /** Whether the caller may nudge whoever is responsible to do it. */
+  nudgeable: boolean;
   /** Which save of the todo this is; a change names the one it was decided on. */
   version: number;
   /** How many of its direct subtasks are done, out of those not canceled, counted by the server. */
@@ -100,6 +104,15 @@ export async function createTodo(fields: TodoFields, placement: TodoPlacement): 
  */
 export function changeTodo({ id, version }: Todo, changes: TodoChange[]): Promise<Todo> {
   return request(`/api/todos/${encodeURIComponent(id)}`, jsonRequest('PATCH', { changes }, { 'If-Match': `"${version}"` }));
+}
+
+/**
+ * Notifies whoever is responsible for a todo that the caller presses them to do it; answers 404 when the caller may not
+ * see it, 409 when it may not be nudged any more, 422 when they receive no notifications, and 429 within five seconds of
+ * the last nudge.
+ */
+export async function nudgeTodo(id: string): Promise<void> {
+  await request(`/api/todos/${encodeURIComponent(id)}/nudges`, { method: 'POST' });
 }
 
 /** Deletes a todo with every subtask under it; answers 403 unless the caller made it or is an admin. */

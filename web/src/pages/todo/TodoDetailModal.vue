@@ -22,7 +22,8 @@ import { NOT_REPEATING, repeatChoiceOf } from './todoRepeat';
 /**
  * The detail sheet of [todo], closed while that is null. [topLevel] says whether the todo sets who may see it
  * and how it repeats, which only a top-level todo does. It lists the todo's subtasks, each opened in its place with
- * openSubtask; [openedFromParent] offers the way back. Emits the filled form on save.
+ * openSubtask; [openedFromParent] offers the way back. Emits the filled form on save, and nudge to press whoever is to do
+ * the todo as it is stored.
  */
 const props = defineProps<{
   heading: string;
@@ -32,9 +33,11 @@ const props = defineProps<{
   members: HouseholdMember[];
   /** A save or a delete is running. */
   busy: boolean;
+  /** A nudge is being sent. */
+  nudging: boolean;
 }>();
 
-const emit = defineEmits<{ save: [form: TodoForm]; delete: []; openSubtask: [todo: Todo]; back: []; close: [] }>();
+const emit = defineEmits<{ save: [form: TodoForm]; delete: []; nudge: []; openSubtask: [todo: Todo]; back: []; close: [] }>();
 
 const modal = ref<InstanceType<typeof IonModal> | null>(null);
 const content = ref<InstanceType<typeof IonContent> | null>(null);
@@ -72,6 +75,12 @@ async function goBack() {
  * repeats must be complete.
  */
 const saveable = computed(() => hasValidFields(form) && (!props.topLevel || isAccessChosen(form)));
+
+/** Who a nudge goes to, or nothing when the user may not nudge or they are no longer in the household. */
+const nudgedMember = computed(() => {
+  const { todo, members } = props;
+  return todo?.nudgeable ? members.find((member) => member.userId === todo.responsibleId) : undefined;
+});
 
 function formOf(todo: Todo): TodoForm {
   return {
@@ -116,7 +125,13 @@ function formOf(todo: Todo): TodoForm {
             <ion-select-option v-for="option in STATUSES" :key="option.value" :value="option.value">{{ option.name }}</ion-select-option>
           </ion-select>
         </ion-item>
-        <todo-plan-fields v-model:priority="form.priority" v-model:assignee-id="form.assigneeId" v-model:due="form.due" :members="members" />
+        <todo-plan-fields v-model:priority="form.priority" v-model:assignee-id="form.assigneeId" v-model:due="form.due" :members="members">
+          <template v-if="nudgedMember" #assignee-action>
+            <ion-button class="nudge" size="small" fill="outline" shape="round" :disabled="busy || nudging" @click="emit('nudge')">
+              {{ form.assigneeId === nudgedMember.userId ? '재촉' : `${nudgedMember.name}님 재촉` }}
+            </ion-button>
+          </template>
+        </todo-plan-fields>
         <todo-repeat-fields v-if="topLevel" v-model="form.repeat" :due="form.due" />
       </ion-list>
 
@@ -140,6 +155,12 @@ function formOf(todo: Todo): TodoForm {
 </template>
 
 <style scoped>
+.nudge {
+  --padding-start: 12px;
+  --padding-end: 12px;
+  margin-inline-end: 8px;
+}
+
 .hint {
   display: block;
   margin: 0 20px 16px;

@@ -241,16 +241,17 @@ class TodoRoutesTest {
     }
 
     @Test
-    fun `a todo tells whether the caller may nudge it`() = testApplication {
+    fun `a todo tells who is responsible for it and whether the caller may nudge them`() = testApplication {
         configure(RecordingTodos())
 
-        val nudgeable = listOf("todo-1", SUBTASK.value).map { id ->
+        val answers = listOf("todo-1", SUBTASK.value).map { id ->
             val body = client.get("/api/todos/$id") { bearerAuth(API_TOKEN) }.bodyAsText()
             val todos = JsonSerializer.json.parseToJsonElement(body).jsonObject.getValue("todos").jsonArray
-            todos.single().jsonObject.getValue("nudgeable").jsonPrimitive.boolean
+            val todo = todos.single().jsonObject
+            todo.getValue("responsibleId").jsonPrimitive.content to todo.getValue("nudgeable").jsonPrimitive.boolean
         }
 
-        assertEquals(listOf(false, true), nudgeable)
+        assertEquals(listOf(OPERATOR.value to false, "seungmin" to true), answers)
     }
 
     /** Asks for [changes], comma-separated, to the todo `todo-1`, sending [ifMatch] as `If-Match` when it is given. */

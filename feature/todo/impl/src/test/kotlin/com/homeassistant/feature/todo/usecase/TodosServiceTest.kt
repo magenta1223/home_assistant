@@ -22,6 +22,7 @@ import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.platform.liveupdate.api.domain.LiveUpdateTopic
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
@@ -40,10 +41,12 @@ import kotlin.test.assertTrue
 
 class TodosServiceTest {
     private val todos = InMemoryTodos(HOUSEHOLDS)
+    private val toldOfTodos = mutableListOf<Set<UserId>>()
     private val service = TodosService(
         todos,
         HOUSEHOLDS,
         AdminsOnly(setOf(DONGHOON)),
+        { topic, viewers -> if (topic == LiveUpdateTopic("todos")) toldOfTodos += viewers },
         ZoneId.of("Asia/Seoul"),
         Clock.fixed(NOW, ZoneOffset.UTC),
     )
@@ -333,6 +336,40 @@ class TodosServiceTest {
         val reopened = changeStatus(room, TodoStatus.TODO)
 
         assertEquals(next.toSet() + reopened, openTodos().toSet())
+    }
+
+    @Test
+    fun `the open pages of the household are told of a todo that was added, changed or deleted`() {
+        val todo = service.create(SEUNGMIN, topLevel("분리수거", AccessControl.HOUSEHOLD))
+        assertEquals(listOf(setOf(SEUNGMIN, DONGHOON)), toldOfTodos)
+
+        service.update(DONGHOON, todo.id, todo.version, listOf(TodoChange.Rename("분리수거 하기")))
+        assertEquals(2, toldOfTodos.size)
+
+        service.delete(SEUNGMIN, todo.id)
+        assertEquals(3, toldOfTodos.size)
+    }
+
+    @Test
+    fun `whoever can no longer see a todo is told too, so that it leaves their page`() {
+        val todo = service.create(SEUNGMIN, topLevel("선물 준비", AccessControl.HOUSEHOLD))
+
+        service.update(SEUNGMIN, todo.id, todo.version, listOf(TodoChange.ChangeAccess(ONLY_SEUNGMIN)))
+
+        assertEquals(setOf(SEUNGMIN, DONGHOON), toldOfTodos.last())
+    }
+
+    @Test
+    fun `no page is told of a change that was refused`() {
+        val todo = service.create(DONGHOON, topLevel("장보기", AccessControl.HOUSEHOLD))
+        val toldBefore = toldOfTodos.toList()
+
+        assertFailsWith<TodoChangedConcurrentlyException> {
+            service.update(SEUNGMIN, todo.id, todo.version + 1, listOf(TodoChange.Rename("장보기 하기")))
+        }
+        assertFailsWith<PermissionDeniedException> { service.delete(SEUNGMIN, todo.id) }
+
+        assertEquals(toldBefore, toldOfTodos)
     }
 
     private fun openTodos(): List<Todo> =

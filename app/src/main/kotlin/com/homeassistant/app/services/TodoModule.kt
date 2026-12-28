@@ -10,6 +10,7 @@ import com.homeassistant.feature.todo.adapter.outbound.persistence.TodoRepositor
 import com.homeassistant.feature.todo.usecase.NudgeTodoService
 import com.homeassistant.feature.todo.usecase.RemindDueTodosService
 import com.homeassistant.feature.todo.usecase.TodosService
+import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.platform.persistence.SqliteDatabases
@@ -17,13 +18,14 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * Assembles the household todos kept in [db], which tell of their changes through [enqueueNotifications] and ask
- * [pushSubscriptions] who can be told.
+ * Assembles the household todos kept in [db], which notify members of changes through [enqueueNotifications], asking
+ * [pushSubscriptions] who can be told, and open pages through [publishLiveUpdate].
  */
 internal class TodoModule(
     db: SqliteDatabases,
     enqueueNotifications: EnqueueNotifications,
     pushSubscriptions: PushSubscriptions,
+    publishLiveUpdate: PublishLiveUpdate,
     households: Households,
     memberships: HouseholdMemberships,
 ) {
@@ -35,6 +37,7 @@ internal class TodoModule(
         repository,
         householdMembers,
         IdentityPermissionPolicy(memberships),
+        publishLiveUpdate,
         HOUSEHOLD_ZONE,
     )
 

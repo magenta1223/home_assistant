@@ -71,6 +71,7 @@ internal class ApplicationModules(
         db,
         notification.enqueueNotifications,
         notification.pushSubscriptions,
+        liveUpdates,
         identity.households,
         identity.households,
     )

@@ -24,6 +24,8 @@ import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
+import com.homeassistant.platform.liveupdate.api.domain.LiveUpdateTopic
+import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
@@ -39,12 +41,13 @@ import java.time.ZoneId
  * Keeps the todos of each household in [todos], telling a member with a notification when someone else hands them a
  * todo or finishes one they created. Who is in a household is read from [householdMembers] when asked, and
  * [permissions] tells who may change the access of, or delete, todos they did not create. A todo is closed on the day
- * it is in [zone].
+ * it is in [zone]. The household's open pages are told through [publishLiveUpdate] that todos changed, but not which.
  */
 class TodosService(
     private val todos: TodoRepository,
     private val householdMembers: HouseholdMembers,
     private val permissions: PermissionPolicy,
+    private val publishLiveUpdate: PublishLiveUpdate,
     zone: ZoneId,
     private val clock: Clock = Clock.systemUTC(),
 ) : Todos {
@@ -67,8 +70,10 @@ class TodosService(
             version = 0,
             occurrence = draft.recurrence?.startingOn(draft.due),
         )
-        draft.assignee?.let { requireCanSee(it, accessOf(todo, requester), memberIdsOf(requester)) }
+        val members = memberIdsOf(requester)
+        draft.assignee?.let { requireCanSee(it, accessOf(todo, requester), members) }
         return todos.save(todo, assignmentNotifications(todo, previousAssignee = null, requester))
+            .also { publishLiveUpdate.publish(TODOS, members) }
     }
 
     override fun find(requester: UserId, search: TodoSearch): List<Todo> =
@@ -107,12 +112,14 @@ class TodosService(
             assignmentNotifications(changed, current.assignee, requester) +
                 completionNotifications(current, changed, requester, access, members),
             rounds.changesAfter(current, changed, viewerOf(requester), now),
-        )
+        ).also { publishLiveUpdate.publish(TODOS, members) }
     }
 
     override fun delete(requester: UserId, id: TodoId) {
         requireMayManage(requester, requireVisible(id, requester))
+        val members = memberIdsOf(requester)
         todos.deleteSubtree(id)
+        publishLiveUpdate.publish(TODOS, members)
     }
 
     override fun findAssignableMembers(requester: UserId): List<RegisteredUser> = householdMembers.findMembersOf(requester)
@@ -222,4 +229,8 @@ class TodosService(
 
     private fun memberIdsOf(userId: UserId): Set<UserId> =
         householdMembers.findMembersOf(userId).mapTo(hashSetOf(), RegisteredUser::userId)
+
+    private companion object {
+        val TODOS = LiveUpdateTopic("todos")
+    }
 }

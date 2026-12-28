@@ -59,6 +59,14 @@ watch(() => props.open, (open) => {
   reset();
 });
 
+/**
+ * Focuses the title as the sheet starts to rise, so the keyboard rises with it. Ionic keeps the sheet hidden, where nothing
+ * can be focused, until just after it says the sheet will present.
+ */
+function focusTitle() {
+  requestAnimationFrame(() => titleField.value?.$el.setFocus());
+}
+
 /** Whether the user filled in anything besides who may see the todo, which carries over from the last one. */
 function isFilledIn(): boolean {
   const filled = fieldsOf({ ...form, title: form.title.trim() });
@@ -86,7 +94,7 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
     :breakpoints="[0, OPENING_BREAKPOINT, 1]"
     :initial-breakpoint="OPENING_BREAKPOINT"
     :can-dismiss="canDismiss"
-    @did-present="titleField?.$el.setFocus()"
+    @will-present="focusTitle"
     @did-dismiss="emit('close')"
   >
     <ion-header>

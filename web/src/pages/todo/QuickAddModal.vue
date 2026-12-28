@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonItem, IonList, IonModal, IonNote, IonTitle, IonToolbar,
@@ -22,7 +22,8 @@ const OPENING_BREAKPOINT = 0.55;
 
 /**
  * The sheet that adds top-level todos, seen by whoever the last one was. It opens partway, for adding by title alone, and
- * pulled up it shows the rest of the form. It stays open after each todo, so several can be added in a row.
+ * shows the rest of the form once its handle is pulled up or tapped. The 추가 button adds one todo and closes the sheet; Enter
+ * in the title keeps it open, so several can be added in a row.
  */
 const props = defineProps<{ open: boolean; members: HouseholdMember[] }>();
 
@@ -32,14 +33,11 @@ const queryClient = useQueryClient();
 const modal = ref<InstanceType<typeof IonModal> | null>(null);
 const titleField = ref<InstanceType<typeof TodoTitleField> | null>(null);
 const form = reactive<TodoForm>(emptyForm());
-const expanded = ref(false);
 
-// Ionic's Vue component does not pass this event on to a listener in the template.
-onMounted(() => modal.value!.$el.addEventListener('ionBreakpointDidChange', (event: CustomEvent<{ breakpoint: number }>) => {
-  expanded.value = event.detail.breakpoint === 1;
-}));
+/** The todo the 추가 button adds is being saved. */
+const saving = ref(false);
 
-const addable = computed(() => hasValidFields(form) && isAccessChosen(form));
+const addable = computed(() => !saving.value && hasValidFields(form) && isAccessChosen(form));
 
 // A toast would cover the sheet, which is at the bottom too, so the sheet itself tells how adding went.
 const { mutate: add, data: addedTitle, error, reset } = useMutation({
@@ -55,7 +53,6 @@ const { mutate: add, data: addedTitle, error, reset } = useMutation({
 watch(() => props.open, (open) => {
   if (!open) return;
   Object.assign(form, emptyForm(), lastAccessChoice(props.members));
-  expanded.value = false;
   reset();
 });
 
@@ -73,17 +70,27 @@ function isFilledIn(): boolean {
   return JSON.stringify(filled) !== JSON.stringify(fieldsOf(emptyForm()));
 }
 
+/** Adds the filled-in todo and closes the sheet once it is saved. A todo that could not be saved stays filled in. */
+function addAndClose() {
+  if (!addable.value) return;
+  saving.value = true;
+  add({ ...form }, { onSuccess: () => emit('close'), onSettled: () => { saving.value = false; } });
+}
+
 /** Adds the filled-in todo and clears the form at once, ready for the next one seen by the same members. */
-function submit() {
+function addAndContinue() {
   if (!addable.value) return;
   const { visibility, allowedUserIds } = form;
   add({ ...form });
   Object.assign(form, emptyForm(), { visibility, allowedUserIds });
 }
 
-/** The user closing the sheet is asked first when a todo is filled in; the page closing it has no role. */
+/**
+ * The user closing the sheet is refused while the 추가 button's todo is being saved, and asked first when a todo is filled in;
+ * the page closing it has no role.
+ */
 async function canDismiss(_: unknown, role?: string): Promise<boolean> {
-  return role === undefined || !isFilledIn() || await confirmDiscard();
+  return role === undefined || (!saving.value && (!isFilledIn() || await confirmDiscard()));
 }
 </script>
 
@@ -93,24 +100,27 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
     :is-open="open"
     :breakpoints="[0, OPENING_BREAKPOINT, 1]"
     :initial-breakpoint="OPENING_BREAKPOINT"
+    handle-behavior="cycle"
     :can-dismiss="canDismiss"
     @will-present="focusTitle"
     @did-dismiss="emit('close')"
   >
     <ion-header>
       <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-button @click="modal?.$el.dismiss(undefined, 'cancel')">취소</ion-button>
+        </ion-buttons>
         <ion-title>새 할 일</ion-title>
-        <ion-buttons v-if="!expanded" slot="end">
-          <ion-button @click="modal?.$el.setCurrentBreakpoint(1)">자세히</ion-button>
+        <ion-buttons slot="end">
+          <ion-button strong :disabled="!addable" @click="addAndClose">추가</ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <form @submit.prevent="submit">
+      <form @submit.prevent="addAndContinue">
         <ion-list inset>
           <ion-item>
             <todo-title-field ref="titleField" v-model="form.title" aria-label="제목" placeholder="할 일 제목" enterkeyhint="done" />
-            <ion-button slot="end" type="submit" fill="clear" :disabled="!addable">추가</ion-button>
           </ion-item>
         </ion-list>
         <ion-note v-if="addedTitle" class="added" role="status">“{{ addedTitle }}” 추가했습니다.</ion-note>

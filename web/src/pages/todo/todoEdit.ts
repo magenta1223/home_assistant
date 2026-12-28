@@ -56,6 +56,14 @@ export function useTodoEdit() {
   };
 }
 
+/**
+ * Reads the todo lists again after someone changed a todo. While an edit is being saved they are left alone, since they
+ * would show it undone; the edit reads them again once it is saved.
+ */
+export function reloadTodos(queryClient: QueryClient) {
+  if (queryClient.isMutating({ mutationKey: EDIT_KEY }) === 0) queryClient.invalidateQueries({ queryKey: TODOS_KEY });
+}
+
 /** Puts [changed] in every list that holds the todo, so opening it again before they reload edits its latest version. */
 export function showInLists(queryClient: QueryClient, changed: Todo) {
   queryClient.setQueriesData<Todo[]>(

@@ -18,6 +18,12 @@ export const queryClient = new QueryClient({
   },
 });
 
+/** What the key of every query of spending starts with. */
+export const SPENDING_KEY = ['spending'];
+
+/** The key of the user's latest imports. */
+export const IMPORT_JOBS_KEY = ['importJobs'];
+
 /** The login session of this device, or null when it is not logged in; an admin changing the user's role changes it too. */
 export const sessionQuery = queryOptions({
   queryKey: ['session'],

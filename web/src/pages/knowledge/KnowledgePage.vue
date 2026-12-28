@@ -14,12 +14,11 @@ import { readKakaoExport } from './exportFile';
 import { takeAwaitedKakaoImport } from './kakaoImportRequest';
 import { takeSharedKakaoExport } from './sharedKakaoExport';
 import { dateTime, failureMessage } from '../../format';
+import { IMPORT_JOBS_KEY } from '../../queries';
 import { useViewActive } from '../../viewActive';
 import { HttpError } from '../../api/http';
 import { isOutsideHousehold } from '../../api/household';
 import { findRecentImportJobs, submitKakaoImport, type ImportJob, type KakaoImport } from '../../api/knowledge';
-
-const JOB_POLL_MILLIS = 3000;
 
 const SUBMIT_FAILURES: Record<number, string> = {
   400: '대화를 저장하지 못했습니다. 카카오톡에서 내보낸 대화인지, 볼 수 있는 사람이 가족인지 확인하고 다시 가져오세요.',
@@ -35,11 +34,10 @@ const openModal = ref<'kakao' | 'banksalad' | null>(null);
 /** Why the last shared export was not sent to the server; empty when it was. */
 const rejection = ref('');
 
-/** The latest imports of the user, asked again while the page is open until none is waiting or being analyzed. */
+/** The latest imports of the user. */
 const jobsQuery = queryOptions({
-  queryKey: ['importJobs'],
+  queryKey: IMPORT_JOBS_KEY,
   queryFn: ({ signal }) => findRecentImportJobs(signal),
-  refetchInterval: ({ state }) => state.data?.some(isUnfinished) ? JOB_POLL_MILLIS : false,
 });
 const { data: jobs, error: jobsError, refetch: reloadJobs } = useQuery({ ...jobsQuery, enabled: active });
 
@@ -87,10 +85,6 @@ async function awaitedImportOf(file: File): Promise<KakaoImport> {
     allowedUserIds: householdVisible ? [] : request.allowedUserIds,
     text: await readKakaoExport(file),
   };
-}
-
-function isUnfinished(job: ImportJob): boolean {
-  return job.status === 'PENDING' || job.status === 'PROCESSING';
 }
 
 function stateOf(job: ImportJob): string {

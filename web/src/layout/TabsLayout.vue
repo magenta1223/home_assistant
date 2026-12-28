@@ -2,6 +2,7 @@
 import { IonIcon, IonLabel, IonPage, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/vue';
 import { cardOutline, chatbubbleOutline, checkmarkCircleOutline, downloadOutline, peopleOutline } from 'ionicons/icons';
 import { isExporterAppAvailable } from '../exporterApp';
+import { useLiveUpdates } from '../liveUpdates';
 
 /**
  * The main features, one tab each, in the order the tab bar shows them. Importing starts in the phone's exporter app, so
@@ -14,6 +15,8 @@ const FEATURES = [
   { path: '/family', name: '가족', icon: peopleOutline },
   ...(isExporterAppAvailable() ? [{ path: '/knowledge', name: '가져오기', icon: downloadOutline }] : []),
 ];
+
+useLiveUpdates();
 </script>
 
 <template>

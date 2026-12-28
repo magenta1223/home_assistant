@@ -10,6 +10,7 @@ import MoneyGroup from './MoneyGroup.vue';
 import TransactionRow from './TransactionRow.vue';
 import { failureMessage, money } from '../../format';
 import { isOutsideHousehold } from '../../api/household';
+import { SPENDING_KEY } from '../../queries';
 import { useViewActive } from '../../viewActive';
 import {
   findMonthlyRoutingFlow, findMonthlySpending, type MemberRoutingFlow, type RoutingFlowGroup, type SpendingGroup,
@@ -28,7 +29,7 @@ const view = ref<View>('category');
  * to load, and carries the choice it answers, so the page never shows one choice's figures as another's.
  */
 const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
-  queryKey: ['spending', scope, view],
+  queryKey: [...SPENDING_KEY, scope, view],
   queryFn: ({ signal }) => loadMonth(scope.value, view.value, signal),
   placeholderData: keepPreviousData,
   enabled: useViewActive(),

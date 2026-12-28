@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 import { VueDraggable, type SortableEvent } from 'vue-draggable-plus';
 import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonPopover } from '@ionic/vue';
 import { ellipsisHorizontal } from 'ionicons/icons';
@@ -19,15 +19,20 @@ const emit = defineEmits<{ open: [todo: Todo] }>();
 
 const { editTodo, isEditing } = useTodoEdit();
 const dragging = ref(false);
+/** The todos on the board. While a card is dragged they stay as they are, since drawing the cards again would drop it. */
+const shownTodos = shallowRef(props.todos);
+watch([() => props.todos, dragging], () => {
+  if (!dragging.value) shownTodos.value = props.todos;
+});
 const menu = ref<{ todo: Todo; openedBy: Event } | null>(null);
 
 function todosIn(status: TodoStatus): Todo[] {
-  return props.todos.filter((todo) => todo.status === status);
+  return shownTodos.value.filter((todo) => todo.status === status);
 }
 
 /** Moves the dropped card's todo; the card follows once the lists hold the change, and stays put when it is not saved. */
 function drop({ item }: SortableEvent, status: TodoStatus) {
-  editTodo(props.todos.find((todo) => todo.id === item.dataset.id)!, { status });
+  editTodo(shownTodos.value.find((todo) => todo.id === item.dataset.id)!, { status });
 }
 
 function moveFromMenu(status: TodoStatus) {

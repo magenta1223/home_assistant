@@ -1,8 +1,6 @@
 package com.homeassistant.app.http
 
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
-import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
-import com.homeassistant.sharedkernel.UserId
+import com.homeassistant.app.serveAppRoutes
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
@@ -21,27 +19,7 @@ import kotlin.test.assertTrue
 class StaticPagesTest {
     @Test
     fun `every page is served by the web app document`() = testApplication {
-        application {
-            configureRoutes(
-                unusedAnalysis,
-                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds(),
-                authentication = UnusedAuthentication,
-                importFinanceTransactions = UnusedFinanceImport,
-                findMonthlySpending = UnusedMonthlySpending,
-                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-                paymentMethodSettings = UnusedPaymentMethodSettings,
-                routingAccounts = UnusedRoutingAccounts,
-                importBacklog = UnusedImportBacklog,
-                chat = UnusedChat,
-                contextAccess = UnusedContextAccess,
-                searchMemory = UnusedSearchMemory,
-                findTransactions = UnusedFindTransactions,
-                todos = UnusedTodos,
-                nudgeTodo = UnusedNudgeTodo,
-                pushSubscriptions = UnusedPushSubscriptions,
-            )
-        }
+        application { serveAppRoutes() }
 
         for (path in listOf("/login", "/conversation", "/finance", "/todo", "/family", "/knowledge", "/admin")) {
             val page = client.get(path)
@@ -59,27 +37,7 @@ class StaticPagesTest {
 
     @Test
     fun `classpath files outside the static folder are not served`() = testApplication {
-        application {
-            configureRoutes(
-                unusedAnalysis,
-                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds(),
-                authentication = UnusedAuthentication,
-                importFinanceTransactions = UnusedFinanceImport,
-                findMonthlySpending = UnusedMonthlySpending,
-                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-                paymentMethodSettings = UnusedPaymentMethodSettings,
-                routingAccounts = UnusedRoutingAccounts,
-                importBacklog = UnusedImportBacklog,
-                chat = UnusedChat,
-                contextAccess = UnusedContextAccess,
-                searchMemory = UnusedSearchMemory,
-                findTransactions = UnusedFindTransactions,
-                todos = UnusedTodos,
-                nudgeTodo = UnusedNudgeTodo,
-                pushSubscriptions = UnusedPushSubscriptions,
-            )
-        }
+        application { serveAppRoutes() }
 
         for (path in listOf(
             "/com/homeassistant/adapter/inbound/http/AppRoutesKt.class",
@@ -91,54 +49,14 @@ class StaticPagesTest {
 
     @Test
     fun `episode answers are not exposed over HTTP`() = testApplication {
-        application {
-            configureRoutes(
-                unusedAnalysis,
-                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds(),
-                authentication = UnusedAuthentication,
-                importFinanceTransactions = UnusedFinanceImport,
-                findMonthlySpending = UnusedMonthlySpending,
-                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-                paymentMethodSettings = UnusedPaymentMethodSettings,
-                routingAccounts = UnusedRoutingAccounts,
-                importBacklog = UnusedImportBacklog,
-                chat = UnusedChat,
-                contextAccess = UnusedContextAccess,
-                searchMemory = UnusedSearchMemory,
-                findTransactions = UnusedFindTransactions,
-                todos = UnusedTodos,
-                nudgeTodo = UnusedNudgeTodo,
-                pushSubscriptions = UnusedPushSubscriptions,
-            )
-        }
+        application { serveAppRoutes() }
 
         assertEquals(HttpStatusCode.NotFound, client.post("/api/episodes/answer").status)
     }
 
     @Test
     fun `the bare address leads to the conversation page`() = testApplication {
-        application {
-            configureRoutes(
-                unusedAnalysis,
-                householdMemberships = EVERYONE_IN_A_HOUSEHOLD,
-                households = FixedHouseholds(),
-                authentication = UnusedAuthentication,
-                importFinanceTransactions = UnusedFinanceImport,
-                findMonthlySpending = UnusedMonthlySpending,
-                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-                paymentMethodSettings = UnusedPaymentMethodSettings,
-                routingAccounts = UnusedRoutingAccounts,
-                importBacklog = UnusedImportBacklog,
-                chat = UnusedChat,
-                contextAccess = UnusedContextAccess,
-                searchMemory = UnusedSearchMemory,
-                findTransactions = UnusedFindTransactions,
-                todos = UnusedTodos,
-                nudgeTodo = UnusedNudgeTodo,
-                pushSubscriptions = UnusedPushSubscriptions,
-            )
-        }
+        application { serveAppRoutes() }
         val client = createClient { followRedirects = false }
 
         val response = client.get("/")
@@ -146,14 +64,6 @@ class StaticPagesTest {
         assertEquals(HttpStatusCode.Found, response.status)
         assertEquals("/conversation", response.headers[HttpHeaders.Location])
     }
-
-    private val unusedAnalysis = object : SourceImport {
-        override fun submit(request: SourceImportRequest) = error("unused")
-        override fun findRecentJobs(userId: UserId) = error("unused")
-    }
 }
 
 private val BUNDLE = Regex("/app/[^\"]+")
-
-/** Every caller of these tests is in a household. */
-private val EVERYONE_IN_A_HOUSEHOLD = FixedHouseholdMemberships { true }

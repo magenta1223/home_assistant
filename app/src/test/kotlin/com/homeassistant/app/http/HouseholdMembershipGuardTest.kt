@@ -1,15 +1,15 @@
 package com.homeassistant.app.http
 
+import com.homeassistant.app.serveAppRoutes
 import com.homeassistant.feature.identity.adapter.inbound.http.HTTP_SESSION_ROUTE
-import com.homeassistant.feature.identity.api.domain.HouseholdMember
-import com.homeassistant.feature.identity.api.domain.HouseholdRole
+import com.homeassistant.feature.identity.api.domain.Permission
+import com.homeassistant.feature.identity.api.port.inbound.HouseholdMemberships
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobReport
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
-import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HttpApiKeyConfig
-import com.homeassistant.sharedkernel.RegisteredUser
+import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -18,9 +18,6 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.serialization.kotlinx.json.json
-import io.ktor.server.application.install
-import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
@@ -72,26 +69,10 @@ class HouseholdMembershipGuardTest {
 
     private fun ApplicationTestBuilder.serveRoutes() {
         application {
-            install(ContentNegotiation) { json(JsonSerializer.json) }
-            configureRoutes(
+            serveAppRoutes(
                 sourceImport = EmptySourceImport,
                 householdMemberships = FixedHouseholdMemberships { it in householdMembers },
                 httpApiKeys = mapOf(HttpApiKeyConfig.hash(API_TOKEN) to OPERATOR),
-                households = FixedHouseholds { listOf(HouseholdMember(RegisteredUser(it, "운영자"), HouseholdRole.ADMIN)) },
-                authentication = UnusedAuthentication,
-                importFinanceTransactions = UnusedFinanceImport,
-                findMonthlySpending = UnusedMonthlySpending,
-                findMonthlyRoutingFlow = UnusedMonthlyRoutingFlow,
-                paymentMethodSettings = UnusedPaymentMethodSettings,
-                routingAccounts = UnusedRoutingAccounts,
-                importBacklog = UnusedImportBacklog,
-                chat = UnusedChat,
-                contextAccess = UnusedContextAccess,
-                searchMemory = UnusedSearchMemory,
-                findTransactions = UnusedFindTransactions,
-                todos = UnusedTodos,
-                nudgeTodo = UnusedNudgeTodo,
-                pushSubscriptions = UnusedPushSubscriptions,
             )
         }
     }
@@ -100,6 +81,14 @@ class HouseholdMembershipGuardTest {
     private object EmptySourceImport : SourceImport {
         override fun submit(request: SourceImportRequest): SourceImportSubmissionResult = error("unused")
         override fun findRecentJobs(userId: UserId): List<SourceImportJobReport> = emptyList()
+    }
+
+    /** Puts the users [isMember] accepts in one household, none of them granted anything. */
+    private class FixedHouseholdMemberships(private val isMember: (UserId) -> Boolean) : HouseholdMemberships {
+        override fun householdOf(userId: UserId): HouseholdId? =
+            if (isMember(userId)) HouseholdId("household") else null
+
+        override fun isGranted(userId: UserId, permission: Permission): Boolean = false
     }
 
     private companion object {

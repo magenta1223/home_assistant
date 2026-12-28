@@ -1,8 +1,9 @@
 package com.homeassistant.app.services
 
+import com.homeassistant.app.unused
 import com.homeassistant.platform.runtime.AbstractRuntime
+import com.homeassistant.platform.runtime.Runtime
 import com.homeassistant.platform.runtime.RuntimeState
-import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -13,30 +14,11 @@ class ApplicationServicesTest {
     @Test
     fun `starts runtimes in order and stops them in reverse order`() {
         val events = mutableListOf<String>()
-        val services = ApplicationServices(
-            sourceImport = unused(),
-            householdMemberships = unused(),
-            importBacklog = unused(),
-            authentication = unused(),
-            chat = unused(),
-            importFinanceTransactions = unused(),
-            findMonthlySpending = unused(),
-            findMonthlyRoutingFlow = unused(),
-            paymentMethodSettings = unused(),
-            routingAccounts = unused(),
-            households = unused(),
-            contextAccess = unused(),
-            searchMemory = unused(),
-            findTransactions = unused(),
-            todos = unused(),
-            nudgeTodo = unused(),
-            pushSubscriptions = unused(),
-            runtimes = listOf(
-                RecordingRuntime("embedding", events),
-                RecordingRuntime("chat", events),
-                RecordingRuntime("assignment", events),
-                RecordingRuntime("expiry", events),
-            ),
+        val services = servicesWith(
+            RecordingRuntime("embedding", events),
+            RecordingRuntime("chat", events),
+            RecordingRuntime("assignment", events),
+            RecordingRuntime("expiry", events),
         )
 
         assertFalse(services.isReady)
@@ -64,28 +46,9 @@ class ApplicationServicesTest {
     fun `stops remaining runtimes when one fails to stop`() {
         val events = mutableListOf<String>()
         val embedding = RecordingRuntime("embedding", events)
-        val services = ApplicationServices(
-            sourceImport = unused(),
-            householdMemberships = unused(),
-            importBacklog = unused(),
-            authentication = unused(),
-            chat = unused(),
-            importFinanceTransactions = unused(),
-            findMonthlySpending = unused(),
-            findMonthlyRoutingFlow = unused(),
-            paymentMethodSettings = unused(),
-            routingAccounts = unused(),
-            households = unused(),
-            contextAccess = unused(),
-            searchMemory = unused(),
-            findTransactions = unused(),
-            todos = unused(),
-            nudgeTodo = unused(),
-            pushSubscriptions = unused(),
-            runtimes = listOf(
-                embedding,
-                RecordingRuntime("expiry", events, stopFailure = IllegalStateException("stop failed")),
-            ),
+        val services = servicesWith(
+            embedding,
+            RecordingRuntime("expiry", events, stopFailure = IllegalStateException("stop failed")),
         )
         services.start()
 
@@ -98,11 +61,27 @@ class ApplicationServicesTest {
         assertEquals(RuntimeState.TERMINATED, embedding.state)
     }
 
-    /** An implementation of [T] whose every call fails; the runtimes under test never call it. */
-    private inline fun <reified T : Any> unused(): T =
-        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
-            error("unused: ${method.name}")
-        } as T
+    /** Services managing [runtimes], in the order given; the runtimes never reach a use case. */
+    private fun servicesWith(vararg runtimes: Runtime) = ApplicationServices(
+        sourceImport = unused(),
+        householdMemberships = unused(),
+        importBacklog = unused(),
+        authentication = unused(),
+        chat = unused(),
+        importFinanceTransactions = unused(),
+        findMonthlySpending = unused(),
+        findMonthlyRoutingFlow = unused(),
+        paymentMethodSettings = unused(),
+        routingAccounts = unused(),
+        households = unused(),
+        contextAccess = unused(),
+        searchMemory = unused(),
+        findTransactions = unused(),
+        todos = unused(),
+        nudgeTodo = unused(),
+        pushSubscriptions = unused(),
+        runtimes = runtimes.asList(),
+    )
 
     private class RecordingRuntime(
         private val name: String,

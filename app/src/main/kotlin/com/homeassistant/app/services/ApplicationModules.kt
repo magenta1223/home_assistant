@@ -55,6 +55,7 @@ internal class ApplicationModules(
         identity.households,
         identity.households,
         listOf(memory.sourceRecordsStored),
+        liveUpdates,
     )
 
     /** Memory-backed conversations. */

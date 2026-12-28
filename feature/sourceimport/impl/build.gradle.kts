@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(project(":feature:sourceimport:api"))
     implementation(project(":feature:identity:api"))
+    implementation(project(":platform:liveupdate:api"))
     implementation(project(":platform:llm"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))

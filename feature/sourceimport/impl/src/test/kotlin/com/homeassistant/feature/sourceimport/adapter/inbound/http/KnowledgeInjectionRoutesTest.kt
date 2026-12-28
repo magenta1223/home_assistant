@@ -110,7 +110,14 @@ class KnowledgeInjectionRoutesTest {
 
     @Test
     fun `importing records that were all stored before answers conflict with the stored count`() = testApplication {
-        serveRoutes(SourceImportService(AlreadyStoredSourceRecords(), UnusedJobQueue(), OperatorHousehold))
+        serveRoutes(
+            SourceImportService(
+                AlreadyStoredSourceRecords(),
+                UnusedJobQueue(),
+                OperatorHousehold,
+                publishLiveUpdate = { _, _ -> error("unused") },
+            ),
+        )
 
         val response = client.post(ROUTE_KNOWLEDGE_IMPORT_ANALYZE) {
             bearerAuth(API_TOKEN)

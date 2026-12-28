@@ -20,6 +20,8 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInter
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
+import com.homeassistant.platform.liveupdate.api.domain.LiveUpdateTopic
+import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
@@ -201,10 +203,45 @@ class SourceImportIntegrationTest {
         assertTrue(worker(db).analyzeReadyJobs().isEmpty())
     }
 
-    private fun submission(db: SqliteDatabases) = SourceImportService(
+    @Test
+    fun `the submitter's open pages are told when a job is queued, starts and completes`() = withDatabase { db ->
+        val shown = mutableListOf<SourceImportJobStatus>()
+        val showAgain = PublishLiveUpdate { topic, viewers ->
+            assertEquals(LiveUpdateTopic("import-jobs") to setOf(USER_ID), topic to viewers)
+            shown += submission(db).findRecentJobs(USER_ID).single().status
+        }
+
+        submission(db, showAgain).submit(request("a"))
+        worker(db, publishLiveUpdate = showAgain).analyzeReadyJobs()
+
+        assertEquals(
+            listOf(SourceImportJobStatus.PENDING, SourceImportJobStatus.PROCESSING, SourceImportJobStatus.COMPLETED),
+            shown,
+        )
+    }
+
+    @Test
+    fun `the submitter's open pages are told when a job fails`() = withDatabase { db ->
+        submission(db).submit(request("a"))
+        val shown = mutableListOf<SourceImportJobStatus>()
+
+        worker(
+            db,
+            listener = { error("memory unavailable") },
+            publishLiveUpdate = { _, _ -> shown += submission(db).findRecentJobs(USER_ID).single().status },
+        ).analyzeReadyJobs()
+
+        assertEquals(listOf(SourceImportJobStatus.PROCESSING, SourceImportJobStatus.FAILED), shown)
+    }
+
+    private fun submission(
+        db: SqliteDatabases,
+        publishLiveUpdate: PublishLiveUpdate = PublishLiveUpdate { _, _ -> },
+    ) = SourceImportService(
         sourceRecords = SourceRecordRepositoryImpl(db),
         jobs = SourceImportJobQueueRepository(db),
         household = HomeMembers,
+        publishLiveUpdate = publishLiveUpdate,
     )
 
     private fun backlog(db: SqliteDatabases) = HouseholdImportBacklogService(
@@ -226,11 +263,13 @@ class SourceImportIntegrationTest {
         interpreter: SourceReferenceInterpreter = SourceReferenceInterpreter { error("no reference expected") },
         listener: SourceRecordsStoredListener = SourceRecordsStoredListener {},
         retryDelayMillis: Long = 60_000L,
+        publishLiveUpdate: PublishLiveUpdate = PublishLiveUpdate { _, _ -> },
     ) = AnalyzeSubmittedSourcesService(
         jobs = SourceImportJobQueueRepository(db),
         sourceRecords = SourceRecordRepositoryImpl(db),
         referenceInterpreter = interpreter,
         listeners = listOf(listener),
+        publishLiveUpdate = publishLiveUpdate,
         retryPolicy = RetryPolicy.DEFAULT.copy(retryDelayMillis = retryDelayMillis),
     )
 

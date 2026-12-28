@@ -4,6 +4,7 @@ import com.homeassistant.feature.sourceimport.api.domain.SourceRecordDraft
 import com.homeassistant.feature.sourceimport.api.domain.SourceReferenceDraft
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStored
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
+import com.homeassistant.feature.sourceimport.collaborator.IMPORT_JOBS
 import com.homeassistant.feature.sourceimport.domain.SourceRecord
 import com.homeassistant.feature.sourceimport.port.inbound.AnalyzeSubmittedSources
 import com.homeassistant.feature.sourceimport.port.inbound.SourceAnalysisResult
@@ -15,6 +16,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResu
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretation
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpretationResult
 import com.homeassistant.feature.sourceimport.port.outbound.SourceReferenceInterpreter
+import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.sharedkernel.RetryPolicy
 import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
@@ -23,20 +25,30 @@ import kotlin.coroutines.cancellation.CancellationException
  * Claims submitted analyses from the [SourceImportJobQueue] one at a time until none is ready, stores the records
  * interpreted from their reference, publishes [SourceRecordsStored] for every record the job covers to the [listeners],
  * and records each outcome on the job. A listener that fails fails the job, so the event is published again on retry.
- * Failed and abandoned jobs are claimed again as [retryPolicy] allows.
+ * Failed and abandoned jobs are claimed again as [retryPolicy] allows. The submitter's open pages are told through
+ * [publishLiveUpdate] when a job starts and when it ends.
  */
 class AnalyzeSubmittedSourcesService(
     private val jobs: SourceImportJobQueue,
     private val sourceRecords: SourceRecordRepository,
     private val referenceInterpreter: SourceReferenceInterpreter,
     private val listeners: List<SourceRecordsStoredListener>,
+    private val publishLiveUpdate: PublishLiveUpdate,
     private val clock: Clock = Clock.systemUTC(),
     private val retryPolicy: RetryPolicy = RetryPolicy.DEFAULT,
 ) : AnalyzeSubmittedSources {
 
     override suspend fun analyzeReadyJobs(): List<SourceAnalysisResult> = buildList {
-        for (job in generateSequence(::claimNext)) add(analyze(job))
+        for (job in generateSequence(::claimNext)) {
+            publishProgress(job)
+            add(analyze(job))
+            publishProgress(job)
+        }
     }
+
+    /** Tells the open pages of whoever submitted [job] that it came further. */
+    private fun publishProgress(job: SourceImportJob) =
+        publishLiveUpdate.publish(IMPORT_JOBS, setOf(job.submission.requestedBy))
 
     /** Stores the records [job] covers, announces them, and records on the job how that ended. */
     private suspend fun analyze(job: SourceImportJob): SourceAnalysisResult =

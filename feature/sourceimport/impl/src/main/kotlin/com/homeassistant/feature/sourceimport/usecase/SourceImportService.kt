@@ -9,6 +9,7 @@ import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportJobRe
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportRequest
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportSubmissionResult
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImportUnavailableException
+import com.homeassistant.feature.sourceimport.collaborator.IMPORT_JOBS
 import com.homeassistant.feature.sourceimport.domain.SourceReference
 import com.homeassistant.feature.sourceimport.port.outbound.HouseholdMembers
 import com.homeassistant.feature.sourceimport.port.outbound.RecentImportJob
@@ -17,6 +18,7 @@ import com.homeassistant.feature.sourceimport.port.outbound.SourceImportJobQueue
 import com.homeassistant.feature.sourceimport.port.outbound.SourceImportSubmission
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordRepository
 import com.homeassistant.feature.sourceimport.port.outbound.SourceRecordSaveResult
+import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.RegisteredUser
@@ -27,13 +29,14 @@ import java.time.Instant
 
 /**
  * Stores submitted source records and their reference, queues their import job and reports the latest jobs to their
- * submitter.
+ * submitter, whose open pages are told of a new job through [publishLiveUpdate].
  * Knowledge is shared only within the submitter's household as [household] tells it.
  */
 class SourceImportService(
     private val sourceRecords: SourceRecordRepository,
     private val jobs: SourceImportJobQueue,
     private val household: HouseholdMembers,
+    private val publishLiveUpdate: PublishLiveUpdate,
     private val clock: Clock = Clock.systemUTC(),
 ) : SourceImport {
     override fun submit(request: SourceImportRequest): SourceImportSubmissionResult {
@@ -46,6 +49,7 @@ class SourceImportService(
             rethrowAsUnavailable { sourceRecords.saveReference(reference) }
         }
         val job = enqueue(userId, household, request, saved, reference)
+        publishLiveUpdate.publish(IMPORT_JOBS, setOf(userId))
         return SourceImportSubmissionResult(
             jobId = job.id,
             importedRecordCount = saved.newRecords.size,

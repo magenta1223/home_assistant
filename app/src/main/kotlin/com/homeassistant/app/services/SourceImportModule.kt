@@ -12,17 +12,22 @@ import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListe
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
+import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.platform.llm.CompletionClient
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.platform.runtime.Runtime
 
-/** Assembles source import over [db] and the worker that completes submitted import jobs. */
+/**
+ * Assembles source import over [db] and the worker that completes submitted import jobs, whose progress open pages are
+ * told of through [publishLiveUpdate].
+ */
 internal class SourceImportModule(
     db: SqliteDatabases,
     completionClient: CompletionClient,
     households: Households,
     memberships: HouseholdMemberships,
     sourceRecordsStoredListeners: List<SourceRecordsStoredListener>,
+    publishLiveUpdate: PublishLiveUpdate,
 ) {
     private val householdMembers = IdentityHouseholdMembers(households, memberships)
     private val sourceRecords = SourceRecordRepositoryImpl(db)
@@ -33,6 +38,7 @@ internal class SourceImportModule(
         sourceRecords = sourceRecords,
         jobs = jobs,
         household = householdMembers,
+        publishLiveUpdate = publishLiveUpdate,
     )
 
     /** Shows a household's admins how its members' imports are going. */
@@ -47,6 +53,7 @@ internal class SourceImportModule(
         sourceRecords = sourceRecords,
         referenceInterpreter = ModelSourceReferenceInterpreter(completionClient),
         listeners = sourceRecordsStoredListeners,
+        publishLiveUpdate = publishLiveUpdate,
     )
 
     /** The worker that completes submitted import jobs. */

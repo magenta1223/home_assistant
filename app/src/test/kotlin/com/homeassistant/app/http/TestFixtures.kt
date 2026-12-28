@@ -31,6 +31,7 @@ import com.homeassistant.feature.todo.api.domain.TodoId
 import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.feature.todo.port.inbound.NudgeTodo
 import com.homeassistant.platform.notification.api.domain.PushSubscription
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.sharedkernel.HouseholdId
@@ -123,9 +124,13 @@ object UnusedTodos : Todos {
     override fun findAssignableMembers(requester: UserId): List<RegisteredUser> = error("unused")
 }
 
+/** A nudge a route under test never sends. */
+val UnusedNudgeTodo = NudgeTodo { _, _ -> error("unused") }
+
 /** Push subscriptions a route under test never uses. */
 object UnusedPushSubscriptions : PushSubscriptions {
     override fun applicationServerKey(): String = error("unused")
     override fun subscribe(subscription: PushSubscription): PushSubscription = error("unused")
+    override fun isSubscribed(owner: UserId): Boolean = error("unused")
     override fun unsubscribe(owner: UserId, endpoint: String) = error("unused")
 }

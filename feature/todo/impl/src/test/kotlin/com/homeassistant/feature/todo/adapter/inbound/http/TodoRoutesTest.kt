@@ -42,6 +42,7 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -239,6 +240,19 @@ class TodoRoutesTest {
         assertEquals(HttpStatusCode.NotFound, client.get("/api/todos/hidden") { bearerAuth(API_TOKEN) }.status)
     }
 
+    @Test
+    fun `a todo tells whether the caller may nudge it`() = testApplication {
+        configure(RecordingTodos())
+
+        val nudgeable = listOf("todo-1", SUBTASK.value).map { id ->
+            val body = client.get("/api/todos/$id") { bearerAuth(API_TOKEN) }.bodyAsText()
+            val todos = JsonSerializer.json.parseToJsonElement(body).jsonObject.getValue("todos").jsonArray
+            todos.single().jsonObject.getValue("nudgeable").jsonPrimitive.boolean
+        }
+
+        assertEquals(listOf(false, true), nudgeable)
+    }
+
     /** Asks for [changes], comma-separated, to the todo `todo-1`, sending [ifMatch] as `If-Match` when it is given. */
     private suspend fun ApplicationTestBuilder.change(ifMatch: String?, changes: String): HttpResponse =
         client.patch("/api/todos/todo-1") {
@@ -258,7 +272,7 @@ class TodoRoutesTest {
 
     /**
      * Keeps what it was asked; every todo is of [CURRENT_VERSION] with one of two subtasks done, only [SUBTASK] has a
-     * parent, and only the todo `hidden` cannot be seen.
+     * parent and an assignee, and only the todo `hidden` cannot be seen.
      */
     private class RecordingTodos : Todos {
         val drafts = mutableListOf<TodoDraft>()
@@ -309,7 +323,7 @@ class TodoRoutesTest {
             status = TodoStatus.TODO,
             priority = TodoPriority.NONE,
             due = null,
-            assignee = null,
+            assignee = if (id == SUBTASK) UserId("seungmin") else null,
             createdBy = OPERATOR,
             createdAt = Instant.parse("2026-12-07T00:00:00Z"),
             completedAt = null,

@@ -50,7 +50,13 @@ internal object ApplicationServicesFactory {
         val chat = ChatModule(db, identity.households, contextToolUrl, agentTimeout)
         val finance = FinanceModule(db, identity.households)
         val notification = NotificationModule(db, webPushSubject)
-        val todo = TodoModule(db, notification.enqueueNotifications, identity.households, identity.households)
+        val todo = TodoModule(
+            db,
+            notification.enqueueNotifications,
+            notification.pushSubscriptions,
+            identity.households,
+            identity.households,
+        )
         return ApplicationServices(
             sourceImport = sourceImport.sourceImport,
             householdMemberships = identity.households,
@@ -67,6 +73,7 @@ internal object ApplicationServicesFactory {
             searchMemory = memory.searchMemory,
             findTransactions = finance.findTransactions,
             todos = todo.todos,
+            nudgeTodo = todo.nudgeTodo,
             pushSubscriptions = notification.pushSubscriptions,
             runtimes = embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes +
                 todo.runtimes + notification.runtimes,

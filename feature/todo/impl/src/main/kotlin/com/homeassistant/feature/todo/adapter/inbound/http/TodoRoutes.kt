@@ -181,13 +181,13 @@ private fun TodoChangeMessage.toChange(): TodoChange = when (this) {
 private fun Todos.withRelatives(requester: UserId, found: List<Todo>): List<TodoResponse> {
     val progress = findSubtaskProgress(requester, found.mapTo(hashSetOf(), Todo::id))
     val titles = findTitles(requester, found.mapNotNullTo(hashSetOf()) { it.parent })
-    return found.map { it.toResponse(titles[it.parent], progress[it.id] ?: SubtaskProgress.NONE) }
+    return found.map { it.toResponse(requester, titles[it.parent], progress[it.id] ?: SubtaskProgress.NONE) }
 }
 
 private val Todo.parent: TodoId?
     get() = (placement as? TodoPlacement.Subtask)?.parent
 
-private fun Todo.toResponse(parentTitle: String?, subtasks: SubtaskProgress) = TodoResponse(
+private fun Todo.toResponse(requester: UserId, parentTitle: String?, subtasks: SubtaskProgress) = TodoResponse(
     id = id.value,
     parentId = parent?.value,
     parentTitle = parentTitle,
@@ -205,6 +205,7 @@ private fun Todo.toResponse(parentTitle: String?, subtasks: SubtaskProgress) = T
     access = (placement as? TodoPlacement.TopLevel)?.access?.let {
         TodoAccessMessage(it.visibility, it.allowedUserIds.toList())
     },
+    nudgeable = canBeNudgedBy(requester),
     version = version,
     subtasks = SubtaskProgressMessage(subtasks.done, subtasks.total),
 )
@@ -302,6 +303,7 @@ private data class TodoResponse(
     val createdAt: String,
     val completedAt: String? = null,
     val access: TodoAccessMessage? = null,
+    val nudgeable: Boolean,
     val version: Long,
     val subtasks: SubtaskProgressMessage,
 )

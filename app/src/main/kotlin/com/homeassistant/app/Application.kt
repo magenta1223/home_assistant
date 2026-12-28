@@ -87,6 +87,7 @@ fun Application.module() {
             searchMemory = services.searchMemory,
             findTransactions = services.findTransactions,
             todos = services.todos,
+            nudgeTodo = services.nudgeTodo,
             pushSubscriptions = services.pushSubscriptions,
             readiness = { services.isReady },
         )

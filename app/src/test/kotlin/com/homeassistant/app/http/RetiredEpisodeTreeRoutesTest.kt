@@ -29,6 +29,7 @@ class RetiredEpisodeTreeRoutesTest {
                 searchMemory = UnusedSearchMemory,
                 findTransactions = UnusedFindTransactions,
                 todos = UnusedTodos,
+                nudgeTodo = UnusedNudgeTodo,
                 pushSubscriptions = UnusedPushSubscriptions,
             )
         }

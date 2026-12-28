@@ -11,6 +11,7 @@ import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
+import com.homeassistant.feature.todo.port.outbound.TodoNudgeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoRepository
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
@@ -123,6 +124,18 @@ class TodoRepositoryImpl(
     override fun saveDueReminder(id: TodoId, day: LocalDate, reminder: DueReminder, notification: Notification) {
         db.write {
             TodoTable.update({ TodoTable.id eq id.value }) { it[remindedOnOf(reminder)] = day.toString() }
+            enqueueNotifications.enqueue(listOf(notification))
+        }
+    }
+
+    override fun saveNudge(id: TodoId, at: Instant, unlessNudgedAfter: Instant, notification: Notification) {
+        db.write {
+            val mayBeNudged = TodoTable.lastNudgedAt.isNull() or
+                (TodoTable.lastNudgedAt lessEq unlessNudgedAfter.toEpochMilli())
+            val nudged = TodoTable.update({ (TodoTable.id eq id.value) and mayBeNudged }) {
+                it[lastNudgedAt] = at.toEpochMilli()
+            }
+            if (nudged == 0) throw TodoNudgeConflict(id)
             enqueueNotifications.enqueue(listOf(notification))
         }
     }

@@ -29,6 +29,7 @@ class ApplicationServicesTest {
             searchMemory = unused(),
             findTransactions = unused(),
             todos = unused(),
+            nudgeTodo = unused(),
             pushSubscriptions = unused(),
             runtimes = listOf(
                 RecordingRuntime("embedding", events),
@@ -79,6 +80,7 @@ class ApplicationServicesTest {
             searchMemory = unused(),
             findTransactions = unused(),
             todos = unused(),
+            nudgeTodo = unused(),
             pushSubscriptions = unused(),
             runtimes = listOf(
                 embedding,

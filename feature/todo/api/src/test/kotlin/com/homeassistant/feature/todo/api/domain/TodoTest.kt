@@ -8,7 +8,9 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TodoTest {
     @Test
@@ -75,6 +77,19 @@ class TodoTest {
         val subtask = TODO.copy(id = TodoId("todo-2"), placement = TodoPlacement.Subtask(TODO.id, TODO.id), due = DUE)
 
         assertFailsWith<IllegalArgumentException> { subtask.with(listOf(TodoChange.Repeat(DAILY)), LATER) }
+    }
+
+    @Test
+    fun `an open todo is nudged by anyone but its assignee, or else its creator`() {
+        val creator = TODO.createdBy
+        val assignee = UserId("member-2")
+        val assigned = TODO.copy(assignee = assignee)
+
+        assertTrue(assigned.canBeNudgedBy(creator))
+        assertFalse(assigned.canBeNudgedBy(assignee))
+        assertTrue(TODO.canBeNudgedBy(assignee))
+        assertFalse(TODO.canBeNudgedBy(creator))
+        assertFalse(assigned.copy(status = TodoStatus.CANCELED).canBeNudgedBy(creator))
     }
 
     private companion object {

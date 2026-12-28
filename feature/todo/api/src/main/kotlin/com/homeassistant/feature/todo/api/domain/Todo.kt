@@ -57,6 +57,13 @@ data class Todo(
             is TodoPlacement.Subtask -> placement.root
         }
 
+    /** Who is to do this todo: its assignee, or else its creator. */
+    val responsible: UserId
+        get() = assignee ?: createdBy
+
+    /** Whether [userId] may press whoever is responsible for this todo to do it: it is open and not theirs to do. */
+    fun canBeNudgedBy(userId: UserId): Boolean = status.isOpen && responsible != userId
+
     /**
      * This todo with [changes] made in order [at] that moment; becoming done records [at] as its completion time. What
      * they come to must be a valid todo, not each step on the way: a due day may be cleared before the recurrence that

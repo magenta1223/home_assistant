@@ -17,7 +17,7 @@ class SchemaMigrationTest {
         DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(
-            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"),
+            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"),
             query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"),
         )
         assertFalse(dir.resolve("backups").exists())
@@ -119,7 +119,7 @@ class SchemaMigrationTest {
         assertTrue(dir.resolve("backups").listFiles()!!.single().name.startsWith("home-pre-V16-"))
     }
 
-    /** The schema without the todos table, which V17 and V18 change. */
+    /** The schema without the todos table, which V17, V18 and V19 change. */
     private fun schemaButTodos(file: File): List<String> =
         query(file, SCHEMA).filterNot { it.startsWith("table:todos:") || " ON todos " in it }
 

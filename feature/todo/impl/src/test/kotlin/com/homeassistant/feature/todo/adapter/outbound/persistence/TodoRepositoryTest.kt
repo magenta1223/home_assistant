@@ -14,6 +14,7 @@ import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.feature.todo.port.outbound.RelatedChanges
 import com.homeassistant.feature.todo.port.outbound.TodoChangeConflict
 import com.homeassistant.feature.todo.port.outbound.TodoCriteria
+import com.homeassistant.feature.todo.port.outbound.TodoNudgeConflict
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
 import com.homeassistant.platform.persistence.DatabaseFactory
@@ -255,6 +256,21 @@ class TodoRepositoryTest {
 
         val postponed = todos.save(todo.copy(due = due.plusDays(1)), emptyList())
         assertEquals(listOf(postponed), todos.findDueUnreminded(due.plusDays(1), DueReminder.OVERDUE))
+    }
+
+    @Test
+    fun `a todo is nudged again only once its last nudge is past, without changing it`() = withDatabase { db ->
+        val notifications = RecordingNotifications()
+        val todos = TodoRepositoryImpl(db, notifications)
+        val todo = todos.save(topLevel("todo-1", AccessControl.HOUSEHOLD), emptyList())
+        fun nudge(at: Instant) = todos.saveNudge(todo.id, at, at.minusSeconds(5), reminderTo(SEUNGMIN))
+
+        nudge(CREATED)
+        assertFailsWith<TodoNudgeConflict> { nudge(CREATED.plusMillis(4_999)) }
+        nudge(CREATED.plusSeconds(5))
+
+        assertEquals(2, notifications.enqueued.size)
+        assertEquals(todo, todos.findVisible(todo.id, viewerOf(DONGHOON)))
     }
 
     private fun reminderTo(recipient: UserId) = Notification(recipient, "마감 알림", "분리수거", "/todo?id=todo-1")

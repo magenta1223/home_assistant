@@ -15,6 +15,7 @@ import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.feature.todo.port.inbound.NudgeTodo
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.platform.runtime.Runtime
 import com.homeassistant.platform.runtime.RuntimeState
@@ -54,6 +55,8 @@ class ApplicationServices internal constructor(
     val findTransactions: FindTransactions,
     /** Keeps the todos of each household. */
     val todos: Todos,
+    /** Has members press each other to do a todo. */
+    val nudgeTodo: NudgeTodo,
     /** Keeps the browsers each user has notifications pushed to. */
     val pushSubscriptions: PushSubscriptions,
     private val runtimes: List<Runtime>,

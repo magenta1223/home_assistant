@@ -101,6 +101,8 @@ class RemindDueTodosServiceTest {
         override fun findNextRoundSubtree(id: TodoId): List<Todo> = error("unused")
         override fun save(todo: Todo, notifications: List<Notification>, related: RelatedChanges): Todo =
             error("unused")
+        override fun saveNudge(id: TodoId, at: Instant, unlessNudgedAfter: Instant, notification: Notification) =
+            error("unused")
         override fun deleteSubtree(id: TodoId) = error("unused")
     }
 

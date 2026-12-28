@@ -8,6 +8,7 @@ import com.homeassistant.feature.todo.domain.DueReminder
 import com.homeassistant.feature.todo.domain.Viewer
 import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.UserId
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -60,6 +61,14 @@ interface TodoRepository {
      */
     fun saveDueReminder(id: TodoId, day: LocalDate, reminder: DueReminder, notification: Notification)
 
+    /**
+     * Records that the todo [id] was nudged [at] that moment, leaving [notification] to be pushed in the same
+     * transaction. The todo itself is not changed and keeps its version.
+     *
+     * @throws TodoNudgeConflict when it was last nudged after [unlessNudgedAfter] or no longer exists.
+     */
+    fun saveNudge(id: TodoId, at: Instant, unlessNudgedAfter: Instant, notification: Notification)
+
     /** Deletes the todo [id] and every subtask under it. */
     fun deleteSubtree(id: TodoId)
 }
@@ -89,3 +98,6 @@ data class TodoCriteria(
 
 /** The todo was changed or deleted by someone else since it was read. */
 class TodoChangeConflict(id: TodoId) : IllegalStateException("todo changed since it was read: ${id.value}")
+
+/** The todo was nudged too recently to be nudged again, or was deleted. */
+class TodoNudgeConflict(id: TodoId) : IllegalStateException("todo nudged a moment ago or deleted: ${id.value}")

@@ -21,9 +21,16 @@ internal object TodoNotifications {
             DueReminder.DUE -> "오늘 마감인 할 일"
             DueReminder.OVERDUE -> "마감이 지난 할 일"
         }
-        val responsible = todo.assignee ?: todo.createdBy
-        return Notification(recipient = responsible, title = title, body = todo.title, path = pathOf(todo))
+        return Notification(recipient = todo.responsible, title = title, body = todo.title, path = pathOf(todo))
     }
+
+    /** Tells whoever is responsible for [todo] that [nudgerName] presses them to do it. */
+    fun nudged(todo: Todo, nudgerName: String) = Notification(
+        recipient = todo.responsible,
+        title = "${nudgerName}님이 재촉했어요",
+        body = todo.title,
+        path = pathOf(todo),
+    )
 
     private fun pathOf(todo: Todo) = "/todo?id=${todo.id.value}"
 }

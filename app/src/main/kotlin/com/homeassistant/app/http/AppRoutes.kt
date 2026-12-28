@@ -29,9 +29,11 @@ import com.homeassistant.feature.sourceimport.adapter.inbound.http.importBacklog
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
+import com.homeassistant.feature.todo.adapter.inbound.http.todoNudgeRoutes
 import com.homeassistant.feature.todo.adapter.inbound.http.todoRoutes
 import com.homeassistant.feature.todo.adapter.inbound.mcp.TodoMcpTools
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.feature.todo.port.inbound.NudgeTodo
 import com.homeassistant.platform.llm.mcp.contextToolServer
 import com.homeassistant.platform.notification.adapter.inbound.http.pushSubscriptionRoutes
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
@@ -90,6 +92,7 @@ fun Application.configureRoutes(
     searchMemory: SearchMemory,
     findTransactions: FindTransactions,
     todos: Todos,
+    nudgeTodo: NudgeTodo,
     pushSubscriptions: PushSubscriptions,
     readiness: () -> Boolean = { true },
 ) {
@@ -120,6 +123,7 @@ fun Application.configureRoutes(
                 routingAccountRoutes(routingAccounts)
                 importBacklogRoutes(importBacklog)
                 todoRoutes(todos)
+                todoNudgeRoutes(nudgeTodo)
                 pushSubscriptionRoutes(pushSubscriptions)
             }
         }

@@ -394,6 +394,9 @@ class TodosServiceTest {
         override fun saveDueReminder(id: TodoId, day: LocalDate, reminder: DueReminder, notification: Notification) =
             error("unused")
 
+        override fun saveNudge(id: TodoId, at: Instant, unlessNudgedAfter: Instant, notification: Notification) =
+            error("unused")
+
         override fun deleteSubtree(id: TodoId) {
             stored.values.filter { it.id == id || isUnder(it, id) }.map(Todo::id).forEach { stored.remove(it) }
         }

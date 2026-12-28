@@ -15,6 +15,7 @@ internal object TodoTable : Table("todos") {
     val dueDate = text("due_date").nullable()
     val dueRemindedOn = text("due_reminded_on").nullable()
     val overdueRemindedOn = text("overdue_reminded_on").nullable()
+    val lastNudgedAt = long("last_nudged_at").nullable()
     val assigneeId = text("assignee_id").nullable()
     val createdBy = text("created_by")
     val createdAt = long("created_at")

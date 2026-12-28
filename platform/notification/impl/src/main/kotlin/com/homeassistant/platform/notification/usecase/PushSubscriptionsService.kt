@@ -16,5 +16,7 @@ class PushSubscriptionsService(
 
     override fun subscribe(subscription: PushSubscription): PushSubscription = subscriptions.save(subscription)
 
+    override fun isSubscribed(owner: UserId): Boolean = subscriptions.findOf(owner).isNotEmpty()
+
     override fun unsubscribe(owner: UserId, endpoint: String) = subscriptions.delete(owner, endpoint)
 }

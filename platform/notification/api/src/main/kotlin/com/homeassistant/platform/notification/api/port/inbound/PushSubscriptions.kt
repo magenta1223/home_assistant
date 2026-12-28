@@ -11,6 +11,9 @@ interface PushSubscriptions {
     /** Has notifications for [subscription]'s owner pushed to its browser too, and returns it. */
     fun subscribe(subscription: PushSubscription): PushSubscription
 
+    /** Whether notifications for [owner] are pushed to any browser. */
+    fun isSubscribed(owner: UserId): Boolean
+
     /** Stops pushing to the browser of [owner] at [endpoint]. */
     fun unsubscribe(owner: UserId, endpoint: String)
 }

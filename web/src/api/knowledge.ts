@@ -26,6 +26,27 @@ export function submitKakaoImport(kakaoImport: KakaoImport): Promise<void> {
   });
 }
 
+/** What the chat proposes to remember for the user: the words that are saved when they accept it. */
+export interface KnowledgeProposal {
+  id: string;
+  content: string;
+}
+
+/** The proposals waiting for the user to save or dismiss them, oldest first. */
+export function findKnowledgeProposals(signal?: AbortSignal): Promise<KnowledgeProposal[]> {
+  return request('/api/knowledge/proposals', { signal });
+}
+
+/** Saves the proposal [id] for the whole household, or for the members [allowedUserIds] when not [householdVisible]. */
+export function acceptKnowledgeProposal(id: string, viewers: { householdVisible: boolean; allowedUserIds: string[] }): Promise<void> {
+  return request(`/api/knowledge/proposals/${id}/accept`, jsonRequest('POST', viewers));
+}
+
+/** Drops the proposal [id] without saving it. */
+export function dismissKnowledgeProposal(id: string): Promise<void> {
+  return request(`/api/knowledge/proposals/${id}`, { method: 'DELETE' });
+}
+
 /** The latest imports the user submitted, newest first. */
 export function findRecentImportJobs(signal?: AbortSignal): Promise<ImportJob[]> {
   return request('/api/knowledge/import/jobs', { signal });

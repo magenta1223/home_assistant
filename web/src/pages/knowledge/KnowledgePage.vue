@@ -10,6 +10,7 @@ import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import BanksaladImport from './BanksaladImport.vue';
 import KakaoImportModal from './KakaoImportModal.vue';
+import { viewersOf } from './audience';
 import { readKakaoExport } from './exportFile';
 import { takeAwaitedKakaoImport } from './kakaoImportRequest';
 import { takeSharedKakaoExport } from './sharedKakaoExport';
@@ -78,11 +79,9 @@ async function saveSharedKakaoExport() {
 async function awaitedImportOf(file: File): Promise<KakaoImport> {
   const request = takeAwaitedKakaoImport();
   if (!request) throw new Error('이 대화는 저장하지 않았습니다. 가져오기 탭의 "카카오톡에서 가져오기"로 시작하세요.');
-  const householdVisible = request.audience === 'household';
   return {
     sourceName: request.roomName,
-    householdVisible,
-    allowedUserIds: householdVisible ? [] : request.allowedUserIds,
+    ...viewersOf(request.audience, request.allowedUserIds),
     text: await readKakaoExport(file),
   };
 }

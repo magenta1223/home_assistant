@@ -23,6 +23,7 @@ class SourceImportSchemaTest {
         val SOURCE_IMPORT_TABLES = arrayOf(
             SourceReferenceTable, SourceRecordTable, SourceRecordViewerTable,
             SourceImportJobTable, SourceImportJobRecordTable, SourceImportJobViewerTable,
+            KnowledgeProposalTable,
         )
     }
 }

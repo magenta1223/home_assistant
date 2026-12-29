@@ -1,6 +1,6 @@
 import { computed, onUnmounted, readonly, ref, watch, type Ref } from 'vue';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query';
-import { IMPORT_JOBS_KEY, membersQuery, SPENDING_KEY } from './queries';
+import { deployedBundlesQuery, IMPORT_JOBS_KEY, membersQuery, SPENDING_KEY } from './queries';
 import { reloadTodos } from './pages/todo/todoEdit';
 
 const RECONNECT_MILLIS = 5000;
@@ -14,7 +14,8 @@ const RELOADS = new Map<string, (queryClient: QueryClient) => void>([
 
 /**
  * Reads what the pages show again as soon as the server tells it changed, while the app is on screen and its user is in a
- * household. Each time it connects it reads everything again, as changes may have been missed until then.
+ * household. Each time it connects it reads everything again, as changes may have been missed until then, and asks for
+ * the deployed bundles, as a deploy restarts the server and so ends the connection.
  */
 export function useLiveUpdates() {
   const queryClient = useQueryClient();
@@ -27,7 +28,10 @@ export function useLiveUpdates() {
     if (!inHousehold.value || !visible.value) return;
     const updates = new EventSource('/api/live-updates');
     let reconnecting: number | undefined;
-    updates.addEventListener('connected', () => RELOADS.forEach((reload) => reload(queryClient)));
+    updates.addEventListener('connected', () => {
+      RELOADS.forEach((reload) => reload(queryClient));
+      queryClient.invalidateQueries({ queryKey: deployedBundlesQuery.queryKey });
+    });
     updates.addEventListener('message', ({ data }) => RELOADS.get(data)?.(queryClient));
     // The browser reconnects by itself after a lost connection, but not after an answer such as 401, 403 or 502.
     updates.addEventListener('error', () => {

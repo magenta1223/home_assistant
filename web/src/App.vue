@@ -6,7 +6,8 @@ import { bundlesOf } from './api/webApp';
 import { deployedBundlesQuery } from './queries';
 
 // A phone keeps an installed app open for days, so a deploy leaves it on the old version. The query asks again whenever
-// the app comes back on screen, and each answer offers the new version again until the user takes it.
+// the app comes back on screen or connects to the server again (liveUpdates.ts), and each answer offers the new version
+// again until the user takes it.
 const { data: deployedBundles, dataUpdatedAt } = useQuery(deployedBundlesQuery);
 const runningBundles = bundlesOf(document);
 const offersNewVersion = ref(false);

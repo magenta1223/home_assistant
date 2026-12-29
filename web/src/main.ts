@@ -32,6 +32,9 @@ const IONIC_CONFIG = {
 } as const;
 
 markOnScreenKeyboard();
+// Android Chrome may wake a frozen page without telling it is visible again, which the live updates and the queries
+// wait for.
+document.addEventListener('resume', () => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
 // The service worker shows notifications and receives files shared to the installed app, so it runs from the first visit.
 navigator.serviceWorker?.register('/sw.js');
 

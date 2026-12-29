@@ -2,7 +2,7 @@ package com.homeassistant.app
 
 import com.homeassistant.app.http.ROUTE_CONTEXT_TOOLS
 import com.homeassistant.app.http.configureRoutes
-import com.homeassistant.app.services.ApplicationServicesFactory
+import com.homeassistant.app.services.ApplicationModules
 import com.homeassistant.app.services.MemoryMethod
 import com.homeassistant.platform.runtime.serialization.JsonSerializer
 import com.homeassistant.platform.web.HttpApiKeyConfig
@@ -60,7 +60,7 @@ fun Application.module() {
         ?.takeIf(String::isNotBlank)
         ?.let(HttpApiKeyConfig::fromJson)
         .orEmpty()
-    val services = ApplicationServicesFactory.create(
+    val modules = ApplicationModules(
         dbPath = dbPath,
         memoryMethod = MemoryMethod.named(config.property("homeassistant.memoryMethod").getString()),
         embeddingModel = config.property("homeassistant.embeddingModel").getString(),
@@ -69,33 +69,33 @@ fun Application.module() {
         webPushSubject = config.property("homeassistant.webPushSubject").getString(),
     )
     try {
-        services.start()
+        modules.runtimes.start()
         configureRoutes(
-            sourceImport = services.sourceImport,
-            householdMemberships = services.householdMemberships,
+            sourceImport = modules.sourceImport.sourceImport,
+            householdMemberships = modules.identity.households,
             httpApiKeys = httpApiKeys,
-            authentication = services.authentication,
-            chat = services.chat,
-            importFinanceTransactions = services.importFinanceTransactions,
-            findMonthlySpending = services.findMonthlySpending,
-            findMonthlyRoutingFlow = services.findMonthlyRoutingFlow,
-            paymentMethodSettings = services.paymentMethodSettings,
-            routingAccounts = services.routingAccounts,
-            households = services.households,
-            importBacklog = services.importBacklog,
-            contextAccess = services.contextAccess,
-            searchMemory = services.searchMemory,
-            findTransactions = services.findTransactions,
-            todos = services.todos,
-            nudgeTodo = services.nudgeTodo,
-            pushSubscriptions = services.pushSubscriptions,
-            readiness = { services.isReady },
+            authentication = modules.identity.authentication,
+            chat = modules.chat.chat,
+            importFinanceTransactions = modules.finance.importTransactions,
+            findMonthlySpending = modules.finance.findMonthlySpending,
+            findMonthlyRoutingFlow = modules.finance.findMonthlyRoutingFlow,
+            paymentMethodSettings = modules.finance.paymentMethodSettings,
+            routingAccounts = modules.finance.routingAccounts,
+            households = modules.identity.households,
+            importBacklog = modules.sourceImport.importBacklog,
+            contextAccess = modules.chat.contextAccess,
+            searchMemory = modules.memory.searchMemory,
+            findTransactions = modules.finance.findTransactions,
+            todos = modules.todo.todos,
+            nudgeTodo = modules.todo.nudgeTodo,
+            pushSubscriptions = modules.notification.pushSubscriptions,
+            readiness = { modules.runtimes.isReady },
         )
     } catch (failure: Exception) {
-        services.close()
+        modules.runtimes.close()
         throw failure
     }
-    monitor.subscribe(ApplicationStopped) { services.close() }
+    monitor.subscribe(ApplicationStopped) { modules.runtimes.close() }
 }
 
 /** Where an agent running on this machine reaches the context tools of this server. */

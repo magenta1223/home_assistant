@@ -44,7 +44,7 @@ internal fun Application.serveAppRoutes(
 }
 
 /** An implementation of [T] whose every call fails. */
-internal inline fun <reified T : Any> unused(): T =
+private inline fun <reified T : Any> unused(): T =
     Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
         error("unused: ${method.name}")
     } as T

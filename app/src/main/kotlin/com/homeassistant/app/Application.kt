@@ -72,6 +72,7 @@ fun Application.module() {
         modules.runtimes.start()
         configureRoutes(
             sourceImport = modules.sourceImport.sourceImport,
+            knowledgeProposals = modules.sourceImport.knowledgeProposals,
             householdMemberships = modules.identity.households,
             httpApiKeys = httpApiKeys,
             authentication = modules.identity.authentication,

@@ -4,7 +4,8 @@
 `SourceImportJobQueue`에 넣은 뒤 job id를 돌려준다. `AnalyzeSubmittedSourcesService`가 job을 하나씩 꺼내
 reference를 해석해 source record로 저장하고, job이 다루는 record 수를 기록한다. 저장된 record에서 episode를
 추출하는 일은 memory update(`XMemoryUpdateService`)의 첫 단계가 `EpisodeExtractionQueue`로 맡는다. source record에는
-제출한 사용자(`submittedBy`)가 함께 저장되고, 추출된 episode의 작성자가 된다. 별도의 preview/review 단계는 없다.
+제출한 사용자(`submittedBy`)가 함께 저장되고, 추출된 episode의 작성자가 된다. 파일과 카카오톡 가져오기에는 별도의 preview/review 단계가 없다.
+`KnowledgeProposalsService`는 채팅 agent가 제안한 내용을 보관하고, 사용자가 저장을 누른 것만 `SourceImportService`로 넘긴다.
 `HouseholdImportBacklogService`는 가족 ADMIN에게 구성원들의 주입 현황을 보여 준다.
 
 추출 계약은 독립적인 `content`와 `evidenceIds`만 갖는다. 모델 응답의 `text`와
@@ -53,6 +54,31 @@ sequenceDiagram
     end
 ```
 
+## 채팅 제안
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Agent as 채팅 agent
+    participant Proposals as KnowledgeProposalsService
+    participant Repository as KnowledgeProposalRepository
+    participant Import as SourceImportService
+
+    Agent->>Proposals: propose(userId, title, statement)
+    Proposals->>Repository: save(owner, proposal)
+    User->>Proposals: findWaiting(userId)
+    Proposals-->>User: 기다리는 제안
+    alt 저장
+        User->>Proposals: accept(userId, id, access)
+        Note over Proposals,Import: 한 UnitOfWork
+        Proposals->>Import: submit(request)
+        Proposals->>Repository: deleteByOwnerAndId(owner, id)
+    else 저장 안 함
+        User->>Proposals: dismiss(userId, id)
+        Proposals->>Repository: deleteByOwnerAndId(owner, id)
+    end
+```
+
 ## 주입 round
 
 ```mermaid
@@ -97,6 +123,7 @@ PDF·이미지 reference는 최대 20MB까지 받는다. PDF는 네 페이지 �
 - 접수 중 source·reference 저장과 job 등록 실패는 `SourceImportUnavailableException`으로 변환한다.
 - record 저장과 job 등록은 별도 호출이다. 등록 전에 실패해도 저장된 record는 memory update가 추출한다. 같은 source를
   다시 제출하면 그 record는 이미 저장된 record로 센다.
+- 채팅 제안을 저장할 때는 record 저장, job 등록, 제안 삭제가 한 `UnitOfWork`다. 실패하면 모두 취소되고 제안이 남는다.
 - 주입 round의 실패(손상되었거나 지원하지 않는 reference, 빈 해석 결과)는 job에 마지막 오류로 남긴다. 실패한 job은 60초 뒤부터 다시 claim되며 시도가 5회에 이르면 `FAILED`로 남는다. 처리 중인
   job이 10분 안에 끝나지 않으면 다른 round가 다시 claim하고, 이전 시도의 완료·실패 기록은 무시된다.
 - episode 추출과 그 실패는 job과 무관하다. `EpisodeExtractionQueue`가 source record마다 시도 횟수와 마지막 오류를 남긴다.

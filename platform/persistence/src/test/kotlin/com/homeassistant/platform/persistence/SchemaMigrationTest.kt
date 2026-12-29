@@ -17,7 +17,7 @@ class SchemaMigrationTest {
         DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(
-            (1..19).map(Int::toString),
+            (1..20).map(Int::toString),
             query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"),
         )
         assertFalse(dir.resolve("backups").exists())
@@ -78,7 +78,7 @@ class SchemaMigrationTest {
         val file = dir.resolve("home.sqlite")
         migrateToVersion15(file)
         execute(file, vectorsOfVersion15(episodeVector = "[1.0]"))
-        val schema = schemaButTodos(file)
+        val schema = schemaButLaterChanges(file)
 
         DatabaseFactory.init(file.path)
 
@@ -97,7 +97,7 @@ class SchemaMigrationTest {
                 .replace("centroid TEXT NOT NULL", "centroid BLOB NOT NULL")
                 .replace("CREATE TABLE component_embeddings ", "CREATE TABLE \"component_embeddings\" ")
                 .replace("CREATE TABLE episode_embeddings ", "CREATE TABLE \"episode_embeddings\" ")
-        }, schemaButTodos(file))
+        }, schemaButLaterChanges(file))
         assertEquals(listOf("component_groups:9"),
             query(file, "SELECT name || ':' || seq FROM sqlite_sequence WHERE name LIKE 'component_groups%'"))
         assertEquals(emptyList(), query(file, "PRAGMA foreign_key_check"))
@@ -119,9 +119,9 @@ class SchemaMigrationTest {
         assertTrue(dir.resolve("backups").listFiles()!!.single().name.startsWith("home-pre-V16-"))
     }
 
-    /** The schema without the todos table, which V17, V18 and V19 change. */
-    private fun schemaButTodos(file: File): List<String> =
-        query(file, SCHEMA).filterNot { it.startsWith("table:todos:") || " ON todos " in it }
+    /** The schema without the todos table, which V17, V18 and V19 change, and the knowledge_proposals table V20 adds. */
+    private fun schemaButLaterChanges(file: File): List<String> =
+        query(file, SCHEMA).filterNot { it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it }
 
     private fun migrateToVersion15(file: File) {
         Flyway.configure().dataSource("jdbc:sqlite:${file.path}", null, null).target("15").load().migrate()

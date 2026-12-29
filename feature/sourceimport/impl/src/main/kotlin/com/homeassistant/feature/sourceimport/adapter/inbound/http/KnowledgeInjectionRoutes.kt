@@ -121,7 +121,10 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
     }
 }
 
-/** The audience a request names; throws [IllegalArgumentException] when it names both the household and members, or no one. */
+/**
+ * The audience a request names; throws [IllegalArgumentException] when it names both the household and members, or no
+ * one.
+ */
 internal fun accessOf(householdVisible: Boolean, allowedUserIds: Set<String>): AccessControl =
     if (householdVisible) {
         require(allowedUserIds.isEmpty()) { "householdVisible must not include allowedUserIds" }

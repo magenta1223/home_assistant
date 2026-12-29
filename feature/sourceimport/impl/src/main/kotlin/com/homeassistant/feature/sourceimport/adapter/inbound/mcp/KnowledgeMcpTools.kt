@@ -13,8 +13,8 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * The tool with which an agent proposes to remember what the user said, kept in [proposals]. The agent can only propose:
- * saving a proposal and choosing who may see it are left to the user on the chat page.
+ * The tool with which an agent proposes to remember what the user said, kept in [proposals]. The agent can only
+ * propose: saving a proposal and choosing who may see it are left to the user on the chat page.
  */
 class KnowledgeMcpTools(private val proposals: KnowledgeProposals) : McpToolProvider {
     /** Registers propose_knowledge on [server], proposing to [owner] what they said. */
@@ -32,8 +32,8 @@ class KnowledgeMcpTools(private val proposals: KnowledgeProposals) : McpToolProv
                     string(
                         STATEMENT,
                         "What to remember, as the user would say it, in the user's language and in the first person " +
-                            "about themselves; the server puts their name in front. It must be understood without the " +
-                            "conversation, so name what the user referred to, and add nothing the user did not say.",
+                            "about themselves; the server puts their name in front. It must be understood without " +
+                            "the conversation, so name what the user referred to, and add nothing they did not say.",
                     )
                 },
                 required = listOf(TITLE, STATEMENT),
@@ -42,7 +42,10 @@ class KnowledgeMcpTools(private val proposals: KnowledgeProposals) : McpToolProv
         ) { request ->
             val title = request.stringArgument(TITLE) ?: return@addTool toolError("$TITLE is required")
             val statement = request.stringArgument(STATEMENT) ?: return@addTool toolError("$STATEMENT is required")
-            textResult { "Proposed, not saved until the user presses save: ${proposals.propose(owner, title, statement).content}" }
+            textResult {
+                val proposal = proposals.propose(owner, title, statement)
+                "Proposed, not saved until the user presses save: ${proposal.content}"
+            }
         }
     }
 }

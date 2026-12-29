@@ -34,7 +34,7 @@ class KnowledgeProposalsIntegrationTest {
     }
 
     @Test
-    fun `an accepted proposal is stored word for word for the chosen viewers and queued, and waits no longer`() = withDatabase { db ->
+    fun `an accepted proposal is stored verbatim for its viewers, queued, and waits no longer`() = withDatabase { db ->
         val proposal = proposals(db).propose(DONGHOON, "분리수거 요일", "분리수거는 화요일이야")
 
         proposals(db).accept(DONGHOON, proposal.id, AccessControl.restricted(listOf(DONGHOON)))
@@ -152,7 +152,10 @@ class KnowledgeProposalsIntegrationTest {
         clock = Clock.fixed(PROPOSED_AT, ZoneOffset.UTC),
     )
 
-    private fun sourceImport(db: SqliteDatabases, household: HouseholdMembers = Members(TEST_HOUSEHOLD)) = SourceImportService(
+    private fun sourceImport(
+        db: SqliteDatabases,
+        household: HouseholdMembers = Members(TEST_HOUSEHOLD),
+    ) = SourceImportService(
         sourceRecords = SourceRecordRepositoryImpl(db),
         jobs = SourceImportJobQueueRepository(db),
         household = household,
@@ -160,11 +163,14 @@ class KnowledgeProposalsIntegrationTest {
     )
 
     private fun storedRecords(db: SqliteDatabases) =
-        SourceRecordRepositoryImpl(db).findByIds(db.read { SourceRecordTable.selectAll().map { it[SourceRecordTable.id] } })
+        SourceRecordRepositoryImpl(db).findByIds(
+            db.read { SourceRecordTable.selectAll().map { it[SourceRecordTable.id] } },
+        )
 
     /** Both members share [home]. */
     private class Members(private val home: HouseholdId) : HouseholdMembers {
-        override fun findMembersOf(userId: UserId) = listOf(RegisteredUser(DONGHOON, "김동훈"), RegisteredUser(SEUNGMIN, "홍승민"))
+        override fun findMembersOf(userId: UserId) =
+            listOf(RegisteredUser(DONGHOON, "김동훈"), RegisteredUser(SEUNGMIN, "홍승민"))
 
         override fun findHouseholdOf(userId: UserId): HouseholdId = home
     }

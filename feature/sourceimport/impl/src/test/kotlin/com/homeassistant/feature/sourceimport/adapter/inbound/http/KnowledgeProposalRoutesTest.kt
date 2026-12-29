@@ -52,7 +52,8 @@ class KnowledgeProposalRoutesTest {
         val response = accept("""{"householdVisible":false,"allowedUserIds":["operator"]}""")
 
         assertEquals(HttpStatusCode.NoContent, response.status)
-        assertEquals(listOf(Triple(OPERATOR, PROPOSAL.id, AccessControl.restricted(listOf(OPERATOR)))), proposals.accepted)
+        val onlyOperator = AccessControl.restricted(listOf(OPERATOR))
+        assertEquals(listOf(Triple(OPERATOR, PROPOSAL.id, onlyOperator)), proposals.accepted)
     }
 
     @Test
@@ -77,11 +78,12 @@ class KnowledgeProposalRoutesTest {
         assertEquals(listOf(OPERATOR to PROPOSAL.id), proposals.dismissed)
     }
 
-    private suspend fun ApplicationTestBuilder.accept(body: String) = client.post("/api/knowledge/proposals/proposal-1/accept") {
-        bearerAuth(API_TOKEN)
-        contentType(ContentType.Application.Json)
-        setBody(body)
-    }
+    private suspend fun ApplicationTestBuilder.accept(body: String) =
+        client.post("/api/knowledge/proposals/proposal-1/accept") {
+            bearerAuth(API_TOKEN)
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
 
     private fun ApplicationTestBuilder.serveRoutes(proposals: KnowledgeProposals) {
         application {
@@ -110,6 +112,11 @@ class KnowledgeProposalRoutesTest {
     private companion object {
         const val API_TOKEN = "test-token"
         val OPERATOR = UserId("operator")
-        val PROPOSAL = KnowledgeProposal(KnowledgeProposalId("proposal-1"), "분리수거 요일", "김동훈: 분리수거는 화요일이야", proposedAt = 0)
+        val PROPOSAL = KnowledgeProposal(
+            id = KnowledgeProposalId("proposal-1"),
+            title = "분리수거 요일",
+            content = "김동훈: 분리수거는 화요일이야",
+            proposedAt = 0,
+        )
     }
 }

@@ -65,9 +65,12 @@ class KnowledgeProposalsService(
         ProposalOwner(userId, household.findHouseholdOf(userId) ?: throw UserAccessDeniedException())
 
     private fun displayNameOf(userId: UserId): String =
-        household.findMembersOf(userId).firstOrNull { it.userId == userId }?.displayName ?: throw UserAccessDeniedException()
+        household.findMembersOf(userId).firstOrNull { it.userId == userId }?.displayName
+            ?: throw UserAccessDeniedException()
 
-    /** The one record this proposal becomes; its id is the deduplication key, so saying the same again is a new record. */
+    /**
+     * The one record this proposal becomes; its id is the deduplication key, so saying the same again is a new record.
+     */
     private fun KnowledgeProposal.toSourceDocument() = SourceDocumentDraft(
         source = SourceDescriptor(type = SOURCE_TYPE, name = title),
         records = listOf(SourceRecordDraft(deduplicationKey = id.value, content = content, recordedAt = proposedAt)),

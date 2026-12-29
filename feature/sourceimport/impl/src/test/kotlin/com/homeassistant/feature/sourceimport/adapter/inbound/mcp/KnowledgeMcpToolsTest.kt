@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 class KnowledgeMcpToolsTest {
     @Test
-    fun `propose_knowledge only proposes to the user it answers and tells the agent nothing is saved`() = testApplication {
+    fun `propose_knowledge only proposes to its user and tells the agent nothing is saved`() = testApplication {
         val proposals = ProposingOnly()
         application { serveContextTools(OWNER, KnowledgeMcpTools(proposals)) }
 
@@ -48,7 +48,8 @@ class KnowledgeMcpToolsTest {
         }
 
         override fun findWaiting(userId: UserId): List<KnowledgeProposal> = error("the agent must not read proposals")
-        override fun accept(userId: UserId, id: KnowledgeProposalId, access: AccessControl) = error("the agent must not save")
+        override fun accept(userId: UserId, id: KnowledgeProposalId, access: AccessControl) =
+            error("the agent must not save")
         override fun dismiss(userId: UserId, id: KnowledgeProposalId) = error("the agent must not dismiss")
     }
 

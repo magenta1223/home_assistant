@@ -119,9 +119,13 @@ class SchemaMigrationTest {
         assertTrue(dir.resolve("backups").listFiles()!!.single().name.startsWith("home-pre-V16-"))
     }
 
-    /** The schema without the todos table, which V17, V18 and V19 change, and the knowledge_proposals table V20 adds. */
+    /**
+     * The schema without the todos table, which V17, V18 and V19 change, and the knowledge_proposals table V20 adds.
+     */
     private fun schemaButLaterChanges(file: File): List<String> =
-        query(file, SCHEMA).filterNot { it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it }
+        query(file, SCHEMA).filterNot {
+            it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it
+        }
 
     private fun migrateToVersion15(file: File) {
         Flyway.configure().dataSource("jdbc:sqlite:${file.path}", null, null).target("15").load().migrate()

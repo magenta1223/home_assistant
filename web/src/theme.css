@@ -49,6 +49,31 @@ html {
   overscroll-behavior-y: contain;
 }
 
+/* iOS colours the status bar of an installed app from the fixed element at the top of the page. Ionic's <body> is one that
+   fills the screen, and WebKit never updates the colour it first read from such an element (fixedContainerEdges in its
+   LocalFrameView.cpp), so an app opened in dark mode would keep a black bar in light mode. This strip lies above the pages, so
+   WebKit finds it first, and it reads the colour of a strip anew each time if it is more than 10px tall. Clipped to the
+   text it does not have, the strip paints nothing. */
+.status-bar-tint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 12px;
+  background-color: var(--ion-background-color);
+  background-clip: text;
+  pointer-events: none;
+}
+
+/* A change of colour alone does not make WebKit read it again, but a fixed element that comes or goes does, so another
+   display value rebuilds the strip as the phone switches modes. */
+@media (prefers-color-scheme: dark) {
+  .status-bar-tint {
+    display: flex;
+  }
+}
+
 ion-tab-bar {
   width: min(100% - 24px, 440px);
   height: 62px;

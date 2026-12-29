@@ -27,8 +27,10 @@ import com.homeassistant.feature.memory.api.port.inbound.SearchMemory
 import com.homeassistant.feature.memory.xmemory.adapter.inbound.mcp.MemoryMcpTools
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.importBacklogRoutes
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeInjectionRoutes
+import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeProposalRoutes
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
+import com.homeassistant.feature.sourceimport.port.inbound.KnowledgeProposals
 import com.homeassistant.feature.todo.adapter.inbound.http.todoNudgeRoutes
 import com.homeassistant.feature.todo.adapter.inbound.http.todoRoutes
 import com.homeassistant.feature.todo.adapter.inbound.mcp.TodoMcpTools
@@ -79,6 +81,7 @@ private object Immutable : CacheControl(null) {
  */
 fun Application.configureRoutes(
     sourceImport: SourceImport,
+    knowledgeProposals: KnowledgeProposals,
     householdMemberships: HouseholdMemberships,
     httpApiKeys: Map<String, UserId> = emptyMap(),
     authentication: UserAuthentication,
@@ -125,6 +128,7 @@ fun Application.configureRoutes(
             householdRoutes(households)
             householdMembersOnly(householdMemberships) {
                 knowledgeInjectionRoutes(sourceImport)
+                knowledgeProposalRoutes(knowledgeProposals)
                 chatRoutes(chat)
                 financeImportRoutes(importFinanceTransactions)
                 financeSpendingRoutes(findMonthlySpending)

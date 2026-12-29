@@ -23,6 +23,7 @@ internal fun Application.serveAppRoutes(
     install(ContentNegotiation) { json(JsonSerializer.json) }
     configureRoutes(
         sourceImport = sourceImport,
+        knowledgeProposals = unused(),
         householdMemberships = householdMemberships,
         httpApiKeys = httpApiKeys,
         authentication = unused(),

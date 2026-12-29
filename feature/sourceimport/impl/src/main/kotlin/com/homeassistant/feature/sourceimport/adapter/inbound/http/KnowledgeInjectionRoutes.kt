@@ -46,12 +46,7 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
         }
 
         val access = try {
-            if (request.householdVisible) {
-                require(request.allowedUserIds.isEmpty()) { "householdVisible must not include allowedUserIds" }
-                AccessControl.HOUSEHOLD
-            } else {
-                AccessControl.restricted(request.allowedUserIds.map(::UserId))
-            }
+            accessOf(request.householdVisible, request.allowedUserIds)
         } catch (error: IllegalArgumentException) {
             call.respond(HttpStatusCode.BadRequest, mapOf("error" to (error.message ?: "invalid audience")))
             return@post
@@ -125,6 +120,15 @@ fun Route.knowledgeInjectionRoutes(sourceImport: SourceImport) {
         }
     }
 }
+
+/** The audience a request names; throws [IllegalArgumentException] when it names both the household and members, or no one. */
+internal fun accessOf(householdVisible: Boolean, allowedUserIds: Set<String>): AccessControl =
+    if (householdVisible) {
+        require(allowedUserIds.isEmpty()) { "householdVisible must not include allowedUserIds" }
+        AccessControl.HOUSEHOLD
+    } else {
+        AccessControl.restricted(allowedUserIds.map(::UserId))
+    }
 
 @Serializable
 internal data class KnowledgeImportRequest(

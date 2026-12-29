@@ -5,12 +5,14 @@ import com.homeassistant.feature.identity.api.port.inbound.Households
 import com.homeassistant.feature.sourceimport.adapter.inbound.scheduler.SourceImportWorker
 import com.homeassistant.feature.sourceimport.adapter.outbound.identity.IdentityHouseholdMembers
 import com.homeassistant.feature.sourceimport.adapter.outbound.identity.IdentityPermissionPolicy
+import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.KnowledgeProposalRepositoryImpl
 import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceImportJobQueueRepository
 import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.adapter.outbound.reference.ModelSourceReferenceInterpreter
 import com.homeassistant.feature.sourceimport.api.event.SourceRecordsStoredListener
 import com.homeassistant.feature.sourceimport.usecase.AnalyzeSubmittedSourcesService
 import com.homeassistant.feature.sourceimport.usecase.HouseholdImportBacklogService
+import com.homeassistant.feature.sourceimport.usecase.KnowledgeProposalsService
 import com.homeassistant.feature.sourceimport.usecase.SourceImportService
 import com.homeassistant.platform.liveupdate.api.port.inbound.PublishLiveUpdate
 import com.homeassistant.platform.llm.CompletionClient
@@ -38,6 +40,15 @@ internal class SourceImportModule(
         sourceRecords = sourceRecords,
         jobs = jobs,
         household = householdMembers,
+        publishLiveUpdate = publishLiveUpdate,
+    )
+
+    /** Keeps what the chat agent proposes to remember until its user decides. */
+    val knowledgeProposals = KnowledgeProposalsService(
+        proposals = KnowledgeProposalRepositoryImpl(db),
+        sourceImport = sourceImport,
+        household = householdMembers,
+        unitOfWork = db,
         publishLiveUpdate = publishLiveUpdate,
     )
 

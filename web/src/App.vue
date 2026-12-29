@@ -2,14 +2,12 @@
 import { ref, watch } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import { IonApp, IonRouterOutlet, IonToast, toastController, useBackButton } from '@ionic/vue';
-import { bundlesOf, findDeployedBundles } from './api/webApp';
+import { bundlesOf } from './api/webApp';
+import { deployedBundlesQuery } from './queries';
 
 // A phone keeps an installed app open for days, so a deploy leaves it on the old version. The query asks again whenever
 // the app comes back on screen, and each answer offers the new version again until the user takes it.
-const { data: deployedBundles, dataUpdatedAt } = useQuery({
-  queryKey: ['deployedBundles'],
-  queryFn: ({ signal }) => findDeployedBundles(signal),
-});
+const { data: deployedBundles, dataUpdatedAt } = useQuery(deployedBundlesQuery);
 const runningBundles = bundlesOf(document);
 const offersNewVersion = ref(false);
 watch(dataUpdatedAt, () => {

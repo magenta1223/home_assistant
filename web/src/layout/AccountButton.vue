@@ -7,8 +7,9 @@ import { logout } from '../api/auth';
 import { failureMessage } from '../format';
 import { notify } from '../prompts';
 import { sessionQuery } from '../queries';
+import AppVersion from './AppVersion.vue';
 
-/** The account menu: logout, and the admin page for a household admin. */
+/** The account menu: logout, the admin page for a household admin, and the version of the app. */
 const { data: session } = useQuery(sessionQuery);
 const openedBy = ref<Event | null>(null);
 
@@ -30,6 +31,7 @@ const { mutate: logoutAndReload, isPending: loggingOut } = useMutation({
       <ion-item button :detail="false" :disabled="loggingOut" @click="logoutAndReload()">
         <ion-label color="danger">로그아웃</ion-label>
       </ion-item>
+      <app-version />
     </ion-list>
   </ion-popover>
 </template>

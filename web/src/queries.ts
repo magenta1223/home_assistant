@@ -3,6 +3,7 @@ import { findSession } from './api/auth';
 import { HttpError } from './api/http';
 import { listMembers } from './api/household';
 import { findKnowledgeProposals } from './api/knowledge';
+import { findDeployedBundles } from './api/webApp';
 
 /**
  * The data the pages read from the server. A failure that may pass, such as a lost connection, is tried again; an answer
@@ -35,6 +36,12 @@ export const knowledgeProposalsQuery = queryOptions({
 export const sessionQuery = queryOptions({
   queryKey: ['session'],
   queryFn: ({ signal }) => findSession(signal),
+});
+
+/** The bundles of the web app version the server serves now. */
+export const deployedBundlesQuery = queryOptions({
+  queryKey: ['deployedBundles'],
+  queryFn: ({ signal }) => findDeployedBundles(signal),
 });
 
 /** The members of the caller's household; empty when they are in none. */

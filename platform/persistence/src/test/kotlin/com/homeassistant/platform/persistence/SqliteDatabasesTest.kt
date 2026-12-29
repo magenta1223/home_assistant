@@ -9,6 +9,7 @@ import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SqliteDatabasesTest {
@@ -65,6 +66,44 @@ class SqliteDatabasesTest {
         }
 
         assertEquals(emptyList(), db.read { keysIn() })
+    }
+
+    @Test fun `an action after commit sees what the whole unit of work wrote`() = withDatabase { db ->
+        db.write { exec("CREATE TABLE probe(key TEXT NOT NULL)") }
+        val seen = mutableListOf<List<String>>()
+
+        db.execute {
+            db.write {
+                exec("INSERT INTO probe VALUES ('first')")
+                db.afterCommit {
+                    seen += CompletableFuture.supplyAsync { db.read { keysIn() } }.get(10, TimeUnit.SECONDS)
+                }
+            }
+            db.write { exec("INSERT INTO probe VALUES ('second')") }
+        }
+
+        assertEquals(listOf(listOf("first", "second")), seen)
+    }
+
+    @Test fun `an action after commit does not run when the unit of work fails`() = withDatabase { db ->
+        var ran = false
+
+        assertFails {
+            db.execute {
+                db.afterCommit { ran = true }
+                error("the use case failed")
+            }
+        }
+
+        assertFalse(ran)
+    }
+
+    @Test fun `an action after commit runs at once outside a write`() = withDatabase { db ->
+        var ran = false
+
+        db.afterCommit { ran = true }
+
+        assertTrue(ran)
     }
 
     private fun JdbcTransaction.keysIn(): List<String> =

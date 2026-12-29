@@ -1,6 +1,7 @@
 package com.homeassistant.platform.notification.usecase
 
 import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.notification.port.outbound.DeliverySignal
 import com.homeassistant.platform.notification.port.outbound.NotificationOutbox
 import com.homeassistant.platform.notification.port.outbound.WaitingNotification
 import com.homeassistant.sharedkernel.UserId
@@ -12,12 +13,15 @@ import kotlin.test.assertEquals
 
 class EnqueueNotificationsServiceTest {
     @Test
-    fun `enqueued notifications are added to the outbox due now`() {
+    fun `enqueued notifications are added to the outbox due now, and then delivered`() {
         val outbox = RecordingOutbox()
+        val addedWhenSignaled = mutableListOf<Int>()
+        val delivery = DeliverySignal { addedWhenSignaled += outbox.added.size }
 
-        EnqueueNotificationsService(outbox, Clock.fixed(NOW, ZoneOffset.UTC)).enqueue(listOf(ASSIGNED))
+        EnqueueNotificationsService(outbox, delivery, Clock.fixed(NOW, ZoneOffset.UTC)).enqueue(listOf(ASSIGNED))
 
         assertEquals(listOf(listOf(ASSIGNED) to NOW), outbox.added)
+        assertEquals(listOf(1), addedWhenSignaled)
     }
 
     /** Records what was added; nothing is ever waiting. */

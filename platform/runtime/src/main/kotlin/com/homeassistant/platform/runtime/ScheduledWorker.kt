@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Runs [execute] every [intervalSeconds] after the previous run ends, from start until stop. Every run is on the one
- * daemon thread named [threadName], so two runs of a worker never overlap.
+ * daemon thread named [threadName], so two runs of a worker never overlap. [runSoon] asks for a run in between.
  */
 abstract class ScheduledWorker(
     private val threadName: String,
@@ -19,6 +19,14 @@ abstract class ScheduledWorker(
 
     /** One run of the worker's work. */
     protected abstract fun execute()
+
+    /**
+     * Has [execute] run without waiting for the interval, after the run in progress if there is one. Does nothing
+     * unless the worker is running.
+     */
+    fun runSoon() {
+        if (state == RuntimeState.RUNNING) executor.execute(::runRound)
+    }
 
     final override fun onStart() {
         executor.scheduleWithFixedDelay(::runRound, 0, intervalSeconds, TimeUnit.SECONDS)

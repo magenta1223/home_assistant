@@ -24,9 +24,15 @@ internal class NotificationModule(db: SqliteDatabases, webPushSubject: String) {
     /** Keeps the browsers each user has notifications pushed to. */
     val pushSubscriptions = PushSubscriptionsService(subscriptions, pushSender)
 
-    /** Leaves the notifications other features send in the outbox, inside the transaction of their change. */
-    val enqueueNotifications = EnqueueNotificationsService(outbox)
+    private val deliveryWorker =
+        NotificationDeliveryWorker(DeliverNotificationsService(outbox, subscriptions, pushSender))
+
+    /**
+     * Leaves the notifications other features send in the outbox, inside the transaction of their change, and wakes the
+     * delivery worker once that commits.
+     */
+    val enqueueNotifications = EnqueueNotificationsService(outbox, { db.afterCommit(deliveryWorker::runSoon) })
 
     /** Delivers the notifications other features left in the outbox. */
-    val runtimes = listOf(NotificationDeliveryWorker(DeliverNotificationsService(outbox, subscriptions, pushSender)))
+    val runtimes = listOf(deliveryWorker)
 }

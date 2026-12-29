@@ -18,6 +18,7 @@ import java.util.Base64
 /**
  * Pushes notifications with the Web Push protocol (RFC 8030), encrypted for each browser (RFC 8291) and signed with
  * [vapidKeys] (RFC 8292) on behalf of [subject], the contact URL or mailto address push services may reach.
+ * Each is sent with high urgency, which asks for delivery even to a phone that is saving power.
  */
 class WebPushSender internal constructor(subject: String, vapidKeys: VapidKeys) : PushSender {
     /** Signs with the key pair [keys] keeps, making and storing one on first use. */
@@ -36,6 +37,7 @@ class WebPushSender internal constructor(subject: String, vapidKeys: VapidKeys) 
                 p256dh = subscription.p256dh,
                 auth = subscription.auth,
                 ttl = TIME_TO_LIVE_SECONDS,
+                urgency = WebPush.Urgency.High,
             )
         } catch (failure: WebPushException) {
             throw IllegalStateException("push service refused the notification: ${failure.message}", failure)

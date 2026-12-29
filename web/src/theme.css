@@ -59,6 +59,16 @@ ion-tab-bar {
   box-shadow: var(--floating-shadow);
 }
 
+/* The bar floats 21px above the screen edge on both phones, as the iOS 26 tab bar does. An iPhone counts it from inside
+   the 34px safe area, and keeps 12px where that area is smaller. Android already keeps the 15px gesture bar of a Galaxy
+   below the page, or reports it as the safe area when the page is drawn under it, so 6px remain. */
+html.plt-ios ion-tab-bar {
+  margin-bottom: max(12px, var(--ion-safe-area-bottom, 0px) - 13px);
+}
+html.plt-android ion-tab-bar {
+  margin-bottom: calc(6px + var(--ion-safe-area-bottom, 0px));
+}
+
 /* A menu shares the white of the rows inside it rather than the grey page behind, as an iOS pull-down menu. */
 ion-popover.menu {
   --background: var(--ion-item-background);

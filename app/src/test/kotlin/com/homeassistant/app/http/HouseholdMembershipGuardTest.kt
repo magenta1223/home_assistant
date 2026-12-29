@@ -39,6 +39,13 @@ class HouseholdMembershipGuardTest {
     }
 
     @Test
+    fun `a caller in no household hears of no change of any household`() = testApplication {
+        serveRoutes()
+
+        assertEquals(HttpStatusCode.Forbidden, client.get("/api/live-updates") { bearerAuth(API_TOKEN) }.status)
+    }
+
+    @Test
     fun `a caller who joins a household is served`() = testApplication {
         serveRoutes()
 

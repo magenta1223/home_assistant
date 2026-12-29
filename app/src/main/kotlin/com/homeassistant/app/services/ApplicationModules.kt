@@ -4,6 +4,7 @@ import com.homeassistant.feature.memory.xmemory.adapter.inbound.scheduler.Update
 import com.homeassistant.feature.memory.xmemory.domain.group.GroupPolicySettings
 import com.homeassistant.feature.sourceimport.adapter.outbound.persistence.SourceRecordRepositoryImpl
 import com.homeassistant.feature.sourceimport.usecase.SourceRecordsService
+import com.homeassistant.platform.liveupdate.usecase.LiveUpdateService
 import com.homeassistant.platform.llm.AgentClientFactory
 import com.homeassistant.platform.persistence.DatabaseFactory
 import java.time.Duration
@@ -27,6 +28,9 @@ internal class ApplicationModules(
 
     /** User registration, authentication, and households. */
     val identity = IdentityModule(db)
+
+    /** Tells open pages which data changed. */
+    val liveUpdates = LiveUpdateService()
 
     private val embeddings = EmbeddingModule(embeddingModel)
     private val sourceRecords = SourceRecordsService(SourceRecordRepositoryImpl(db))

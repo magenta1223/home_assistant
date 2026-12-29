@@ -89,6 +89,7 @@ fun Application.module() {
             todos = modules.todo.todos,
             nudgeTodo = modules.todo.nudgeTodo,
             pushSubscriptions = modules.notification.pushSubscriptions,
+            watchLiveUpdates = modules.liveUpdates,
             readiness = { modules.runtimes.isReady },
         )
     } catch (failure: Exception) {

@@ -34,6 +34,8 @@ import com.homeassistant.feature.todo.adapter.inbound.http.todoRoutes
 import com.homeassistant.feature.todo.adapter.inbound.mcp.TodoMcpTools
 import com.homeassistant.feature.todo.api.port.inbound.Todos
 import com.homeassistant.feature.todo.port.inbound.NudgeTodo
+import com.homeassistant.platform.liveupdate.adapter.inbound.http.liveUpdateRoutes
+import com.homeassistant.platform.liveupdate.port.inbound.WatchLiveUpdates
 import com.homeassistant.platform.llm.mcp.contextToolServer
 import com.homeassistant.platform.notification.adapter.inbound.http.pushSubscriptionRoutes
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
@@ -94,9 +96,17 @@ fun Application.configureRoutes(
     todos: Todos,
     nudgeTodo: NudgeTodo,
     pushSubscriptions: PushSubscriptions,
+    watchLiveUpdates: WatchLiveUpdates,
     readiness: () -> Boolean = { true },
 ) {
     configureHttpAuthentication(httpApiKeys, authentication::resolveSession)
+    // Context tools authenticate with the per-turn context token instead of a user login. The MCP SDK installs
+    // Ktor's SSE plugin, which can be installed only once and which the live updates below need, so they come first.
+    contextToolServer(
+        ROUTE_CONTEXT_TOOLS,
+        ChatContextToolAccess(contextAccess),
+        listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos)),
+    )
     routing {
         healthRoutes(readiness)
         // The web app's bundles, the icons, the manifest and the service worker under resources/static.
@@ -125,13 +135,8 @@ fun Application.configureRoutes(
                 todoRoutes(todos)
                 todoNudgeRoutes(nudgeTodo)
                 pushSubscriptionRoutes(pushSubscriptions)
+                liveUpdateRoutes(watchLiveUpdates)
             }
         }
     }
-    // Context tools authenticate with the per-turn context token instead of a user login.
-    contextToolServer(
-        ROUTE_CONTEXT_TOOLS,
-        ChatContextToolAccess(contextAccess),
-        listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos)),
-    )
 }

@@ -43,6 +43,7 @@ dependencies {
     implementation(project(":feature:memory:xmemory"))
     implementation(project(":feature:todo:impl"))
     implementation(project(":platform:notification:impl"))
+    implementation(project(":platform:liveupdate:impl"))
 
     // Ktor server
     implementation(libs.ktor.server.core)

@@ -2,6 +2,7 @@ import { QueryClient, queryOptions } from '@tanstack/vue-query';
 import { findSession } from './api/auth';
 import { HttpError } from './api/http';
 import { listMembers } from './api/household';
+import { findKnowledgeProposals } from './api/knowledge';
 
 /**
  * The data the pages read from the server. A failure that may pass, such as a lost connection, is tried again; an answer
@@ -23,6 +24,12 @@ export const SPENDING_KEY = ['spending'];
 
 /** The key of the user's latest imports. */
 export const IMPORT_JOBS_KEY = ['importJobs'];
+
+/** What the chat proposes to remember, waiting for the user to save or dismiss it. */
+export const knowledgeProposalsQuery = queryOptions({
+  queryKey: ['knowledgeProposals'],
+  queryFn: ({ signal }) => findKnowledgeProposals(signal),
+});
 
 /** The login session of this device, or null when it is not logged in; an admin changing the user's role changes it too. */
 export const sessionQuery = queryOptions({

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { useQuery } from '@tanstack/vue-query';
 import { IonButton, IonIcon, IonTextarea, IonToolbar, onIonViewWillEnter } from '@ionic/vue';
 import { arrowUpCircle } from 'ionicons/icons';
+import LoadFailure from '../layout/LoadFailure.vue';
 import PageLayout from '../layout/PageLayout.vue';
+import KnowledgeProposalCard from './knowledge/KnowledgeProposalCard.vue';
 import { ask, prepareConversation } from '../api/chat';
 import { isOutsideHousehold } from '../api/household';
 import { failureMessage } from '../format';
+import { knowledgeProposalsQuery } from '../queries';
+import { useViewActive } from '../viewActive';
 
 interface Message {
   speaker: 'user' | 'assistant';
@@ -21,6 +26,17 @@ const sending = ref(false);
 const messages = ref<Message[]>([]);
 const preparation = ref<'preparing' | 'ready' | 'failed'>('preparing');
 const canSend = computed(() => preparation.value === 'ready' && !sending.value && question.value.trim() !== '');
+
+/** What the chat proposed to remember, read again after every answer. */
+const { data: proposals, error: proposalsError, refetch: reloadProposals } = useQuery({
+  ...knowledgeProposalsQuery,
+  enabled: useViewActive(),
+});
+
+watch(proposals, async () => {
+  await nextTick();
+  layout.value?.followBottom();
+});
 
 onIonViewWillEnter(prepare);
 
@@ -67,6 +83,7 @@ async function send() {
     if (isOutsideHousehold(error)) router.replace('/family');
   } finally {
     sending.value = false;
+    reloadProposals();
     await nextTick();
     layout.value?.followBottom();
   }
@@ -103,6 +120,8 @@ async function showNewest() {
       <div v-for="(message, index) in messages" :key="index" class="message" :class="[message.speaker, message.state]">
         <div class="bubble">{{ message.text }}</div>
       </div>
+      <knowledge-proposal-card v-for="proposal in proposals" :key="proposal.id" :proposal="proposal" />
+      <load-failure v-if="proposalsError" :message="failureMessage(proposalsError)" @retry="reloadProposals" />
     </div>
     <template #footer>
       <ion-toolbar class="composer">

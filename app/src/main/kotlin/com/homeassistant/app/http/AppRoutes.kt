@@ -28,6 +28,7 @@ import com.homeassistant.feature.memory.xmemory.adapter.inbound.mcp.MemoryMcpToo
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.importBacklogRoutes
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeInjectionRoutes
 import com.homeassistant.feature.sourceimport.adapter.inbound.http.knowledgeProposalRoutes
+import com.homeassistant.feature.sourceimport.adapter.inbound.mcp.KnowledgeMcpTools
 import com.homeassistant.feature.sourceimport.api.port.inbound.HouseholdImportBacklog
 import com.homeassistant.feature.sourceimport.api.port.inbound.SourceImport
 import com.homeassistant.feature.sourceimport.port.inbound.KnowledgeProposals
@@ -108,7 +109,12 @@ fun Application.configureRoutes(
     contextToolServer(
         ROUTE_CONTEXT_TOOLS,
         ChatContextToolAccess(contextAccess),
-        listOf(MemoryMcpTools(searchMemory), FinanceMcpTools(findTransactions), TodoMcpTools(todos)),
+        listOf(
+            MemoryMcpTools(searchMemory),
+            FinanceMcpTools(findTransactions),
+            TodoMcpTools(todos),
+            KnowledgeMcpTools(knowledgeProposals),
+        ),
     )
     routing {
         healthRoutes(readiness)

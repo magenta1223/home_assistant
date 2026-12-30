@@ -21,7 +21,19 @@ class StaticPagesTest {
     fun `every page is served by the web app document`() = testApplication {
         application { serveAppRoutes() }
 
-        for (path in listOf("/login", "/conversation", "/finance", "/todo", "/family", "/knowledge", "/admin")) {
+        val pages = listOf(
+            "/login",
+            "/conversation",
+            "/finance",
+            "/schedule",
+            "/schedule/calendar",
+            "/schedule/todos",
+            "/todo",
+            "/family",
+            "/knowledge",
+            "/admin",
+        )
+        for (path in pages) {
             val page = client.get(path)
             assertEquals(HttpStatusCode.OK, page.status, path)
             assertTrue(page.contentType()!!.match(ContentType.Text.Html), path)

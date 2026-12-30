@@ -68,13 +68,20 @@ export interface TodoSearch {
   title: string;
   /** Leaves out subtasks. */
   topLevelOnly: boolean;
+  /** Only those due from this day. */
+  dueFrom?: string;
+  /** Only those due by this day. */
+  dueBy?: string;
 }
 
 /** The todos of [search], the soonest due first and undated last; answers 403 to a caller in no household. */
-export async function listTodos({ statuses, assignee, title, topLevelOnly }: TodoSearch, signal?: AbortSignal): Promise<Todo[]> {
+export async function listTodos(search: TodoSearch, signal?: AbortSignal): Promise<Todo[]> {
+  const { statuses, assignee, title, topLevelOnly, dueFrom, dueBy } = search;
   const query = new URLSearchParams({ status: statuses.join(','), top: String(topLevelOnly) });
   if (assignee) query.set('assignee', assignee);
   if (title) query.set('q', title);
+  if (dueFrom) query.set('dueFrom', dueFrom);
+  if (dueBy) query.set('due', dueBy);
   return (await request<{ todos: Todo[] }>(`/api/todos?${query}`, { signal })).todos;
 }
 

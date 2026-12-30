@@ -66,7 +66,18 @@ internal const val ROUTE_CONTEXT_TOOLS = "/mcp"
 internal const val ROUTE_HOME_PAGE = "/conversation"
 
 /** The paths of the web app built from web/, all answered by its one document, which routes them in the browser. */
-private val WEB_APP_PAGES = listOf("/login", "/conversation", "/finance", "/todo", "/family", "/knowledge", "/admin")
+private val WEB_APP_PAGES = listOf(
+    "/login",
+    "/conversation",
+    "/finance",
+    "/schedule",
+    "/schedule/calendar",
+    "/schedule/todos",
+    "/todo",
+    "/family",
+    "/knowledge",
+    "/admin",
+)
 
 /** Where the web app's bundles are in resources/static; a bundle's name changes with its content. */
 private const val BUNDLES = "/static/app/"

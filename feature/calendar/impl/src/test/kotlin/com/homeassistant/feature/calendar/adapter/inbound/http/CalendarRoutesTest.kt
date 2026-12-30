@@ -165,6 +165,15 @@ class CalendarRoutesTest {
     }
 
     @Test
+    fun `the calendar can be narrowed to what the caller takes part in`() = testApplication {
+        serveCalendar()
+
+        client.get("$ROUTE_OCCURRENCES?from=2027-01-01&to=2027-01-31&participant=me") { bearerAuth(API_TOKEN) }
+
+        assertEquals(OPERATOR, events.searches.single().participant)
+    }
+
+    @Test
     fun `an event that cannot be as asked is a bad request`() = testApplication {
         serveCalendar()
 

@@ -6,7 +6,7 @@ export function dayFromToday(days: number): string {
 }
 
 /** The day [date] is on this device. */
-function dayOf(date: Date): string {
+export function dayOf(date: Date): string {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }
 

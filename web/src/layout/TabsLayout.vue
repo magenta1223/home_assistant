@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonIcon, IonLabel, IonPage, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/vue';
-import { cardOutline, chatbubbleOutline, checkmarkCircleOutline, downloadOutline, peopleOutline } from 'ionicons/icons';
+import { calendarOutline, cardOutline, chatbubbleOutline, downloadOutline, peopleOutline } from 'ionicons/icons';
 import { isExporterAppAvailable } from '../exporterApp';
 import { useLiveUpdates } from '../liveUpdates';
 
@@ -11,7 +11,7 @@ import { useLiveUpdates } from '../liveUpdates';
 const FEATURES = [
   { path: '/conversation', name: '대화', icon: chatbubbleOutline },
   { path: '/finance', name: '지출', icon: cardOutline },
-  { path: '/todo', name: '할 일', icon: checkmarkCircleOutline },
+  { path: '/schedule', name: '일정', icon: calendarOutline },
   { path: '/family', name: '가족', icon: peopleOutline },
   ...(isExporterAppAvailable() ? [{ path: '/knowledge', name: '가져오기', icon: downloadOutline }] : []),
 ];

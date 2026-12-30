@@ -4,11 +4,13 @@ import { queryClient, sessionQuery } from './queries';
 import TabsLayout from './layout/TabsLayout.vue';
 import LoginPage from './pages/LoginPage.vue';
 import ConversationPage from './pages/ConversationPage.vue';
+import CalendarPage from './pages/calendar/CalendarPage.vue';
 import FinancePage from './pages/finance/FinancePage.vue';
 import TodoPage from './pages/todo/TodoPage.vue';
 import FamilyPage from './pages/FamilyPage.vue';
 import KnowledgePage from './pages/knowledge/KnowledgePage.vue';
 import AdminPage from './pages/AdminPage.vue';
+import { lastSide, pathOf } from './pages/schedule/scheduleSide';
 
 const LOGIN_PATH = '/login';
 /** The page the bare address and any unknown path open. */
@@ -26,7 +28,11 @@ export const router = createRouter({
         { path: '', redirect: HOME_PATH },
         { path: 'conversation', component: ConversationPage },
         { path: 'finance', component: FinancePage },
-        { path: 'todo', component: TodoPage },
+        { path: 'schedule', redirect: () => pathOf(lastSide()) },
+        { path: 'schedule/calendar', component: CalendarPage },
+        { path: 'schedule/todos', component: TodoPage },
+        // Notifications of todos open this address with the todo's id in the query, which the redirect keeps.
+        { path: 'todo', redirect: pathOf('todos') },
         { path: 'family', component: FamilyPage },
         { path: 'knowledge', component: KnowledgePage },
         { path: 'admin', component: AdminPage },

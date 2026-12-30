@@ -43,7 +43,7 @@ fun Route.calendarRoutes(events: CalendarEvents) {
     get(ROUTE_OCCURRENCES) {
         val userId = call.authenticatedUserId()
         call.answeringCalendarFailures {
-            val search = call.request.queryParameters.toOccurrenceSearch()
+            val search = call.request.queryParameters.toOccurrenceSearch(userId)
             val found = withContext(Dispatchers.IO) { events.findOccurrences(userId, search) }
             call.respond(HttpStatusCode.OK, OccurrencesResponse(found.map { it.toResponse() }))
         }
@@ -135,11 +135,14 @@ private suspend fun ApplicationCall.withExpectedVersion(handle: suspend (Long) -
     handle(requireNotNull(version) { "If-Match must be an event version in quotes" })
 }
 
-/** The search a calendar request describes: the days `from` and `to`, and a user id as `participant`. */
-private fun Parameters.toOccurrenceSearch() = OccurrenceSearch(
+/** The search a calendar request describes: the days `from` and `to`, and `me` or a user id as `participant`. */
+private fun Parameters.toOccurrenceSearch(requester: UserId) = OccurrenceSearch(
     from = LocalDate.parse(getOrFail("from")),
     to = LocalDate.parse(getOrFail("to")),
-    participant = get("participant")?.let(::UserId),
+    participant = get("participant")?.let { if (it == ME) requester else UserId(it) },
 )
+
+/** The participant a caller names themself with. */
+private const val ME = "me"
 
 private val PRECONDITION_REQUIRED = HttpStatusCode(value = 428, description = "Precondition Required")

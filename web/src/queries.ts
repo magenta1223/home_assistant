@@ -23,6 +23,9 @@ export const queryClient = new QueryClient({
 /** What the key of every query of spending starts with. */
 export const SPENDING_KEY = ['spending'];
 
+/** What the key of every query of calendar events starts with. */
+export const CALENDAR_EVENTS_KEY = ['calendarEvents'];
+
 /** The key of the user's latest imports. */
 export const IMPORT_JOBS_KEY = ['importJobs'];
 

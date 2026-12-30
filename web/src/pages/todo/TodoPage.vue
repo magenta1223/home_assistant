@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
   IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSearchbar,
-  IonSegment, IonSegmentButton, IonSpinner,
+  IonSpinner,
 } from '@ionic/vue';
 import { add, chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
@@ -14,6 +14,7 @@ import PageLayout from '../../layout/PageLayout.vue';
 import TodoBoard from './TodoBoard.vue';
 import TodoTree from './TodoTree.vue';
 import TodoFilterButton from './TodoFilterButton.vue';
+import TodoViewButton from './TodoViewButton.vue';
 import QuickAddModal from './QuickAddModal.vue';
 import TodoDetailModal from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
@@ -26,17 +27,19 @@ import { askNotificationPermission, isPushEnabled, resendPushSubscription, subsc
 import {
   changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
+import ScheduleSwitch from '../schedule/ScheduleSwitch.vue';
 import { accessOf } from '../schedule/accessChoice';
+import { pathOf } from '../schedule/scheduleSide';
 import { MISPLACED_ASSIGNEE } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
 import type { TodoForm } from './todoForm';
 import { childrenByParent, groupByDue, groupByStatus } from './todoGroups';
 import { recurrenceOf, sameRecurrence } from './todoRepeat';
-import { useTodoView, VIEWS } from './todoView';
+import { useTodoView } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
 
 const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
-const TODO_PATH = '/todo';
+const TODO_PATH = pathOf('todos');
 
 const route = useRoute();
 const router = useRouter();
@@ -249,12 +252,13 @@ async function turnOnPush() {
 </script>
 
 <template>
-  <page-layout title="할 일">
+  <page-layout title="일정">
     <template #actions>
       <todo-filter-button v-model:assignee="assignee" v-model:include-closed="includeClosed" :members="members ?? []" :offers-closed="offersClosed" :filtering="filtering" />
     </template>
 
     <div class="content" :class="{ filled: view === 'board' }">
+      <schedule-switch side="todos" />
       <ion-list v-if="receivesPush === false" inset>
         <ion-list-header><ion-label>알림</ion-label></ion-list-header>
         <ion-item lines="none">
@@ -271,14 +275,10 @@ async function turnOnPush() {
         <ion-icon slot="start" :icon="chevronBack" />전체로
       </ion-button>
 
-      <template v-else>
-        <ion-segment v-model="chosenView" class="views">
-          <ion-segment-button v-for="option in VIEWS" :key="option.value" :value="option.value">
-            <ion-label>{{ option.name }}</ion-label>
-          </ion-segment-button>
-        </ion-segment>
+      <div v-else class="list-controls">
         <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
-      </template>
+        <todo-view-button v-model="chosenView" />
+      </div>
 
       <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
       <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
@@ -341,13 +341,13 @@ async function turnOnPush() {
 .content.filled { display: flex; flex-direction: column; min-height: 100%; }
 .content.filled > .board { flex: 1 0 auto; }
 .leave-focus { margin: 0 8px; }
-.views { width: auto; margin: 0 16px; }
-.title-search { padding: 8px 16px 16px; }
+.list-controls { display: flex; align-items: center; padding: 0 8px 0 16px; }
+.title-search { flex: 1; min-width: 0; padding: 0; }
 /* The last list scrolls clear of the floating add button, so the button never covers a todo. */
 .groups:not(:empty) { margin-bottom: 88px; }
 /* A list that comes first, or after another list, starts without its own margin, which Ionic and PageLayout drop only from
    lists that are not nested. */
-.content > .list-inset:first-child, .groups:first-child > :first-child, .list-inset + .groups > :first-child { margin-top: 0; }
+.groups:first-child > :first-child, .list-inset + .groups > :first-child { margin-top: 0; }
 .groups { position: relative; transition: opacity .18s ease; }
 .outdated { opacity: .5; }
 /* A status group fades in and out as a filter shows or hides all of its todos. One that leaves gives up its room at once,

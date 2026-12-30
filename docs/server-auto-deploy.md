@@ -48,8 +48,8 @@ Git checkout은 되돌리지 않는다. 실행되는 코드는 `runtime/current`
 
 - `HomeSecondBrain`이라는 부팅 트리거 예약 작업이 저장소 루트를 작업 디렉터리로 하여
   `run-server.cmd`를 실행한다.
-- 런타임 작업과 배포·재시작 작업은 Git 및 agent backend(Codex 또는 Claude Code) CLI 로그인이 준비된 동일한
-  Windows 계정으로 실행한다.
+- 런타임 작업과 배포·재시작 작업은 Git 로그인이 준비되고 아래 `CLAUDE_CODE_OAUTH_TOKEN`이 설정된 동일한 Windows
+  계정으로 실행한다.
 - 작업 계정은 저장소, `runtime/`, `db/`에 접근할 수 있어야 한다.
 - 배포 스크립트는 런타임과 같은 DB 경로를 쓴다. `DB_PATH` 환경 변수가 있으면 그것을, 없으면 앱 기본값
   `db/homeAssistant.sqlite`를 저장소 기준으로 쓰므로, `DB_PATH`를 쓰면 런타임과 배포 작업에 같게 둔다.
@@ -63,6 +63,31 @@ Git checkout은 되돌리지 않는다. 실행되는 코드는 `runtime/current`
   ```
 
 런타임 작업 이름이 다르면 두 스크립트의 `-RuntimeTaskName` 인수로 지정한다.
+
+## Claude CLI 토큰
+
+채팅과 LLM 작업이 실행하는 Claude CLI는 작업 계정의 사용자 환경 변수 `CLAUDE_CODE_OAUTH_TOKEN`으로 인증한다.
+`claude setup-token`이 발급하는 1년 토큰이며, 현재 토큰은 2026-12-30에 발급해 2027-12-30에 만료된다.
+만료 전에 노트북의 작업 계정에서 다음과 같이 교체하고 이 날짜를 고친다.
+
+1. 새 토큰을 발급한다. 토큰은 화면에만 한 번 나온다.
+
+   ```powershell
+   claude setup-token
+   ```
+
+2. 토큰을 저장한다. 입력한 값은 화면과 명령 기록에 남지 않는다.
+
+   ```powershell
+   $token = Read-Host "token" -AsSecureString
+   [Environment]::SetEnvironmentVariable("CLAUDE_CODE_OAUTH_TOKEN", [Net.NetworkCredential]::new("", $token).Password, "User")
+   ```
+
+3. 관리자 PowerShell에서 런타임을 재시작해 새 값을 읽게 한다.
+
+   ```powershell
+   powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File C:\homeServers\scripts\restart-runtime.ps1
+   ```
 
 ## 작업 스케줄러 설정
 

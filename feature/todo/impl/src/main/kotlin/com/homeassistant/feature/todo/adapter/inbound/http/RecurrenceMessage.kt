@@ -1,7 +1,8 @@
 package com.homeassistant.feature.todo.adapter.inbound.http
 
 import com.homeassistant.feature.todo.api.domain.Recurrence
-import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
@@ -33,18 +34,23 @@ internal sealed interface RecurrenceMessage {
 
 /** The recurrence this message asks for. */
 internal fun RecurrenceMessage.toRecurrence(): Recurrence = when (this) {
-    is RecurrenceMessage.Daily -> Recurrence.Daily(interval)
-    is RecurrenceMessage.Weekly -> Recurrence.Weekly(interval, daysOfWeek.toSet())
-    is RecurrenceMessage.Monthly -> Recurrence.Monthly(interval, dayOfMonth)
-    is RecurrenceMessage.Yearly -> Recurrence.Yearly(interval, MonthDay.of(month, dayOfMonth))
+    is RecurrenceMessage.Daily -> Recurrence.OnSchedule(RecurrenceSchedule.Daily(interval))
+    is RecurrenceMessage.Weekly -> Recurrence.OnSchedule(RecurrenceSchedule.Weekly(interval, daysOfWeek.toSet()))
+    is RecurrenceMessage.Monthly -> Recurrence.OnSchedule(RecurrenceSchedule.Monthly(interval, dayOfMonth))
+    is RecurrenceMessage.Yearly ->
+        Recurrence.OnSchedule(RecurrenceSchedule.Yearly(interval, MonthDay.of(month, dayOfMonth)))
     is RecurrenceMessage.AfterCompletion -> Recurrence.AfterCompletion(frequency, interval)
 }
 
 /** This recurrence as an answer carries it. */
 internal fun Recurrence.toMessage(): RecurrenceMessage = when (this) {
-    is Recurrence.Daily -> RecurrenceMessage.Daily(interval)
-    is Recurrence.Weekly -> RecurrenceMessage.Weekly(interval, daysOfWeek.sorted())
-    is Recurrence.Monthly -> RecurrenceMessage.Monthly(interval, dayOfMonth)
-    is Recurrence.Yearly -> RecurrenceMessage.Yearly(interval, day.monthValue, day.dayOfMonth)
+    is Recurrence.OnSchedule -> schedule.toMessage()
     is Recurrence.AfterCompletion -> RecurrenceMessage.AfterCompletion(frequency, interval)
+}
+
+private fun RecurrenceSchedule.toMessage(): RecurrenceMessage = when (this) {
+    is RecurrenceSchedule.Daily -> RecurrenceMessage.Daily(interval)
+    is RecurrenceSchedule.Weekly -> RecurrenceMessage.Weekly(interval, daysOfWeek.sorted())
+    is RecurrenceSchedule.Monthly -> RecurrenceMessage.Monthly(interval, dayOfMonth)
+    is RecurrenceSchedule.Yearly -> RecurrenceMessage.Yearly(interval, day.monthValue, day.dayOfMonth)
 }

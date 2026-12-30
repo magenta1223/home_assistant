@@ -2,6 +2,7 @@ package com.homeassistant.feature.todo.api.domain
 
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import com.homeassistant.sharedkernel.UserId
 import java.time.Instant
 import java.time.LocalDate
@@ -94,7 +95,7 @@ class TodoTest {
 
     private companion object {
         val DUE: LocalDate = LocalDate.of(2026, 12, 9)
-        val DAILY = Recurrence.Daily(interval = 1)
+        val DAILY = Recurrence.OnSchedule(RecurrenceSchedule.Daily(interval = 1))
         val CREATED = Instant.parse("2026-12-07T00:00:00Z")
         val LATER = Instant.parse("2026-12-08T00:00:00Z")
         val TODO = Todo(

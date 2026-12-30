@@ -1,7 +1,8 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
 import com.homeassistant.feature.todo.api.domain.Recurrence
-import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import java.time.DateTimeException
 import java.time.DayOfWeek
 import java.time.MonthDay
@@ -22,7 +23,7 @@ internal fun recurrenceOf(rule: String, basis: String?): Recurrence {
     val parts = written.associate { it.substringBefore('=').trim() to it.substringAfter('=', "").trim() }
     require(parts.size == written.size) { "a rule takes each part once" }
     return when (basis) {
-        null, SCHEDULE -> onSchedule(parts)
+        null, SCHEDULE -> Recurrence.OnSchedule(scheduleOf(parts))
         COMPLETION -> afterCompletion(parts)
         else -> throw IllegalArgumentException("the basis must be $SCHEDULE or $COMPLETION, not $basis")
     }
@@ -31,33 +32,38 @@ internal fun recurrenceOf(rule: String, basis: String?): Recurrence {
 /** This recurrence as the rule [recurrenceOf] reads, followed by its basis when that is [COMPLETION]. */
 internal fun Recurrence.asRule(): String {
     val rest = when (this) {
-        is Recurrence.Daily -> ""
-        is Recurrence.Weekly -> ";$BYDAY=" + daysOfWeek.sorted().joinToString(",") { it.code }
-        is Recurrence.Monthly -> ";$BYMONTHDAY=$dayOfMonth"
-        is Recurrence.Yearly -> ";$BYMONTH=${day.monthValue};$BYMONTHDAY=${day.dayOfMonth}"
+        is Recurrence.OnSchedule -> schedule.dayParts()
         is Recurrence.AfterCompletion -> " from $COMPLETION"
     }
     return "$FREQ=$frequency;$INTERVAL=$interval$rest"
 }
 
-private fun onSchedule(parts: Map<String, String>): Recurrence.OnSchedule {
+/** The parts that name the days of this schedule, each after a semicolon. */
+private fun RecurrenceSchedule.dayParts(): String = when (this) {
+    is RecurrenceSchedule.Daily -> ""
+    is RecurrenceSchedule.Weekly -> ";$BYDAY=" + daysOfWeek.sorted().joinToString(",") { it.code }
+    is RecurrenceSchedule.Monthly -> ";$BYMONTHDAY=$dayOfMonth"
+    is RecurrenceSchedule.Yearly -> ";$BYMONTH=${day.monthValue};$BYMONTHDAY=${day.dayOfMonth}"
+}
+
+private fun scheduleOf(parts: Map<String, String>): RecurrenceSchedule {
     val interval = parts.interval()
     return when (parts.frequency()) {
         RecurrenceFrequency.DAILY -> {
             parts.requireOnly()
-            Recurrence.Daily(interval)
+            RecurrenceSchedule.Daily(interval)
         }
         RecurrenceFrequency.WEEKLY -> {
             parts.requireOnly(BYDAY)
-            Recurrence.Weekly(interval, parts.getValue(BYDAY).split(',').mapTo(linkedSetOf(), ::dayOfWeek))
+            RecurrenceSchedule.Weekly(interval, parts.getValue(BYDAY).split(',').mapTo(linkedSetOf(), ::dayOfWeek))
         }
         RecurrenceFrequency.MONTHLY -> {
             parts.requireOnly(BYMONTHDAY)
-            Recurrence.Monthly(interval, parts.number(BYMONTHDAY))
+            RecurrenceSchedule.Monthly(interval, parts.number(BYMONTHDAY))
         }
         RecurrenceFrequency.YEARLY -> {
             parts.requireOnly(BYMONTH, BYMONTHDAY)
-            Recurrence.Yearly(interval, dayOfYear(parts.number(BYMONTH), parts.number(BYMONTHDAY)))
+            RecurrenceSchedule.Yearly(interval, dayOfYear(parts.number(BYMONTH), parts.number(BYMONTHDAY)))
         }
     }
 }

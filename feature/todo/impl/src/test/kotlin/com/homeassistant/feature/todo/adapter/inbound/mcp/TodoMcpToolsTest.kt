@@ -1,7 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.mcp
 
 import com.homeassistant.feature.todo.api.domain.Recurrence
-import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
@@ -20,6 +19,8 @@ import com.homeassistant.platform.llm.mcp.serveContextTools
 import com.homeassistant.platform.llm.mcp.text
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.server.testing.testApplication
@@ -94,17 +95,21 @@ class TodoMcpToolsTest {
         val todos = RecordingTodos()
         application { serveContextTools(OWNER, TodoMcpTools(todos)) }
         listOf(
-            Triple("FREQ=DAILY;INTERVAL=2", "schedule", Recurrence.Daily(2)),
+            Triple("FREQ=DAILY;INTERVAL=2", "schedule", Recurrence.OnSchedule(RecurrenceSchedule.Daily(2))),
             Triple(
                 "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH",
                 "schedule",
-                Recurrence.Weekly(1, setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)),
+                Recurrence.OnSchedule(RecurrenceSchedule.Weekly(1, setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY))),
             ),
-            Triple("FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=31", "schedule", Recurrence.Monthly(1, dayOfMonth = 31)),
+            Triple(
+                "FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=31",
+                "schedule",
+                Recurrence.OnSchedule(RecurrenceSchedule.Monthly(1, dayOfMonth = 31)),
+            ),
             Triple(
                 "FREQ=YEARLY;INTERVAL=1;BYMONTH=2;BYMONTHDAY=29",
                 "schedule",
-                Recurrence.Yearly(1, MonthDay.of(2, 29)),
+                Recurrence.OnSchedule(RecurrenceSchedule.Yearly(1, MonthDay.of(2, 29))),
             ),
             Triple(
                 "FREQ=MONTHLY;INTERVAL=3",

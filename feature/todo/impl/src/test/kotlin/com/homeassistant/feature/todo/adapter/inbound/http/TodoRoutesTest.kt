@@ -1,7 +1,6 @@
 package com.homeassistant.feature.todo.adapter.inbound.http
 
 import com.homeassistant.feature.todo.api.domain.Recurrence
-import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoChange
@@ -22,6 +21,8 @@ import com.homeassistant.platform.web.HttpApiKeyConfig
 import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import com.homeassistant.sharedkernel.UserId
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -116,7 +117,7 @@ class TodoRoutesTest {
                 TodoChange.Assign(UserId("seungmin")),
                 TodoChange.ChangeStatus(TodoStatus.DONE),
                 TodoChange.ClearDue,
-                TodoChange.Repeat(Recurrence.Daily(interval = 1)),
+                TodoChange.Repeat(Recurrence.OnSchedule(RecurrenceSchedule.Daily(interval = 1))),
                 TodoChange.StopRepeating,
                 TodoChange.ChangeAccess(AccessControl.restricted(listOf(OPERATOR))),
             ),
@@ -130,11 +131,13 @@ class TodoRoutesTest {
         configure(todos)
 
         listOf(
-            """{"type":"daily","interval":2}""" to Recurrence.Daily(2),
+            """{"type":"daily","interval":2}""" to Recurrence.OnSchedule(RecurrenceSchedule.Daily(2)),
             """{"type":"weekly","interval":1,"daysOfWeek":["MONDAY","SUNDAY"]}""" to
-                Recurrence.Weekly(1, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY)),
-            """{"type":"monthly","interval":1,"dayOfMonth":31}""" to Recurrence.Monthly(1, dayOfMonth = 31),
-            """{"type":"yearly","interval":1,"month":2,"dayOfMonth":29}""" to Recurrence.Yearly(1, MonthDay.of(2, 29)),
+                Recurrence.OnSchedule(RecurrenceSchedule.Weekly(1, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY))),
+            """{"type":"monthly","interval":1,"dayOfMonth":31}""" to
+                Recurrence.OnSchedule(RecurrenceSchedule.Monthly(1, dayOfMonth = 31)),
+            """{"type":"yearly","interval":1,"month":2,"dayOfMonth":29}""" to
+                Recurrence.OnSchedule(RecurrenceSchedule.Yearly(1, MonthDay.of(2, 29))),
             """{"type":"after-completion","frequency":"MONTHLY","interval":3}""" to
                 Recurrence.AfterCompletion(RecurrenceFrequency.MONTHLY, 3),
         ).forEach { (message, recurrence) ->

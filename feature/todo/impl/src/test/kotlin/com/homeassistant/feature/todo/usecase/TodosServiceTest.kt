@@ -27,6 +27,7 @@ import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.PermissionDeniedException
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
@@ -380,7 +381,8 @@ class TodosServiceTest {
 
     /** A todo of the household that is due on [DUE] and every day after. */
     private fun repeating(title: String) =
-        topLevel(title, AccessControl.HOUSEHOLD).copy(due = DUE, recurrence = Recurrence.Daily(interval = 1))
+        topLevel(title, AccessControl.HOUSEHOLD)
+            .copy(due = DUE, recurrence = Recurrence.OnSchedule(RecurrenceSchedule.Daily(interval = 1)))
 
     private fun topLevel(title: String, access: AccessControl) = TodoDraft(title, NewTodoPlacement.TopLevel(access))
 

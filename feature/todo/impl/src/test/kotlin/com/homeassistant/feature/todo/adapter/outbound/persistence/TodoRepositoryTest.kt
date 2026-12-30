@@ -2,7 +2,6 @@ package com.homeassistant.feature.todo.adapter.outbound.persistence
 
 import com.homeassistant.feature.todo.api.domain.Occurrence
 import com.homeassistant.feature.todo.api.domain.Recurrence
-import com.homeassistant.feature.todo.api.domain.RecurrenceFrequency
 import com.homeassistant.feature.todo.api.domain.SubtaskProgress
 import com.homeassistant.feature.todo.api.domain.Todo
 import com.homeassistant.feature.todo.api.domain.TodoId
@@ -21,6 +20,8 @@ import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
+import com.homeassistant.sharedkernel.RecurrenceFrequency
+import com.homeassistant.sharedkernel.RecurrenceSchedule
 import com.homeassistant.sharedkernel.UserId
 import java.nio.file.Files
 import java.time.DayOfWeek
@@ -175,10 +176,10 @@ class TodoRepositoryTest {
     @Test
     fun `a todo keeps how it repeats`() = withTodos { todos ->
         listOf(
-            Recurrence.Daily(interval = 2),
-            Recurrence.Weekly(interval = 1, daysOfWeek = setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)),
-            Recurrence.Monthly(interval = 1, dayOfMonth = 31),
-            Recurrence.Yearly(interval = 1, day = MonthDay.of(2, 29)),
+            Recurrence.OnSchedule(RecurrenceSchedule.Daily(interval = 2)),
+            Recurrence.OnSchedule(RecurrenceSchedule.Weekly(1, setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY))),
+            Recurrence.OnSchedule(RecurrenceSchedule.Monthly(interval = 1, dayOfMonth = 31)),
+            Recurrence.OnSchedule(RecurrenceSchedule.Yearly(interval = 1, day = MonthDay.of(2, 29))),
             Recurrence.AfterCompletion(RecurrenceFrequency.WEEKLY, interval = 3),
         ).forEachIndexed { index, recurrence ->
             val saved = todos.save(repeating("todo-$index", recurrence), emptyList())
@@ -294,7 +295,10 @@ class TodoRepositoryTest {
     private fun subtask(id: String, parent: TodoId, root: TodoId) =
         topLevel(id, AccessControl.HOUSEHOLD).copy(placement = TodoPlacement.Subtask(parent, root))
 
-    private fun repeating(id: String, recurrence: Recurrence = Recurrence.Daily(interval = 1)): Todo {
+    private fun repeating(
+        id: String,
+        recurrence: Recurrence = Recurrence.OnSchedule(RecurrenceSchedule.Daily(interval = 1)),
+    ): Todo {
         val due = LocalDate.of(2026, 12, 9)
         return topLevel(id, AccessControl.HOUSEHOLD).copy(due = due, occurrence = Occurrence(recurrence, due))
     }

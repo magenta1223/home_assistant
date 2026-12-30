@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { IonButton, IonIcon, IonTextarea, IonToolbar, onIonViewWillEnter } from '@ionic/vue';
 import { arrowUpCircle } from 'ionicons/icons';
 import LoadFailure from '../layout/LoadFailure.vue';
+import MarkdownText from '../layout/MarkdownText.vue';
 import PageLayout from '../layout/PageLayout.vue';
 import KnowledgeProposalCard from './knowledge/KnowledgeProposalCard.vue';
 import { ask, prepareConversation } from '../api/chat';
@@ -118,7 +119,10 @@ async function showNewest() {
         <div class="bubble">기억에 관해 궁금한 내용을 물어보세요. 마지막 대화 후 10분 동안 문맥이 이어집니다.</div>
       </div>
       <div v-for="(message, index) in messages" :key="index" class="message" :class="[message.speaker, message.state]">
-        <div class="bubble">{{ message.text }}</div>
+        <div class="bubble">
+          <markdown-text v-if="message.speaker === 'assistant' && !message.state" :text="message.text" />
+          <template v-else>{{ message.text }}</template>
+        </div>
       </div>
       <knowledge-proposal-card v-for="proposal in proposals" :key="proposal.id" :proposal="proposal" />
       <load-failure v-if="proposalsError" :message="failureMessage(proposalsError)" @retry="reloadProposals" />

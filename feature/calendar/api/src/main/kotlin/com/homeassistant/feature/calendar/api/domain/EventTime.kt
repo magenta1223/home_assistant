@@ -6,6 +6,9 @@ import java.time.temporal.ChronoUnit
 
 /** When an occurrence of an event is, in the household's time zone. */
 sealed interface EventTime {
+    /** When it starts; an all-day one at the midnight that begins its first day. */
+    val startsAt: LocalDateTime
+
     /** The day it starts on. */
     val firstDay: LocalDate
 
@@ -21,6 +24,7 @@ sealed interface EventTime {
             require(end > start) { "an event must end after it starts" }
         }
 
+        override val startsAt: LocalDateTime get() = start
         override val firstDay: LocalDate get() = start.toLocalDate()
         override val lastDay: LocalDate get() = end.minusNanos(1).toLocalDate()
 
@@ -35,6 +39,8 @@ sealed interface EventTime {
         init {
             require(lastDay >= firstDay) { "an event must not end before it starts" }
         }
+
+        override val startsAt: LocalDateTime get() = firstDay.atStartOfDay()
 
         override fun startingOn(day: LocalDate): AllDay =
             AllDay(day, lastDay.plusDays(ChronoUnit.DAYS.between(firstDay, day)))

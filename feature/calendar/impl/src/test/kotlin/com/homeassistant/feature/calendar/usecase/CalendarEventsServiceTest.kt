@@ -15,6 +15,7 @@ import com.homeassistant.feature.calendar.port.outbound.CalendarEventChangeConfl
 import com.homeassistant.feature.calendar.port.outbound.CalendarEventRepository
 import com.homeassistant.feature.calendar.port.outbound.HouseholdMembers
 import com.homeassistant.platform.liveupdate.api.domain.LiveUpdateTopic
+import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
 import com.homeassistant.sharedkernel.PermissionDeniedException
@@ -231,6 +232,14 @@ class CalendarEventsServiceTest {
             }
             return event.copy(version = event.version + 1).also { stored[it.id] = it }
         }
+
+        override fun findReminderCandidates(period: ClosedRange<LocalDate>) = error("unused")
+
+        override fun saveReminder(
+            id: CalendarEventId,
+            occurrenceStart: LocalDateTime,
+            notifications: List<Notification>,
+        ) = error("unused")
 
         override fun delete(id: CalendarEventId) {
             stored.remove(id)

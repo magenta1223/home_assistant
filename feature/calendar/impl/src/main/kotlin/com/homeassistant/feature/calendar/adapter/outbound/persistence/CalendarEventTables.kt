@@ -20,6 +20,7 @@ internal object CalendarEventTable : Table("calendar_events") {
     val repeatUntil = text("repeat_until").nullable()
     val firstDay = text("first_day")
     val lastDay = text("last_day").nullable()
+    val remindedStart = text("reminded_start").nullable()
     val createdBy = text("created_by")
     val createdAt = long("created_at")
     val version = long("version")

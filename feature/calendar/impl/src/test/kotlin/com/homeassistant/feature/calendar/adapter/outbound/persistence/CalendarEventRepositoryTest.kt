@@ -7,6 +7,8 @@ import com.homeassistant.feature.calendar.api.domain.EventRecurrence
 import com.homeassistant.feature.calendar.api.domain.EventTime
 import com.homeassistant.feature.calendar.domain.Viewer
 import com.homeassistant.feature.calendar.port.outbound.CalendarEventChangeConflict
+import com.homeassistant.feature.calendar.port.outbound.ReminderCandidate
+import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.persistence.DatabaseFactory
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
@@ -24,6 +26,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class CalendarEventRepositoryTest {
+    private val enqueued = mutableListOf<Notification>()
+
     @Test
     fun `an event is read back as it was saved`() = withEvents { events ->
         val saved = events.save(
@@ -149,6 +153,53 @@ class CalendarEventRepositoryTest {
         assertNull(events.findVisible(read.id, viewerOf(DONGHOON)))
     }
 
+    @Test
+    fun `an event that does not repeat is a reminder candidate until it was reminded of`() = withEvents { events ->
+        val event = events.save(event("event-1", timed("2027-01-05T17:00", "2027-01-05T18:00")))
+        val start = LocalDateTime.parse("2027-01-05T17:00")
+        val reminder = Notification(DONGHOON, "곧 시작할 일정", "17:00 피아노", "/schedule/calendar")
+
+        assertEquals(listOf(ReminderCandidate(event, remindedStart = null)), events.findReminderCandidates(JANUARY))
+        events.saveReminder(event.id, start, listOf(reminder))
+
+        assertEquals(emptyList(), events.findReminderCandidates(JANUARY))
+        assertEquals(listOf(reminder), enqueued)
+    }
+
+    @Test
+    fun `the reminder candidates are the events of every household in the period`() = withEvents { events ->
+        val ofHome = events.save(event("event-1"))
+        val ofOthers = events.save(event("event-2").copy(household = HouseholdId("others")))
+        events.save(event("event-3", allDay("2027-02-01")))
+
+        assertEquals(setOf(ofHome, ofOthers), events.findReminderCandidates(JANUARY).map { it.event }.toSet())
+    }
+
+    @Test
+    fun `an event moved after it was reminded of is a reminder candidate again`() = withEvents { events ->
+        val event = events.save(event("event-1", allDay("2027-01-05")))
+        events.saveReminder(event.id, event.details.time.startsAt, emptyList())
+
+        val moved = events.save(event.change { copy(time = allDay("2027-01-06")) })
+
+        assertEquals(
+            listOf(ReminderCandidate(moved, remindedStart = LocalDateTime.parse("2027-01-05T00:00"))),
+            events.findReminderCandidates(JANUARY),
+        )
+    }
+
+    @Test
+    fun `a repeating event stays a reminder candidate after it was reminded of`() = withEvents { events ->
+        val event = events.save(event("event-1").change { copy(recurrence = DAILY) })
+
+        events.saveReminder(event.id, event.details.time.startsAt, emptyList())
+
+        assertEquals(
+            listOf(ReminderCandidate(event, event.details.time.startsAt)),
+            events.findReminderCandidates(JANUARY),
+        )
+    }
+
     private fun event(id: String, time: EventTime = allDay("2027-01-09")) = CalendarEvent(
         id = CalendarEventId(id),
         household = HOME,
@@ -182,7 +233,7 @@ class CalendarEventRepositoryTest {
     private fun withEvents(test: (CalendarEventRepositoryImpl) -> Unit) {
         val path = Files.createTempFile("calendar", ".db")
         try {
-            test(CalendarEventRepositoryImpl(DatabaseFactory.init(path.toString())))
+            test(CalendarEventRepositoryImpl(DatabaseFactory.init(path.toString()), enqueued::addAll))
         } finally {
             Files.deleteIfExists(path)
         }

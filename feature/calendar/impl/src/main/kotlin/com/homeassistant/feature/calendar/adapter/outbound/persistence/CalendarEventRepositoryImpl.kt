@@ -7,6 +7,9 @@ import com.homeassistant.feature.calendar.api.domain.EventTime
 import com.homeassistant.feature.calendar.domain.Viewer
 import com.homeassistant.feature.calendar.port.outbound.CalendarEventChangeConflict
 import com.homeassistant.feature.calendar.port.outbound.CalendarEventRepository
+import com.homeassistant.feature.calendar.port.outbound.ReminderCandidate
+import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotifications
 import com.homeassistant.platform.persistence.SqliteDatabases
 import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.HouseholdId
@@ -21,11 +24,12 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -36,8 +40,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** Keeps the calendar events in [db]. */
-class CalendarEventRepositoryImpl(private val db: SqliteDatabases) : CalendarEventRepository {
+/** Keeps the calendar events in [db], leaving their reminders to [enqueueNotifications] in the same transaction. */
+class CalendarEventRepositoryImpl(
+    private val db: SqliteDatabases,
+    private val enqueueNotifications: EnqueueNotifications,
+) : CalendarEventRepository {
 
     override fun findVisible(id: CalendarEventId, viewer: Viewer): CalendarEvent? = db.read {
         toEvents(CalendarEventTable.selectAll().where { (CalendarEventTable.id eq id.value) and visibleTo(viewer) })
@@ -56,10 +63,28 @@ class CalendarEventRepositoryImpl(private val db: SqliteDatabases) : CalendarEve
         )
     }
 
+    override fun findReminderCandidates(period: ClosedRange<LocalDate>): List<ReminderCandidate> = db.read {
+        val mayHaveOneToRemindOf = CalendarEventTable.repeatFrequency.isNotNull() or
+            CalendarEventTable.remindedStart.isNull() or
+            (CalendarEventTable.remindedStart neq CalendarEventTable.startsAt)
+        val rows = CalendarEventTable.selectAll().where { overlapping(period) and mayHaveOneToRemindOf }.toList()
+        val remindedStarts = rows.associate { it[CalendarEventTable.id] to it[CalendarEventTable.remindedStart] }
+        toEvents(rows).map { ReminderCandidate(it, remindedStarts[it.id.value]?.let(LocalDateTime::parse)) }
+    }
+
     override fun save(event: CalendarEvent): CalendarEvent = db.write {
         if (event.version == 0L) add(event) else replace(event)
         replaceRelated(event)
         event.copy(version = event.version + 1)
+    }
+
+    override fun saveReminder(id: CalendarEventId, occurrenceStart: LocalDateTime, notifications: List<Notification>) {
+        db.write {
+            CalendarEventTable.update({ CalendarEventTable.id eq id.value }) {
+                it[remindedStart] = occurrenceStart.toString()
+            }
+            enqueueNotifications.enqueue(notifications)
+        }
     }
 
     override fun delete(id: CalendarEventId) {
@@ -102,10 +127,7 @@ class CalendarEventRepositoryImpl(private val db: SqliteDatabases) : CalendarEve
 
     private fun UpdateBuilder<*>.setTime(time: EventTime) {
         this[CalendarEventTable.allDay] = time is EventTime.AllDay
-        this[CalendarEventTable.startsAt] = when (time) {
-            is EventTime.Timed -> time.start.toString()
-            is EventTime.AllDay -> time.firstDay.atStartOfDay().toString()
-        }
+        this[CalendarEventTable.startsAt] = time.startsAt.toString()
         this[CalendarEventTable.endsAt] = when (time) {
             is EventTime.Timed -> time.end.toString()
             is EventTime.AllDay -> time.lastDay.atStartOfDay().toString()
@@ -161,7 +183,7 @@ class CalendarEventRepositoryImpl(private val db: SqliteDatabases) : CalendarEve
                 .where { CalendarEventParticipantTable.userId eq it.value }
     } ?: Op.TRUE
 
-    private fun toEvents(rows: Query): List<CalendarEvent> {
+    private fun toEvents(rows: Iterable<ResultRow>): List<CalendarEvent> {
         val found = rows.toList()
         val ids = found.map { it[CalendarEventTable.id] }
         val participants = CalendarEventParticipantTable

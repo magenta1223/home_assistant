@@ -44,7 +44,8 @@ class CalendarEventsService(
         val period = search.from..search.to
         return events.findVisibleOverlapping(period, viewerOf(requester), search.participant)
             .flatMap { it.occurrencesIn(period) }
-            .sortedWith(compareBy({ it.time.firstDay }, { (it.time as? EventTime.Timed)?.start }))
+            // An all-day event starts at midnight too, and comes before those that are timed then.
+            .sortedWith(compareBy({ it.time.startsAt }, { it.time is EventTime.Timed }))
     }
 
     override fun find(requester: UserId, id: CalendarEventId): CalendarEvent =

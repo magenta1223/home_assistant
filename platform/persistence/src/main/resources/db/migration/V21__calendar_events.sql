@@ -2,6 +2,7 @@
 -- event has the midnights that begin its first and its last day. The repeat_ columns are null for an event that does
 -- not repeat. first_day is the day of starts_at, also when that occurrence is left out; last_day is the last day an
 -- occurrence is on, or null when it repeats without end.
+-- reminded_start is when the occurrence last reminded of starts, written like starts_at.
 CREATE TABLE calendar_events (
     id TEXT NOT NULL PRIMARY KEY,
     household_id TEXT NOT NULL,
@@ -20,6 +21,7 @@ CREATE TABLE calendar_events (
     repeat_until TEXT,
     first_day TEXT NOT NULL,
     last_day TEXT,
+    reminded_start TEXT,
     created_by TEXT NOT NULL,
     created_at INTEGER NOT NULL,
     version INTEGER NOT NULL

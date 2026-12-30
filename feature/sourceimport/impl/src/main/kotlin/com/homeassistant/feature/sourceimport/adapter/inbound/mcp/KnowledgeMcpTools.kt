@@ -23,9 +23,10 @@ class KnowledgeMcpTools(private val proposals: KnowledgeProposals) : McpToolProv
             name = PROPOSE_KNOWLEDGE,
             description = "Proposes to save something the user said to the household's memory. Call it when the user " +
                 "asks to remember something, or tells a fact, decision or plan of the household worth knowing later. " +
-                "Never call it for a question, small talk, a todo, or what another tool returned. Nothing is saved " +
-                "yet: the user sees the proposal below the chat, chooses who may see it and presses save there. So " +
-                "never say it was saved; say briefly that they can save it below.",
+                "Never call it for a question, small talk, a todo, or what another tool returned, nor for an " +
+                "appointment on a set day: ask whether to add that to the calendar instead. Nothing is " +
+                "saved yet: the user sees the proposal below the chat, chooses who may see it and presses save " +
+                "there. So never say it was saved; say briefly that they can save it below.",
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
                     string(TITLE, "A short name for it, in the user's language.")

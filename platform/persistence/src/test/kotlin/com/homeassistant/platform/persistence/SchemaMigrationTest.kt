@@ -17,7 +17,7 @@ class SchemaMigrationTest {
         DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(
-            (1..20).map(Int::toString),
+            (1..21).map(Int::toString),
             query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"),
         )
         assertFalse(dir.resolve("backups").exists())
@@ -120,11 +120,12 @@ class SchemaMigrationTest {
     }
 
     /**
-     * The schema without the todos table, which V17, V18 and V19 change, and the knowledge_proposals table V20 adds.
+     * The schema without the todos table, which V17, V18 and V19 change, and the tables V20 and V21 add for knowledge
+     * proposals and calendar events.
      */
     private fun schemaButLaterChanges(file: File): List<String> =
         query(file, SCHEMA).filterNot {
-            it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it
+            it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it || "calendar_event" in it
         }
 
     private fun migrateToVersion15(file: File) {

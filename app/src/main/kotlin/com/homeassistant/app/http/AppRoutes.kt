@@ -1,5 +1,7 @@
 package com.homeassistant.app.http
 
+import com.homeassistant.feature.calendar.adapter.inbound.http.calendarRoutes
+import com.homeassistant.feature.calendar.api.port.inbound.CalendarEvents
 import com.homeassistant.feature.chat.adapter.inbound.http.chatRoutes
 import com.homeassistant.feature.chat.adapter.inbound.mcp.ChatContextToolAccess
 import com.homeassistant.feature.chat.api.port.inbound.Chat
@@ -99,6 +101,7 @@ fun Application.configureRoutes(
     findTransactions: FindTransactions,
     todos: Todos,
     nudgeTodo: NudgeTodo,
+    calendarEvents: CalendarEvents,
     pushSubscriptions: PushSubscriptions,
     watchLiveUpdates: WatchLiveUpdates,
     readiness: () -> Boolean = { true },
@@ -144,6 +147,7 @@ fun Application.configureRoutes(
                 importBacklogRoutes(importBacklog)
                 todoRoutes(todos)
                 todoNudgeRoutes(nudgeTodo)
+                calendarRoutes(calendarEvents)
                 pushSubscriptionRoutes(pushSubscriptions)
                 liveUpdateRoutes(watchLiveUpdates)
             }

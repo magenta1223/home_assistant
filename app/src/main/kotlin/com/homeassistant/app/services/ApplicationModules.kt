@@ -77,6 +77,9 @@ internal class ApplicationModules(
         identity.households,
     )
 
+    /** The household calendar. */
+    val calendar = CalendarModule(db, liveUpdates, identity.households, identity.households)
+
     /** The managed processes and workers of every module, in the order they start. */
     val runtimes = ApplicationRuntimes(
         embeddings.runtimes + sourceImport.runtimes + UpdateMemoryWorker(memory.updateMemory) + chat.runtimes +

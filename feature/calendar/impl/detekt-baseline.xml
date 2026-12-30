@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>TooManyFunctions:CalendarEventRepositoryImpl.kt:CalendarEventRepositoryImpl : CalendarEventRepository</ID>
     <ID>TooManyFunctions:CalendarEventsService.kt:CalendarEventsService : CalendarEvents</ID>
   </CurrentIssues>
 </SmellBaseline>

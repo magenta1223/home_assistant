@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":feature:chat:impl"))
     implementation(project(":feature:memory:xmemory"))
     implementation(project(":feature:todo:impl"))
+    implementation(project(":feature:calendar:impl"))
     implementation(project(":platform:notification:impl"))
     implementation(project(":platform:liveupdate:impl"))
 

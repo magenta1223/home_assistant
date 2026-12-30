@@ -151,6 +151,14 @@ class CalendarEventTest {
         assertFailsWith<IllegalArgumentException> { allDay("2027-01-05", "2027-01-04") }
     }
 
+    @Test
+    fun `an event neither lasts nor repeats past the last year of four digits`() {
+        assertFailsWith<IllegalArgumentException> { details(allDay("2027-01-05", "+10000-01-01"), null) }
+        assertFailsWith<IllegalArgumentException> {
+            details(allDay("2027-01-05"), weekly(DayOfWeek.TUESDAY, until = "+10000-01-01"))
+        }
+    }
+
     private fun event(time: EventTime, recurrence: EventRecurrence? = null) = CalendarEvent(
         id = CalendarEventId("event-1"),
         household = HouseholdId("home"),

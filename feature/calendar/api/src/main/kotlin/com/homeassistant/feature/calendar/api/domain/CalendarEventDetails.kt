@@ -26,6 +26,9 @@ data class CalendarEventDetails(
         require(title.length <= MAX_TITLE_LENGTH) { "title must be at most $MAX_TITLE_LENGTH characters" }
         require(place.length <= MAX_PLACE_LENGTH) { "place must be at most $MAX_PLACE_LENGTH characters" }
         require(memo.length <= MAX_MEMO_LENGTH) { "memo must be at most $MAX_MEMO_LENGTH characters" }
+        require(maxOf(time.lastDay, recurrence?.until ?: time.lastDay).year <= MAX_YEAR) {
+            "an event must end by the year $MAX_YEAR"
+        }
         require(recurrence == null || hasOccurrenceOn(time.firstDay)) {
             "a repeating event must start on a day it repeats on, no later than its last"
         }
@@ -49,6 +52,7 @@ data class CalendarEventDetails(
         const val MAX_TITLE_LENGTH = 200
         const val MAX_PLACE_LENGTH = 200
         const val MAX_MEMO_LENGTH = 4_000
+        const val MAX_YEAR = 9_999
     }
 }
 

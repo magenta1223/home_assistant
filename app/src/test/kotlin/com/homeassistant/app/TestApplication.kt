@@ -40,6 +40,7 @@ internal fun Application.serveAppRoutes(
         findTransactions = unused(),
         todos = unused(),
         nudgeTodo = unused(),
+        calendarEvents = unused(),
         pushSubscriptions = unused(),
         watchLiveUpdates = unused(),
     )

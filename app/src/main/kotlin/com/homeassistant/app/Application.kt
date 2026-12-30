@@ -89,6 +89,7 @@ fun Application.module() {
             findTransactions = modules.finance.findTransactions,
             todos = modules.todo.todos,
             nudgeTodo = modules.todo.nudgeTodo,
+            calendarEvents = modules.calendar.events,
             pushSubscriptions = modules.notification.pushSubscriptions,
             watchLiveUpdates = modules.liveUpdates,
             readiness = { modules.runtimes.isReady },

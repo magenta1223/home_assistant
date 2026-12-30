@@ -1,30 +1,38 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { keepPreviousData, useQuery } from '@tanstack/vue-query';
 import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue';
 import { chevronDown, chevronUp } from 'ionicons/icons';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
-import { listOccurrences } from '../../api/calendar';
+import { findEvent, listOccurrences, type Occurrence } from '../../api/calendar';
 import { isOutsideHousehold } from '../../api/household';
 import { listTodos, type Todo } from '../../api/todos';
 import { dateOf } from '../../days';
 import { failureMessage } from '../../format';
+import { notify } from '../../prompts';
 import { CALENDAR_EVENTS_KEY, membersQuery } from '../../queries';
 import { useToday } from '../../today';
 import { useViewActive } from '../../viewActive';
+import AddButton from '../schedule/AddButton.vue';
 import MemberFilterButton from '../schedule/MemberFilterButton.vue';
+import NotificationOffer from '../schedule/NotificationOffer.vue';
 import ScheduleSwitch from '../schedule/ScheduleSwitch.vue';
 import { pathOf } from '../schedule/scheduleSide';
 import TodoRow from '../todo/TodoRow.vue';
 import { TODOS_KEY } from '../todo/todoEdit';
 import { OPEN_STATUSES } from '../todo/todoOptions';
 import CalendarMonth from './CalendarMonth.vue';
+import EventDetailModal, { type OpenedEvent } from './EventDetailModal.vue';
 import OccurrenceRow from './OccurrenceRow.vue';
 import { daysAfter, entryOfOccurrence, entryOfTodo, isOn, weeksOfMonth } from './calendarMonth';
 
-/** The events and the due todos of the household in one month, and those of the selected day below it. */
+/**
+ * The events and the due todos of the household in one month, and those of the selected day below it. A notification opens
+ * it with the event it tells of, and the day that is on, as ?event= and &day= in the address.
+ */
+const route = useRoute();
 const router = useRouter();
 const active = useViewActive();
 const today = useToday();
@@ -33,6 +41,8 @@ const selected = ref(today.value);
 /** The member whose events and todos are shown, 'me' for the user; '' for everyone's. */
 const member = ref('');
 const showsOverdue = ref(false);
+/** The event on the detail sheet, or null while that is closed. */
+const opened = ref<OpenedEvent | null>(null);
 
 const weeks = computed(() => weeksOfMonth(selected.value));
 const period = computed(() => ({ from: weeks.value[0]![0]!, to: weeks.value.at(-1)![6]! }));
@@ -86,7 +96,7 @@ function reload() {
   if (isToday.value) reloadOverdue();
 }
 
-/** Each has a due day, as it was read by that. */
+/** Only todos due in the period were asked for, so each has a due day; the filter tells the type so. */
 const shownTodos = computed(() => stillOpen(dueTodos.value).filter((todo): todo is Todo & { due: string } => !!todo.due));
 const entries = computed(() => [
   ...(occurrences.value ?? []).map(entryOfOccurrence),
@@ -106,6 +116,23 @@ const dayHeading = computed(() => {
   return isToday.value ? `${day} · 오늘` : day;
 });
 
+function openOccurrence(occurrence: Occurrence) {
+  opened.value = { event: occurrence.event, day: entryOfOccurrence(occurrence).firstDay };
+}
+
+watch(() => route.path === pathOf('calendar') && route.query.event, async (id) => {
+  const { day } = route.query;
+  if (typeof id !== 'string' || typeof day !== 'string') return;
+  selected.value = day;
+  // The address is the calendar's own again, so coming back to the page does not open the event once more.
+  router.replace(pathOf('calendar'));
+  try {
+    opened.value = { event: await findEvent(id), day };
+  } catch (failure) {
+    notify(failureMessage(failure, { 404: '이 일정을 볼 수 없습니다. 삭제됐을 수 있습니다.' }), 'danger');
+  }
+}, { immediate: true });
+
 function openTodo({ id }: Todo) {
   router.push({ path: pathOf('todos'), query: { id } });
 }
@@ -122,42 +149,54 @@ function openTodo({ id }: Todo) {
     <load-failure v-if="error && !isOutsideHousehold(error)" :message="failureMessage(error)" @retry="reload" />
     <calendar-month v-model="selected" :today="today" :weeks="weeks" :entries="entries" />
 
-    <ion-list inset>
-      <ion-list-header><ion-label>{{ dayHeading }}</ion-label></ion-list-header>
-      <occurrence-row
-        v-for="occurrence in occurrencesOfDay"
-        :key="entryOfOccurrence(occurrence).key"
-        :occurrence="occurrence"
-        :day="selected"
-        :members="members ?? []"
-      />
-      <todo-row
-        v-for="todo in todosOfDay"
-        :key="todo.id"
-        :todo="todo"
-        :members="members ?? []"
-        :parent-title="todo.parentTitle"
-        @open="openTodo(todo)"
-      />
-      <template v-if="overdue.length > 0">
-        <ion-item button lines="none" :detail="false" :aria-label="`지난 할 일 ${overdue.length}개 ${showsOverdue ? '접기' : '펼치기'}`" @click="showsOverdue = !showsOverdue">
-          <ion-label color="danger">지난 할 일 {{ overdue.length }}개</ion-label>
-          <ion-icon slot="end" :icon="showsOverdue ? chevronUp : chevronDown" aria-hidden="true" />
-        </ion-item>
-        <template v-if="showsOverdue">
-          <todo-row
-            v-for="todo in overdue"
-            :key="todo.id"
-            :todo="todo"
-            :members="members ?? []"
-            :parent-title="todo.parentTitle"
-            @open="openTodo(todo)"
-          />
+    <div class="lists">
+      <ion-list inset>
+        <ion-list-header><ion-label>{{ dayHeading }}</ion-label></ion-list-header>
+        <occurrence-row
+          v-for="occurrence in occurrencesOfDay"
+          :key="entryOfOccurrence(occurrence).key"
+          :occurrence="occurrence"
+          :day="selected"
+          :members="members ?? []"
+          @open="openOccurrence(occurrence)"
+        />
+        <todo-row
+          v-for="todo in todosOfDay"
+          :key="todo.id"
+          :todo="todo"
+          :members="members ?? []"
+          :parent-title="todo.parentTitle"
+          @open="openTodo(todo)"
+        />
+        <template v-if="overdue.length > 0">
+          <ion-item button lines="none" :detail="false" :aria-label="`지난 할 일 ${overdue.length}개 ${showsOverdue ? '접기' : '펼치기'}`" @click="showsOverdue = !showsOverdue">
+            <ion-label color="danger">지난 할 일 {{ overdue.length }}개</ion-label>
+            <ion-icon slot="end" :icon="showsOverdue ? chevronUp : chevronDown" aria-hidden="true" />
+          </ion-item>
+          <template v-if="showsOverdue">
+            <todo-row
+              v-for="todo in overdue"
+              :key="todo.id"
+              :todo="todo"
+              :members="members ?? []"
+              :parent-title="todo.parentTitle"
+              @open="openTodo(todo)"
+            />
+          </template>
         </template>
-      </template>
-      <ion-item v-if="isDayEmpty && !error" lines="none">
-        <ion-note>{{ loading ? '불러오는 중…' : '일정과 할 일이 없습니다.' }}</ion-note>
-      </ion-item>
-    </ion-list>
+        <ion-item v-if="isDayEmpty && !error" lines="none">
+          <ion-note>{{ loading ? '불러오는 중…' : '일정과 할 일이 없습니다.' }}</ion-note>
+        </ion-item>
+      </ion-list>
+      <notification-offer :active="active" />
+    </div>
+
+    <add-button kind="event" :day="selected" :members="members" />
+    <event-detail-modal :opened="opened" :members="members ?? []" @close="opened = null" />
   </page-layout>
 </template>
+
+<style scoped>
+/* The lists scroll clear of the floating add button. */
+.lists { margin: 16px 0 88px; }
+</style>

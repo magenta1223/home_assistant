@@ -1,21 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import {
-  IonButton, IonFab, IonFabButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSearchbar,
-  IonSpinner,
-} from '@ionic/vue';
-import { add, chevronBack } from 'ionicons/icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { IonButton, IonIcon, IonLabel, IonList, IonListHeader, IonSearchbar } from '@ionic/vue';
+import { chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
-import ActionFailure from '../../layout/ActionFailure.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import TodoBoard from './TodoBoard.vue';
 import TodoTree from './TodoTree.vue';
 import TodoFilterButton from './TodoFilterButton.vue';
 import TodoViewButton from './TodoViewButton.vue';
-import QuickAddModal from './QuickAddModal.vue';
 import TodoDetailModal from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
 import { confirmDestructive, notify } from '../../prompts';
@@ -23,10 +18,11 @@ import { membersQuery } from '../../queries';
 import { useViewActive } from '../../viewActive';
 import type { Access } from '../../api/access';
 import { isOutsideHousehold } from '../../api/household';
-import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
   changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
+import AddButton from '../schedule/AddButton.vue';
+import NotificationOffer from '../schedule/NotificationOffer.vue';
 import ScheduleSwitch from '../schedule/ScheduleSwitch.vue';
 import { accessOf } from '../schedule/accessChoice';
 import { pathOf } from '../schedule/scheduleSide';
@@ -38,7 +34,6 @@ import { recurrenceOf, sameRecurrence } from './todoRepeat';
 import { useTodoView } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
 
-const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
 const TODO_PATH = pathOf('todos');
 
 const route = useRoute();
@@ -60,14 +55,6 @@ const focusedId = computed<string | null>((previous) => {
 });
 /** The view on screen: the chosen one, except that a focused todo shows as a list. */
 const view = computed(() => focusedId.value ? 'list' : chosenView.value);
-/** The step turning on notifications waits on, shown on its row so a stuck step can be told apart. */
-const PUSH_STEPS = {
-  asking: '알림 허용을 기다리는 중… 창이 뜨지 않으면 브라우저 설정의 사이트 알림에서 이 사이트를 허용하세요.',
-  subscribing: '알림 받을 준비를 하는 중…',
-};
-const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
-const pushFailure = ref('');
-const quickAdding = ref(false);
 /** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
 const openedTodos = ref<Todo[]>([]);
 
@@ -76,8 +63,6 @@ watch([assignee, includeClosed], () => {
 });
 
 const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
-const { data: receivesPush } = useQuery({ ...pushQuery, enabled: active });
-onMounted(resendPushSubscription);
 
 /** Only the list offers closed todos: the due view is about open ones, and the board has a column of finished ones. */
 const offersClosed = computed(() => view.value === 'list');
@@ -233,22 +218,6 @@ async function confirmRemoval() {
   const { id } = editedTodo.value!;
   if (await confirmDestructive('이 할 일과 그 아래 하위 할 일을 모두 삭제할까요?', '삭제')) remove(id);
 }
-
-async function turnOnPush() {
-  pushFailure.value = '';
-  try {
-    pushStep.value = 'asking';
-    await askNotificationPermission();
-    pushStep.value = 'subscribing';
-    await subscribeToPush();
-    queryClient.setQueryData(pushQuery.queryKey, true);
-    notify('이 기기에서 알림을 받습니다.', 'success');
-  } catch (failure) {
-    pushFailure.value = (failure as Error).message;
-  } finally {
-    pushStep.value = null;
-  }
-}
 </script>
 
 <template>
@@ -259,17 +228,7 @@ async function turnOnPush() {
 
     <div class="content" :class="{ filled: view === 'board' }">
       <schedule-switch side="todos" />
-      <ion-list v-if="receivesPush === false" inset>
-        <ion-list-header><ion-label>알림</ion-label></ion-list-header>
-        <ion-item lines="none">
-          <ion-note class="ion-text-wrap">할 일이 맡겨지거나 완료되거나 누가 재촉했을 때, 마감일과 그다음 날에 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
-        </ion-item>
-        <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
-          <ion-label color="primary" class="ion-text-wrap">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>
-          <ion-spinner v-if="pushStep" slot="end" />
-        </ion-item>
-      </ion-list>
-      <action-failure :message="pushFailure" />
+      <notification-offer :active="active" />
 
       <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="showAll">
         <ion-icon slot="start" :icon="chevronBack" />전체로
@@ -307,17 +266,7 @@ async function turnOnPush() {
       <p v-if="view !== 'board' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
     </div>
 
-    <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-      <ion-fab-button aria-label="새 할 일" :disabled="!members" @click="quickAdding = true">
-        <ion-icon :icon="add" />
-      </ion-fab-button>
-    </ion-fab>
-
-    <quick-add-modal
-      :open="quickAdding"
-      :members="members ?? []"
-      @close="quickAdding = false"
-    />
+    <add-button kind="todo" day="" :members="members" />
     <todo-detail-modal
       :heading="heading"
       :todo="editedTodo"

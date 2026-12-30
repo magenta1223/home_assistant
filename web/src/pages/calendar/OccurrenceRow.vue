@@ -6,8 +6,9 @@ import type { Occurrence } from '../../api/calendar';
 import type { HouseholdMember } from '../../api/household';
 import { whenOn } from './occurrenceTime';
 
-/** One [occurrence] in the list of [day]: when it is that day, what it is, where and who takes part. */
+/** One [occurrence] in the list of [day]: when it is that day, what it is, where and who takes part. A tap emits open. */
 const props = defineProps<{ occurrence: Occurrence; day: string; members: HouseholdMember[] }>();
+defineEmits<{ open: [] }>();
 
 const details = computed(() => props.occurrence.event.details);
 const when = computed(() => whenOn(props.occurrence.time, props.day));
@@ -19,7 +20,7 @@ const meta = computed(() => [when.value.period, details.value.place, participant
 </script>
 
 <template>
-  <ion-item lines="none">
+  <ion-item button lines="none" :detail="false" @click="$emit('open')">
     <span slot="start" class="when">{{ when.start }}</span>
     <ion-label class="ion-text-wrap">
       {{ details.title }}

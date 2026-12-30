@@ -88,7 +88,7 @@ function toggleDay(day: DayOfWeek) {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ion-color-step-100, #e9e9eb);
+  background: var(--ion-background-color-step-100, #e9e9eb);
   color: inherit;
   font: inherit;
   font-size: 13px;

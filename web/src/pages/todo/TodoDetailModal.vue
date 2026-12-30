@@ -6,11 +6,11 @@ import {
 } from '@ionic/vue';
 import { chevronBack } from 'ionicons/icons';
 import AccessFields from '../schedule/AccessFields.vue';
+import TitleField from '../schedule/TitleField.vue';
 import TodoDescriptionField from './TodoDescriptionField.vue';
 import TodoPlanFields from './TodoPlanFields.vue';
 import TodoRepeatFields from './TodoRepeatFields.vue';
 import TodoSubtasks from './TodoSubtasks.vue';
-import TodoTitleField from './TodoTitleField.vue';
 import type { Todo } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import { confirmDiscard } from '../../prompts';
@@ -114,7 +114,7 @@ function formOf(todo: Todo): TodoForm {
     <ion-content ref="content" class="ion-padding-vertical">
       <ion-list inset>
         <ion-item>
-          <todo-title-field v-model="form.title" label="제목 (필수)" label-placement="stacked" />
+          <title-field v-model="form.title" label="제목 (필수)" label-placement="stacked" />
         </ion-item>
         <todo-description-field v-model="form.description" />
       </ion-list>

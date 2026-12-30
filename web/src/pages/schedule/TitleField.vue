@@ -2,7 +2,7 @@
 import { IonTextarea } from '@ionic/vue';
 
 /**
- * The one-line field for a todo's title. It is a text area because Chrome on Android puts a row of saved passwords, cards
+ * The one-line field for a title. It is a text area because Chrome on Android puts a row of saved passwords, cards
  * and addresses above the keyboard for a text input, and never for a text area.
  */
 const title = defineModel<string>({ required: true });

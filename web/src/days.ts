@@ -5,9 +5,10 @@ export function dayFromToday(days: number): string {
   return dayOf(day);
 }
 
-/** The day [date] is on this device. */
+/** The day [date] is on this device; a year still being typed, such as 20, gets its zeros in front too. */
 export function dayOf(date: Date): string {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+  const [month, dayOfMonth] = [date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0'));
+  return `${String(date.getFullYear()).padStart(4, '0')}-${month}-${dayOfMonth}`;
 }
 
 /** The start of [day] on this device. */

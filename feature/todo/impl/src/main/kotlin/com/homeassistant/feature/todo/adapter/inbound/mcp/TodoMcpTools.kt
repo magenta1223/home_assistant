@@ -15,14 +15,16 @@ import com.homeassistant.feature.todo.api.port.inbound.TodoDraft
 import com.homeassistant.feature.todo.api.port.inbound.TodoNotFoundException
 import com.homeassistant.feature.todo.api.port.inbound.TodoSearch
 import com.homeassistant.feature.todo.api.port.inbound.Todos
+import com.homeassistant.platform.llm.mcp.HOUSEHOLD
+import com.homeassistant.platform.llm.mcp.ME
 import com.homeassistant.platform.llm.mcp.McpToolProvider
+import com.homeassistant.platform.llm.mcp.NamedMembers
+import com.homeassistant.platform.llm.mcp.RECURRENCE_RULE_FORMAT
 import com.homeassistant.platform.llm.mcp.string
 import com.homeassistant.platform.llm.mcp.stringArgument
 import com.homeassistant.platform.llm.mcp.textResult
 import com.homeassistant.platform.llm.mcp.toolError
-import com.homeassistant.sharedkernel.AccessControl
 import com.homeassistant.sharedkernel.PermissionDeniedException
-import com.homeassistant.sharedkernel.RegisteredUser
 import com.homeassistant.sharedkernel.UserId
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
@@ -56,8 +58,8 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
             toolAnnotations = ToolAnnotations(readOnlyHint = true),
         ) { request ->
             answering {
-                val members = todos.findAssignableMembers(owner)
-                todoReport(todos.find(owner, request.todoSearch(owner, members)), members)
+                val members = membersOf(owner)
+                todoReport(todos.find(owner, request.todoSearch(members)), members)
             }
         }
         addTool(
@@ -76,7 +78,7 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
                     )
                     string(ASSIGNEE, "Optional. $ME or a household member's name.")
                     string(DUE, "Optional. The due day, as YYYY-MM-DD.")
-                    string(REPEAT, "Optional. How a top-level todo with a due day repeats: $RULE_FORMAT.")
+                    string(REPEAT, "Optional. How a top-level todo with a due day repeats: $RECURRENCE_RULE_FORMAT.")
                     string(REPEAT_BASIS, REPEAT_BASIS_DESCRIPTION)
                     string(PRIORITY, "Optional. One of $PRIORITY_NAMES. Defaults to NONE.")
                     string(DESCRIPTION, "Optional. Details.")
@@ -86,8 +88,8 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
             toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
         ) { request ->
             answering {
-                val members = todos.findAssignableMembers(owner)
-                "Created: " + todoLine(todos.create(owner, request.todoDraft(owner, members)), members)
+                val members = membersOf(owner)
+                "Created: " + todoLine(todos.create(owner, request.todoDraft(members)), members)
             }
         }
         addTool(
@@ -107,7 +109,7 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
                     string(
                         REPEAT,
                         "Optional. How a top-level todo with a due day repeats from now on, or $NONE to end it, as " +
-                            "when its due day is cleared: $RULE_FORMAT.",
+                            "when its due day is cleared: $RECURRENCE_RULE_FORMAT.",
                     )
                     string(REPEAT_BASIS, REPEAT_BASIS_DESCRIPTION)
                 },
@@ -116,15 +118,17 @@ class TodoMcpTools(private val todos: Todos) : McpToolProvider {
             toolAnnotations = ToolAnnotations(readOnlyHint = false, destructiveHint = false),
         ) { request ->
             answering {
-                val members = todos.findAssignableMembers(owner)
+                val members = membersOf(owner)
                 val id = TodoId(requireNotNull(request.stringArgument(ID)) { "$ID is required" })
                 val version = requireNotNull(request.stringArgument(VERSION)?.toLongOrNull()) {
                     "$VERSION must be a number"
                 }
-                todoLine(todos.update(owner, id, version, request.todoChanges(owner, members)), members)
+                todoLine(todos.update(owner, id, version, request.todoChanges(members)), members)
             }
         }
     }
+
+    private fun membersOf(owner: UserId) = NamedMembers(owner, todos.findAssignableMembers(owner))
 }
 
 /** The text [lookup] returns, or a tool error telling the agent why the request was refused. */
@@ -147,32 +151,34 @@ private suspend fun answering(lookup: () -> String): CallToolResult =
         toolError("permission denied")
     }
 
-private fun CallToolRequest.todoSearch(owner: UserId, members: List<RegisteredUser>) = TodoSearch(
+private fun CallToolRequest.todoSearch(members: NamedMembers) = TodoSearch(
     statuses = stringArgument(STATUS)?.let(::statusesOf) ?: setOf(TodoStatus.TODO, TodoStatus.IN_PROGRESS),
-    assignee = stringArgument(ASSIGNEE)?.let { memberNamed(it, owner, members) },
+    assignee = stringArgument(ASSIGNEE)?.let(members::named),
     dueOnOrBefore = stringArgument(DUE_BY)?.let(LocalDate::parse),
     titleContains = stringArgument(QUERY),
 )
 
-private fun CallToolRequest.todoDraft(owner: UserId, members: List<RegisteredUser>) = TodoDraft(
+private fun CallToolRequest.todoDraft(members: NamedMembers) = TodoDraft(
     title = requireNotNull(stringArgument(TITLE)) { "$TITLE is required" },
     placement = stringArgument(PARENT_ID)?.let { NewTodoPlacement.Under(TodoId(it)) }
-        ?: NewTodoPlacement.TopLevel(accessOf(requireNotNull(stringArgument(VISIBILITY)) { VISIBILITY_REQUIRED }, owner, members)),
+        ?: NewTodoPlacement.TopLevel(
+            members.accessOf(requireNotNull(stringArgument(VISIBILITY)) { VISIBILITY_REQUIRED }),
+        ),
     description = stringArgument(DESCRIPTION).orEmpty(),
     priority = stringArgument(PRIORITY)?.let { TodoPriority.valueOf(it.uppercase()) } ?: TodoPriority.NONE,
     due = stringArgument(DUE)?.let(LocalDate::parse),
-    assignee = stringArgument(ASSIGNEE)?.let { memberNamed(it, owner, members) },
+    assignee = stringArgument(ASSIGNEE)?.let(members::named),
     recurrence = recurrenceArgument(),
 )
 
 /** The changes the arguments ask for, in a fixed order. */
-private fun CallToolRequest.todoChanges(owner: UserId, members: List<RegisteredUser>): List<TodoChange> {
+private fun CallToolRequest.todoChanges(members: NamedMembers): List<TodoChange> {
     val changes = listOfNotNull(
         stringArgument(TITLE)?.let(TodoChange::Rename),
         stringArgument(STATUS)?.let { TodoChange.ChangeStatus(TodoStatus.valueOf(it.uppercase())) },
         stringArgument(PRIORITY)?.let { TodoChange.Reprioritize(TodoPriority.valueOf(it.uppercase())) },
         stringArgument(ASSIGNEE)?.let {
-            if (it == NONE) TodoChange.Unassign else TodoChange.Assign(memberNamed(it, owner, members))
+            if (it == NONE) TodoChange.Unassign else TodoChange.Assign(members.named(it))
         },
         stringArgument(DUE)?.let { if (it == NONE) TodoChange.ClearDue else TodoChange.Reschedule(LocalDate.parse(it)) },
         if (stringArgument(REPEAT) == NONE) TodoChange.StopRepeating else recurrenceArgument()?.let(TodoChange::Repeat),
@@ -192,30 +198,14 @@ private fun CallToolRequest.recurrenceArgument(): Recurrence? {
 private fun statusesOf(names: String): Set<TodoStatus> =
     names.split(',').mapTo(linkedSetOf()) { TodoStatus.valueOf(it.trim().uppercase()) }
 
-/** [HOUSEHOLD] or the members named in [names], comma-separated. */
-private fun accessOf(names: String, owner: UserId, members: List<RegisteredUser>): AccessControl =
-    if (names == HOUSEHOLD) {
-        AccessControl.HOUSEHOLD
-    } else {
-        AccessControl.restricted(names.split(',').map { memberNamed(it.trim(), owner, members) })
-    }
-
-private fun memberNamed(name: String, owner: UserId, members: List<RegisteredUser>): UserId =
-    if (name == ME) {
-        owner
-    } else {
-        members.firstOrNull { it.displayName == name }?.userId
-            ?: throw IllegalArgumentException("no household member is named $name")
-    }
-
 /** [found] written for the agent: how many, then one line each. */
-private fun todoReport(found: List<Todo>, members: List<RegisteredUser>): String = buildString {
+private fun todoReport(found: List<Todo>, members: NamedMembers): String = buildString {
     appendLine("${found.size} todos found.")
     found.take(MAX_LISTED).forEach { appendLine(todoLine(it, members)) }
     if (found.size > MAX_LISTED) appendLine("(${found.size - MAX_LISTED} more not listed)")
 }.trimEnd()
 
-private fun todoLine(todo: Todo, members: List<RegisteredUser>): String =
+private fun todoLine(todo: Todo, members: NamedMembers): String =
     listOf(
         todo.id.value,
         todo.title,
@@ -223,13 +213,10 @@ private fun todoLine(todo: Todo, members: List<RegisteredUser>): String =
         todo.priority.name,
         todo.due?.let { "due $it" } ?: "no due day",
         todo.occurrence?.let { "repeats ${it.recurrence.asRule()}" } ?: "does not repeat",
-        todo.assignee?.let { nameOf(it, members) } ?: "unassigned",
+        todo.assignee?.let { members.nameOf(it) } ?: "unassigned",
         (todo.placement as? TodoPlacement.Subtask)?.let { "under ${it.parent.value}" } ?: "top-level",
         "version ${todo.version}",
     ).joinToString(" | ", prefix = "- ")
-
-private fun nameOf(userId: UserId, members: List<RegisteredUser>): String =
-    members.firstOrNull { it.userId == userId }?.displayName ?: userId.value
 
 private const val FIND_TODOS = "find_todos"
 private const val CREATE_TODO = "create_todo"
@@ -248,17 +235,13 @@ private const val DUE_BY = "due_by"
 private const val QUERY = "query"
 private const val PARENT_ID = "parent_id"
 private const val VISIBILITY = "visibility"
-private const val HOUSEHOLD = "household"
-private const val ME = "me"
 private const val NONE = "none"
 private const val MAX_LISTED = 200
 private const val VISIBILITY_REQUIRED = "$VISIBILITY is required for a top-level todo: ask the user who may see it"
 private const val NEXT_ROUND_NOTICE = "When a repeating todo is done or canceled, its next round is made as a new " +
     "todo, so never create that one yourself; to end the repeating, set $REPEAT to $NONE first."
-private const val RULE_FORMAT = "an RFC 5545 rule of FREQ and INTERVAL with, on the $SCHEDULE basis, BYDAY for " +
-    "FREQ=WEEKLY, BYMONTHDAY for FREQ=MONTHLY, or BYMONTH and BYMONTHDAY for FREQ=YEARLY, such as " +
-    "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH. No other parts are taken; a day a month lacks falls on its last day"
 private const val REPEAT_BASIS_DESCRIPTION = "Optional, with $REPEAT. $SCHEDULE for the days the rule sets, the " +
-    "default, or $COMPLETION to count from the day the todo is done, for a rule of FREQ and INTERVAL only."
+    "default, or $COMPLETION to count from the day the todo is done, for a rule of only FREQ and INTERVAL, " +
+    "without the parts that name days."
 private val STATUS_NAMES = TodoStatus.entries.joinToString(", ")
 private val PRIORITY_NAMES = TodoPriority.entries.joinToString(", ")

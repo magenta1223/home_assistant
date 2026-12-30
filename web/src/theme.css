@@ -24,8 +24,10 @@
   --floating-shadow: 0 8px 28px rgba(0, 0, 0, .14);
 }
 
+/* Ionic's dark palette sets the background colors on :root.ios, which outranks :root. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  :root.ios {
     --ion-background-color: #000;
     --ion-background-color-rgb: 0, 0, 0;
     --ion-item-background: #1c1c1e;
@@ -41,6 +43,11 @@
     --ion-color-danger-tint: #ff584e;
 
     --floating-shadow: 0 8px 28px rgba(0, 0, 0, .6);
+  }
+
+  /* Ionic lightens a sheet's background in dark mode, so its rows are lighter too, as on an iOS sheet. */
+  ion-modal {
+    --ion-item-background: #2c2c2e;
   }
 }
 

@@ -136,12 +136,14 @@ private fun ApplicationCall.expectedVersion(): Long? = request.headers[HttpHeade
 
 /**
  * The search the query of a todo list request describes: `status` as comma-separated statuses, `assignee` as `me` or a
- * user id, `due` as the last due day, `q` as text in the title, and `top` as `true` to leave out subtasks.
+ * user id, `dueFrom` and `due` as the first and the last due day, `q` as text in the title, and `top` as `true` to
+ * leave out subtasks.
  */
 private fun Parameters.toTodoSearch(requester: UserId): TodoSearch = TodoSearch(
     statuses = get("status")?.split(',')?.mapTo(linkedSetOf()) { TodoStatus.valueOf(it.trim()) }
         ?: TodoStatus.entries.toSet(),
     assignee = get("assignee")?.let { if (it == ME) requester else UserId(it) },
+    dueOnOrAfter = get("dueFrom")?.let(LocalDate::parse),
     dueOnOrBefore = get("due")?.let(LocalDate::parse),
     titleContains = get("q")?.trim()?.takeIf(String::isNotEmpty),
     topLevelOnly = get("top")?.toBooleanStrict() ?: false,

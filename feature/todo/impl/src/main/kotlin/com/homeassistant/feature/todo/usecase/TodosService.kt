@@ -82,6 +82,7 @@ class TodosService(
                 viewer = viewerOf(requester),
                 statuses = search.statuses,
                 assignee = search.assignee,
+                dueOnOrAfter = search.dueOnOrAfter,
                 dueOnOrBefore = search.dueOnOrBefore,
                 titleContains = search.titleContains,
                 topLevelOnly = search.topLevelOnly,

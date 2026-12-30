@@ -31,6 +31,7 @@ import org.jetbrains.exposed.v1.core.Sum
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.intLiteral
@@ -247,6 +248,7 @@ class TodoRepositoryImpl(
             visibleTo(criteria.viewer),
             TodoTable.status inList criteria.statuses.map(TodoStatus::name),
             criteria.assignee?.let { TodoTable.assigneeId eq it.value },
+            criteria.dueOnOrAfter?.let { TodoTable.dueDate greaterEq it.toString() },
             criteria.dueOnOrBefore?.let { TodoTable.dueDate lessEq it.toString() },
             criteria.titleContains?.let { TodoTable.title like containing(it) },
             if (criteria.topLevelOnly) TodoTable.parentId.isNull() else null,

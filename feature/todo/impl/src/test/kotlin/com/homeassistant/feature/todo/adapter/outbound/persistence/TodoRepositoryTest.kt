@@ -103,6 +103,24 @@ class TodoRepositoryTest {
     }
 
     @Test
+    fun `todos are matched from the first due day to the last, both included`() = withTodos { todos ->
+        val days = listOf("2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10").map(LocalDate::parse)
+        val saved = days.map { day ->
+            todos.save(topLevel("todo-$day", AccessControl.HOUSEHOLD).copy(due = day), emptyList())
+        }
+        todos.save(topLevel("undated", AccessControl.HOUSEHOLD), emptyList())
+
+        val criteria = TodoCriteria(
+            viewerOf(DONGHOON),
+            setOf(TodoStatus.TODO),
+            dueOnOrAfter = days[1],
+            dueOnOrBefore = days[2],
+        )
+
+        assertEquals(listOf(saved[1], saved[2]), todos.findVisibleMatching(criteria))
+    }
+
+    @Test
     fun `todos are matched by status, assignee, due day and title, the soonest due first`() = withTodos { todos ->
         val later = todos.save(
             topLevel("todo-1", AccessControl.HOUSEHOLD).copy(title = "장보기", due = LocalDate.of(2026, 12, 9), assignee = SEUNGMIN),

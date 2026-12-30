@@ -227,6 +227,19 @@ class TodoRoutesTest {
     }
 
     @Test
+    fun `the list can be narrowed to the todos due from one day to another`() = testApplication {
+        val todos = RecordingTodos()
+        configure(todos)
+
+        client.get("${ROUTE_TODOS}?dueFrom=2026-12-28&due=2027-01-31") { bearerAuth(API_TOKEN) }
+
+        assertEquals(
+            TodoSearch(dueOnOrAfter = LocalDate.of(2026, 12, 28), dueOnOrBefore = LocalDate.of(2027, 1, 31)),
+            todos.searches.single(),
+        )
+    }
+
+    @Test
     fun `the list can leave out subtasks`() = testApplication {
         val todos = RecordingTodos()
         configure(todos)

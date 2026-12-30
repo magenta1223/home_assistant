@@ -15,7 +15,6 @@ import com.homeassistant.platform.notification.api.port.inbound.EnqueueNotificat
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
 import com.homeassistant.platform.persistence.SqliteDatabases
 import java.time.LocalTime
-import java.time.ZoneId
 
 /**
  * Assembles the household todos kept in [db], which notify members of changes through [enqueueNotifications], asking
@@ -48,7 +47,6 @@ internal class TodoModule(
     val runtimes = listOf(DueReminderWorker(RemindDueTodosService(repository, HOUSEHOLD_ZONE, REMIND_AT)))
 
     private companion object {
-        val HOUSEHOLD_ZONE: ZoneId = ZoneId.of("Asia/Seoul")
         val REMIND_AT: LocalTime = LocalTime.of(9, 0)
     }
 }

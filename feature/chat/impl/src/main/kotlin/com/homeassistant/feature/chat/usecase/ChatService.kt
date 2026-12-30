@@ -12,17 +12,22 @@ import com.homeassistant.feature.chat.port.outbound.ChatSession
 import com.homeassistant.feature.chat.port.outbound.ChatTurn
 import com.homeassistant.sharedkernel.UserId
 import org.slf4j.LoggerFactory
+import java.time.Clock
 import java.time.Duration
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * Answers a question from what the user can read, in the provider chat session [sessions] keeps for the user. The
  * provider looks the context up itself during the turn with the user's token from [grants], which lasts as long as
- * the session.
+ * the session. It is told the current time in [zone], so it takes days such as tomorrow as the user means them.
  */
 class ChatService(
     private val sessions: ChatSessionService,
     private val grants: ContextGrants,
     private val chatGateway: ChatGateway,
+    private val zone: ZoneId,
+    private val clock: Clock = Clock.systemUTC(),
 ) : Chat {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -43,7 +48,8 @@ class ChatService(
      * stays as it is while it is still answering an earlier turn, so that answer is not cut off.
      */
     private fun converse(session: ChatSession, question: String): ChatResult {
-        val turn = ChatTurn(ChatPromptBuilder.build(question), grants.getOrIssueToken(session.userId))
+        val prompt = ChatPromptBuilder.build(question, askedAt = ZonedDateTime.now(clock.withZone(zone)))
+        val turn = ChatTurn(prompt, grants.getOrIssueToken(session.userId))
         val startedAt = System.nanoTime()
         val result = chatGateway.chat(session.chatId, turn)
         log.info(

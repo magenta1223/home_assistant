@@ -9,6 +9,7 @@ import com.homeassistant.feature.chat.port.outbound.ChatId
 import com.homeassistant.sharedkernel.UserId
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +29,16 @@ class ChatServiceTest {
         assertEquals(ChatResult.AnswerReady("grounded answer"), result)
         assertTrue(client.executedPrompt.orEmpty().contains("question"))
         assertEquals(listOf("begin", "start", "continue"), events)
+    }
+
+    @Test
+    fun `early in the morning in Korea, still yesterday in UTC, the provider is told the day in Korea`() {
+        val client = RecordingChatGateway()
+        val earlyInKorea = Clock.fixed(Instant.parse("2026-12-29T22:30:00Z"), ZoneOffset.UTC)
+
+        handler(RecordingSessionStore(), client, clock = earlyInKorea).answer(REQUEST)
+
+        assertTrue(client.executedPrompt.orEmpty().contains("Current time is Wed, 30 Dec 2026 07:30:00 +0900."))
     }
 
     @Test
@@ -199,10 +210,13 @@ class ChatServiceTest {
         store: RecordingSessionStore,
         client: RecordingChatGateway,
         grants: ContextGrants = ContextGrants(EVERYONE_IN_A_HOUSEHOLD),
+        clock: Clock = FIXED_CLOCK,
     ) = ChatService(
-        sessions = ChatSessionService(store, client, grants, FIXED_CLOCK),
+        sessions = ChatSessionService(store, client, grants, clock),
         grants = grants,
         chatGateway = client,
+        zone = ZoneId.of("Asia/Seoul"),
+        clock = clock,
     )
 
     private companion object {

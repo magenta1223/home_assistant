@@ -46,5 +46,6 @@ internal class ChatModule(
             sessions = chatSessions,
             grants = contextGrants,
             chatGateway = gateway,
+            zone = HOUSEHOLD_ZONE,
         )
 }

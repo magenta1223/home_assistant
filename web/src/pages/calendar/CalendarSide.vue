@@ -2,10 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { keepPreviousData, useQuery } from '@tanstack/vue-query';
-import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue';
+import { IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote } from '@ionic/vue';
 import { chevronDown, chevronUp } from 'ionicons/icons';
 import LoadFailure from '../../layout/LoadFailure.vue';
-import PageLayout from '../../layout/PageLayout.vue';
 import { findEvent, listOccurrences, type Occurrence } from '../../api/calendar';
 import { isOutsideHousehold } from '../../api/household';
 import { listTodos, type Todo } from '../../api/todos';
@@ -13,12 +12,7 @@ import { dateOf } from '../../days';
 import { failureMessage } from '../../format';
 import { notify } from '../../prompts';
 import { CALENDAR_EVENTS_KEY, membersQuery } from '../../queries';
-import { useToday } from '../../today';
-import { useViewActive } from '../../viewActive';
-import AddButton from '../schedule/AddButton.vue';
-import MemberFilterButton from '../schedule/MemberFilterButton.vue';
 import NotificationOffer from '../schedule/NotificationOffer.vue';
-import ScheduleSwitch from '../schedule/ScheduleSwitch.vue';
 import { pathOf } from '../schedule/scheduleSide';
 import TodoRow from '../todo/TodoRow.vue';
 import { TODOS_KEY } from '../todo/todoEdit';
@@ -29,51 +23,50 @@ import OccurrenceRow from './OccurrenceRow.vue';
 import { daysAfter, entryOfOccurrence, entryOfTodo, isOn, weeksOfMonth } from './calendarMonth';
 
 /**
- * The events and the due todos of the household in one month, and those of the selected day below it. A notification opens
- * it with the event it tells of, and the day that is on, as ?event= and &day= in the address.
+ * The events and the due todos of the household in one month, and those of the selected day below it; [member] is whose,
+ * 'me' for the user and '' for everyone's. It loads them only while [active]. A notification opens it with the event it
+ * tells of, and the day that is on, as ?event= and &day= in the address.
  */
+const props = defineProps<{ active: boolean; today: string; member: string }>();
+/** The day listed under the month, which is the month it is in. */
+const selected = defineModel<string>({ required: true });
+
 const route = useRoute();
 const router = useRouter();
-const active = useViewActive();
-const today = useToday();
-/** The day listed under the month, which is the month it is in. */
-const selected = ref(today.value);
-/** The member whose events and todos are shown, 'me' for the user; '' for everyone's. */
-const member = ref('');
 const showsOverdue = ref(false);
 /** The event on the detail sheet, or null while that is closed. */
 const opened = ref<OpenedEvent | null>(null);
 
 const weeks = computed(() => weeksOfMonth(selected.value));
 const period = computed(() => ({ from: weeks.value[0]![0]!, to: weeks.value.at(-1)![6]! }));
-const isToday = computed(() => selected.value === today.value);
+const isToday = computed(() => selected.value === props.today);
 
-const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
+const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: () => props.active });
 
 const {
   data: occurrences, error: occurrencesError, isPlaceholderData: occurrencesOutdated, refetch: reloadOccurrences,
 } = useQuery({
-  queryKey: [...CALENDAR_EVENTS_KEY, period, member] as const,
-  queryFn: ({ signal }) => listOccurrences({ ...period.value, participant: member.value }, signal),
+  queryKey: [...CALENDAR_EVENTS_KEY, period, () => props.member] as const,
+  queryFn: ({ signal }) => listOccurrences({ ...period.value, participant: props.member }, signal),
   placeholderData: keepPreviousData,
-  enabled: active,
+  enabled: () => props.active,
 });
 
 const { data: dueTodos, error: todosError, isPlaceholderData: todosOutdated, refetch: reloadTodos } = useQuery({
-  queryKey: [...TODOS_KEY, 'calendar', period, member] as const,
+  queryKey: [...TODOS_KEY, 'calendar', period, () => props.member] as const,
   queryFn: ({ signal }) => listOpenTodos({ dueFrom: period.value.from, dueBy: period.value.to }, signal),
   placeholderData: keepPreviousData,
-  enabled: active,
+  enabled: () => props.active,
 });
 
 const { data: overdueTodos, error: overdueError, refetch: reloadOverdue } = useQuery({
-  queryKey: [...TODOS_KEY, 'overdue', today, member] as const,
-  queryFn: ({ signal }) => listOpenTodos({ dueBy: daysAfter(today.value, -1) }, signal),
-  enabled: () => active.value && isToday.value,
+  queryKey: [...TODOS_KEY, 'overdue', () => props.today, () => props.member] as const,
+  queryFn: ({ signal }) => listOpenTodos({ dueBy: daysAfter(props.today, -1) }, signal),
+  enabled: () => props.active && isToday.value,
 });
 
 function listOpenTodos(due: { dueFrom?: string; dueBy: string }, signal: AbortSignal) {
-  return listTodos({ statuses: OPEN_STATUSES, assignee: member.value, title: '', topLevelOnly: false, ...due }, signal);
+  return listTodos({ statuses: OPEN_STATUSES, assignee: props.member, title: '', topLevelOnly: false, ...due }, signal);
 }
 
 /** One that was just completed stays in the answer until it is read again, but not on the calendar. */
@@ -139,13 +132,7 @@ function openTodo({ id }: Todo) {
 </script>
 
 <template>
-  <page-layout title="일정">
-    <template #actions>
-      <ion-button :disabled="isToday" @click="selected = today">오늘</ion-button>
-      <member-filter-button v-model="member" heading="구성원" :members="members ?? []" />
-    </template>
-
-    <schedule-switch side="calendar" />
+  <div>
     <load-failure v-if="error && !isOutsideHousehold(error)" :message="failureMessage(error)" @retry="reload" />
     <calendar-month v-model="selected" :today="today" :weeks="weeks" :entries="entries" />
 
@@ -191,9 +178,8 @@ function openTodo({ id }: Todo) {
       <notification-offer :active="active" />
     </div>
 
-    <add-button kind="event" :day="selected" :members="members" />
     <event-detail-modal :opened="opened" :members="members ?? []" @close="opened = null" />
-  </page-layout>
+  </div>
 </template>
 
 <style scoped>

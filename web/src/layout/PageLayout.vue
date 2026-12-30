@@ -22,6 +22,11 @@ function scrollToBottom() {
   content.value?.$el.scrollToBottom(300);
 }
 
+/** Scrolls the content to its start, such as when other content takes its place. */
+function scrollToTop() {
+  content.value?.$el.scrollToTop();
+}
+
 /** Scrolls to the end again after the content grew, unless the user has scrolled up to read. */
 function followBottom() {
   if (followsBottom) scrollToBottom();
@@ -36,7 +41,7 @@ async function noteScrollEnd(event: Event) {
   followsBottom = scrollHeight - scrollTop - clientHeight <= BOTTOM_MARGIN;
 }
 
-defineExpose({ scrollToBottom, followBottom });
+defineExpose({ scrollToTop, scrollToBottom, followBottom });
 </script>
 
 <template>

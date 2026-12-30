@@ -6,7 +6,6 @@ import { IonButton, IonIcon, IonLabel, IonList, IonListHeader, IonSearchbar } fr
 import { chevronBack } from 'ionicons/icons';
 import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
-import PageLayout from '../../layout/PageLayout.vue';
 import TodoBoard from './TodoBoard.vue';
 import TodoTree from './TodoTree.vue';
 import TodoViewButton from './TodoViewButton.vue';
@@ -14,16 +13,12 @@ import TodoDetailModal from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
 import { confirmDestructive, notify } from '../../prompts';
 import { membersQuery } from '../../queries';
-import { useViewActive } from '../../viewActive';
 import type { Access } from '../../api/access';
 import { isOutsideHousehold } from '../../api/household';
 import {
   changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
-import AddButton from '../schedule/AddButton.vue';
-import MemberFilterButton from '../schedule/MemberFilterButton.vue';
 import NotificationOffer from '../schedule/NotificationOffer.vue';
-import ScheduleSwitch from '../schedule/ScheduleSwitch.vue';
 import { accessOf } from '../schedule/accessChoice';
 import { pathOf } from '../schedule/scheduleSide';
 import { MISPLACED_ASSIGNEE } from './todoAccess';
@@ -34,19 +29,22 @@ import { recurrenceOf, sameRecurrence } from './todoRepeat';
 import { useTodoView } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES } from './todoOptions';
 
+/**
+ * The todos of the household as a board or by due day, or one of them alone; [assignee] is whose, 'me' for the user and ''
+ * for everyone's. It loads them only while [active].
+ */
+const props = defineProps<{ active: boolean; assignee: string }>();
+
 const TODO_PATH = pathOf('todos');
 
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
-const active = useViewActive();
 const chosenView = useTodoView();
-/** The member whose todos are shown, 'me' for the user; '' for everyone's. */
-const assignee = ref('');
 const title = ref('');
 /**
- * The todo shown alone with its subtasks, from ?id= in the address; null shows the chosen view. Ionic keeps this page while
- * another tab is open, so it stays as it was until the address is this page's again.
+ * The todo shown alone with its subtasks, from ?id= in the address; null shows the chosen view. It stays as it was
+ * while the calendar or another tab is open.
  */
 const focusedId = computed<string | null>((previous) => {
   if (route.path !== TODO_PATH) return previous ?? null;
@@ -57,15 +55,15 @@ const view = computed(() => focusedId.value ? 'focused' : chosenView.value);
 /** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
 const openedTodos = ref<Todo[]>([]);
 
-watch(assignee, () => {
+watch(() => props.assignee, () => {
   if (focusedId.value) showAll();
 });
 
-const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
+const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: () => props.active });
 
 const search = computed<TodoSearch>(() => ({
   statuses: view.value === 'board' ? BOARD_STATUSES : OPEN_STATUSES,
-  assignee: assignee.value,
+  assignee: props.assignee,
   title: title.value.trim(),
   topLevelOnly: view.value === 'board',
 }));
@@ -80,7 +78,7 @@ const { data: shown, error, isPlaceholderData: outdated, refetch } = useQuery({
     ? findTodoTree(focusedId.value, signal)
     : listTodos(search.value, signal),
   placeholderData: (previous, previousQuery) => previousQuery?.queryKey[TODOS_KEY.length] === view.value ? previous : undefined,
-  enabled: active,
+  enabled: () => props.active,
 });
 
 // A caller in no household is sent to join one.
@@ -210,52 +208,44 @@ async function confirmRemoval() {
 </script>
 
 <template>
-  <page-layout title="일정">
-    <template #actions>
-      <member-filter-button v-model="assignee" heading="담당자" :members="members ?? []" />
-    </template>
+  <div class="content" :class="{ filled: view === 'board' }">
+    <notification-offer :active="active" />
 
-    <div class="content" :class="{ filled: view === 'board' }">
-      <schedule-switch side="todos" />
-      <notification-offer :active="active" />
+    <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="showAll">
+      <ion-icon slot="start" :icon="chevronBack" />전체로
+    </ion-button>
 
-      <ion-button v-if="focusedId" fill="clear" size="small" class="leave-focus" @click="showAll">
-        <ion-icon slot="start" :icon="chevronBack" />전체로
-      </ion-button>
-
-      <div v-else class="list-controls">
-        <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
-        <todo-view-button v-model="chosenView" />
-      </div>
-
-      <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
-      <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
-      <list-skeleton v-else-if="!shown || !members" :rows="5" />
-
-      <todo-board
-        v-if="view === 'board' && shown && members"
-        :todos="shown"
-        :members="members"
-        :class="{ outdated }"
-        @open="openedTodos = [$event]"
-      />
-      <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
-        <ion-list v-for="group in groups" :key="group.name" inset>
-          <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
-          <todo-tree
-            :todos="group.todos"
-            :children-of="childrenOf"
-            :members="members"
-            :depth="0"
-            @open="openedTodos = [$event]"
-            @focus="focus"
-          />
-        </ion-list>
-      </transition-group>
-      <p v-if="view !== 'board' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
+    <div v-else class="list-controls">
+      <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
+      <todo-view-button v-model="chosenView" />
     </div>
 
-    <add-button kind="todo" day="" :members="members" />
+    <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
+    <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
+    <list-skeleton v-else-if="!shown || !members" :rows="5" />
+
+    <todo-board
+      v-if="view === 'board' && shown && members"
+      :todos="shown"
+      :members="members"
+      :class="{ outdated }"
+      @open="openedTodos = [$event]"
+    />
+    <transition-group v-else-if="shown && members" tag="div" name="todo-group" class="groups" :class="{ outdated }">
+      <ion-list v-for="group in groups" :key="group.name" inset>
+        <ion-list-header><ion-label>{{ group.name }} {{ group.todos.length }}</ion-label></ion-list-header>
+        <todo-tree
+          :todos="group.todos"
+          :children-of="childrenOf"
+          :members="members"
+          :depth="0"
+          @open="openedTodos = [$event]"
+          @focus="focus"
+        />
+      </ion-list>
+    </transition-group>
+    <p v-if="view !== 'board' && shown && members && groups.length === 0" class="notice">할 일이 없습니다.</p>
+
     <todo-detail-modal
       :heading="heading"
       :todo="editedTodo"
@@ -271,12 +261,12 @@ async function confirmRemoval() {
       @back="leaveTodo"
       @close="closeSheet"
     />
-  </page-layout>
+  </div>
 </template>
 
 <style scoped>
 /* The board takes the height left on the page, which scrolls only once its cards need more. */
-.content.filled { display: flex; flex-direction: column; min-height: 100%; }
+.content.filled { display: flex; flex-direction: column; }
 .content.filled > .board { flex: 1 0 auto; }
 .leave-focus { margin: 0 8px; }
 .list-controls { display: flex; align-items: center; padding: 0 8px 0 16px; }

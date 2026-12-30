@@ -2,7 +2,7 @@
 import { IonLabel, IonSegment, IonSegmentButton, useIonRouter, type SegmentCustomEvent } from '@ionic/vue';
 import { pathOf, rememberSide, SIDES, type ScheduleSide } from './scheduleSide';
 
-/** Switches between the calendar and the todos; [side] is the one this page shows. */
+/** Switches between the calendar and the todos; [side] is the one on screen. */
 defineProps<{ side: ScheduleSide }>();
 
 const router = useIonRouter();

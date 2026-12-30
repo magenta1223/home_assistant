@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner } from '@ionic/vue';
 import ActionFailure from '../../layout/ActionFailure.vue';
-import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
+import { askNotificationPermission, isPushEnabled, subscribeToPush } from '../../api/push';
 import { notify } from '../../prompts';
 
-/** Offers to turn on notifications on this device, until they are on; read only while the page is [active]. */
+/** Offers to turn on notifications on this device, until they are on; read only while where it is shown is [active]. */
 const props = defineProps<{ active: boolean }>();
 
 const pushQuery = queryOptions({ queryKey: ['pushEnabled'], queryFn: isPushEnabled });
@@ -21,8 +21,6 @@ const queryClient = useQueryClient();
 const { data: receivesPush } = useQuery({ ...pushQuery, enabled: () => props.active });
 const pushStep = ref<keyof typeof PUSH_STEPS | null>(null);
 const pushFailure = ref('');
-
-onMounted(resendPushSubscription);
 
 async function turnOnPush() {
   pushFailure.value = '';

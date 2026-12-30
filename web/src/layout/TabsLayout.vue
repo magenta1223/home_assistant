@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router';
 import { IonIcon, IonLabel, IonPage, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/vue';
 import { calendarOutline, cardOutline, chatbubbleOutline, downloadOutline, peopleOutline } from 'ionicons/icons';
 import { isExporterAppAvailable } from '../exporterApp';
@@ -16,13 +17,15 @@ const FEATURES = [
   ...(isExporterAppAvailable() ? [{ path: '/knowledge', name: '가져오기', icon: downloadOutline }] : []),
 ];
 
+const route = useRoute();
+
 useLiveUpdates();
 </script>
 
 <template>
   <ion-page>
     <ion-tabs>
-      <ion-router-outlet />
+      <ion-router-outlet :swipe-gesture="!route.meta.isSwipeBackOff" />
       <ion-tab-bar slot="bottom" translucent>
         <ion-tab-button v-for="feature in FEATURES" :key="feature.path" :tab="feature.path" :href="feature.path">
           <ion-icon :icon="feature.icon" aria-hidden="true" />

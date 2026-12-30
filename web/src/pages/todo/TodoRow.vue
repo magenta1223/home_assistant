@@ -5,7 +5,7 @@ import { checkmarkCircle, ellipseOutline } from 'ionicons/icons';
 import type { Todo } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import TodoSummary from './TodoSummary.vue';
-import { dayFromToday } from './dueDay';
+import { dayFromToday } from '../../days';
 import { useTodoEdit, type TodoEdit } from './todoEdit';
 import { statusName } from './todoOptions';
 

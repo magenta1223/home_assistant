@@ -20,12 +20,14 @@ import { failureMessage } from '../../format';
 import { confirmDestructive, notify } from '../../prompts';
 import { membersQuery } from '../../queries';
 import { useViewActive } from '../../viewActive';
+import type { Access } from '../../api/access';
 import { isOutsideHousehold } from '../../api/household';
 import { askNotificationPermission, isPushEnabled, resendPushSubscription, subscribeToPush } from '../../api/push';
 import {
-  changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoAccess, type TodoChange, type TodoSearch,
+  changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
-import { accessOf, MISPLACED_ASSIGNEE } from './todoAccess';
+import { accessOf } from '../schedule/accessChoice';
+import { MISPLACED_ASSIGNEE } from './todoAccess';
 import { showInLists, TODOS_KEY } from './todoEdit';
 import type { TodoForm } from './todoForm';
 import { childrenByParent, groupByDue, groupByStatus } from './todoGroups';
@@ -192,7 +194,7 @@ function changesOf(todo: Todo, form: TodoForm): TodoChange[] {
   return changes;
 }
 
-function sameAccess(before: TodoAccess, after: TodoAccess): boolean {
+function sameAccess(before: Access, after: Access): boolean {
   return before.visibility === after.visibility &&
     [...before.allowedUserIds].sort().join() === [...after.allowedUserIds].sort().join();
 }

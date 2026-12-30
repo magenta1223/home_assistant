@@ -5,7 +5,7 @@ import {
   IonSelectOption, IonTitle, IonToolbar,
 } from '@ionic/vue';
 import { chevronBack } from 'ionicons/icons';
-import TodoAccessFields from './TodoAccessFields.vue';
+import AccessFields from '../schedule/AccessFields.vue';
 import TodoDescriptionField from './TodoDescriptionField.vue';
 import TodoPlanFields from './TodoPlanFields.vue';
 import TodoRepeatFields from './TodoRepeatFields.vue';
@@ -14,10 +14,10 @@ import TodoTitleField from './TodoTitleField.vue';
 import type { Todo } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
 import { confirmDiscard } from '../../prompts';
-import { isAccessChosen } from './todoAccess';
+import { isAccessChosen } from '../schedule/accessChoice';
 import { emptyForm, hasValidFields, type TodoForm } from './todoForm';
 import { STATUSES } from './todoOptions';
-import { NOT_REPEATING, repeatChoiceOf } from './todoRepeat';
+import { repeatChoiceOf, TODO_NOT_REPEATING } from './todoRepeat';
 
 /**
  * The detail sheet of [todo], closed while that is null. [topLevel] says whether the todo sets who may see it
@@ -90,7 +90,7 @@ function formOf(todo: Todo): TodoForm {
     priority: todo.priority,
     assigneeId: todo.assigneeId ?? '',
     due: todo.due ?? '',
-    repeat: todo.recurrence ? repeatChoiceOf(todo.recurrence) : NOT_REPEATING,
+    repeat: todo.recurrence ? repeatChoiceOf(todo.recurrence) : TODO_NOT_REPEATING,
     visibility: todo.access?.visibility ?? '',
     allowedUserIds: [...(todo.access?.allowedUserIds ?? [])].sort(),
   };
@@ -135,7 +135,7 @@ function formOf(todo: Todo): TodoForm {
         <todo-repeat-fields v-if="topLevel" v-model="form.repeat" :due="form.due" />
       </ion-list>
 
-      <todo-access-fields
+      <access-fields
         v-if="topLevel"
         v-model:visibility="form.visibility"
         v-model:allowed-user-ids="form.allowedUserIds"

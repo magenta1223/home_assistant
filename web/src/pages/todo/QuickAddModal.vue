@@ -5,7 +5,7 @@ import {
   IonButton, IonButtons, IonContent, IonHeader, IonItem, IonList, IonModal, IonNote, IonTitle, IonToolbar,
 } from '@ionic/vue';
 import ActionFailure from '../../layout/ActionFailure.vue';
-import TodoAccessFields from './TodoAccessFields.vue';
+import AccessFields from '../schedule/AccessFields.vue';
 import TodoDescriptionField from './TodoDescriptionField.vue';
 import TodoPlanFields from './TodoPlanFields.vue';
 import TodoRepeatFields from './TodoRepeatFields.vue';
@@ -13,7 +13,8 @@ import TodoTitleField from './TodoTitleField.vue';
 import type { HouseholdMember } from '../../api/household';
 import { failureMessage } from '../../format';
 import { confirmDiscard } from '../../prompts';
-import { createTopLevelTodo, isAccessChosen, lastAccessChoice, MISPLACED_ASSIGNEE } from './todoAccess';
+import { isAccessChosen, lastAccessChoice } from '../schedule/accessChoice';
+import { createTopLevelTodo, MISPLACED_ASSIGNEE } from './todoAccess';
 import { TODOS_KEY } from './todoEdit';
 import { emptyForm, fieldsOf, hasValidFields, type TodoForm } from './todoForm';
 
@@ -125,7 +126,7 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
         </ion-list>
         <ion-note v-if="addedTitle" class="added" role="status">“{{ addedTitle }}” 추가했습니다.</ion-note>
         <action-failure :message="error ? failureMessage(error, { 400: MISPLACED_ASSIGNEE }) : ''" />
-        <todo-access-fields v-model:visibility="form.visibility" v-model:allowed-user-ids="form.allowedUserIds" :members="members" />
+        <access-fields v-model:visibility="form.visibility" v-model:allowed-user-ids="form.allowedUserIds" :members="members" />
         <ion-list inset>
           <todo-description-field v-model="form.description" />
         </ion-list>

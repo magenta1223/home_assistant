@@ -1,6 +1,7 @@
 import type { TodoFields, TodoPriority, TodoStatus } from '../../api/todos';
-import type { AccessChoice } from './todoAccess';
-import { isValidRecurrence, NOT_REPEATING, recurrenceOf, type RepeatChoice } from './todoRepeat';
+import type { AccessChoice } from '../schedule/accessChoice';
+import { isValidRecurrence } from '../schedule/repeatChoice';
+import { recurrenceOf, TODO_NOT_REPEATING, type TodoRepeatChoice } from './todoRepeat';
 
 /** What the form of a todo holds: '' for no assignee or no due date. */
 export interface TodoForm extends AccessChoice {
@@ -10,7 +11,7 @@ export interface TodoForm extends AccessChoice {
   priority: TodoPriority;
   assigneeId: string;
   due: string;
-  repeat: RepeatChoice;
+  repeat: TodoRepeatChoice;
 }
 
 /** The form before anything is filled in. */
@@ -22,7 +23,7 @@ export function emptyForm(): TodoForm {
     priority: 'NONE',
     assigneeId: '',
     due: '',
-    repeat: NOT_REPEATING,
+    repeat: TODO_NOT_REPEATING,
     visibility: '',
     allowedUserIds: [],
   };

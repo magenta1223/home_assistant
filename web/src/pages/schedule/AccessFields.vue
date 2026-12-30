@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { IonCheckbox, IonItem, IonLabel, IonList, IonListHeader, IonSelect, IonSelectOption } from '@ionic/vue';
 import type { HouseholdMember } from '../../api/household';
-import type { AccessChoice } from './todoAccess';
+import type { AccessChoice } from './accessChoice';
 
-/** Who may see a top-level todo: the whole household, or the ticked members. */
+/** Who may see what the form holds: the whole household, or the ticked members. */
 defineProps<{ members: HouseholdMember[] }>();
 const visibility = defineModel<AccessChoice['visibility']>('visibility', { required: true });
 const allowedUserIds = defineModel<string[]>('allowedUserIds', { required: true });

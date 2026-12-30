@@ -4,7 +4,7 @@ import { IonIcon } from '@ionic/vue';
 import { repeat } from 'ionicons/icons';
 import type { Todo } from '../../api/todos';
 import type { HouseholdMember } from '../../api/household';
-import { dayFromToday } from './dueDay';
+import { dayFromToday } from '../../days';
 import { OPEN_STATUSES, priorityOf } from './todoOptions';
 
 /**

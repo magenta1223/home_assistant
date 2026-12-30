@@ -1,5 +1,5 @@
 import type { Todo } from '../../api/todos';
-import { dayFromToday } from './dueDay';
+import { dayFromToday } from '../../days';
 import { STATUSES } from './todoOptions';
 
 /** Todos listed under one heading. */

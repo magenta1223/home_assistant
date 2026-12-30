@@ -1,23 +1,13 @@
+import type { Access } from './access';
 import { jsonRequest, request } from './http';
+import type { RecurrenceFrequency, RecurrenceSchedule } from './recurrence';
 
 export type TodoStatus = 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELED';
 export type TodoPriority = 'NONE' | 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
-export type TodoVisibility = 'HOUSEHOLD' | 'RESTRICTED';
-
-export interface TodoAccess {
-  visibility: TodoVisibility;
-  allowedUserIds: string[];
-}
-
-export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
-export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 /** How a todo comes back once it is finished or canceled: on set days, or some time after the day that was. */
 export type Recurrence =
-  | { type: 'daily'; interval: number }
-  | { type: 'weekly'; interval: number; daysOfWeek: DayOfWeek[] }
-  | { type: 'monthly'; interval: number; dayOfMonth: number }
-  | { type: 'yearly'; interval: number; month: number; dayOfMonth: number }
+  | RecurrenceSchedule
   | { type: 'after-completion'; frequency: RecurrenceFrequency; interval: number };
 
 /** A todo; what it lacks is left out. Access is set only on a top-level todo, since a subtask follows its top-level todo's access. */
@@ -34,7 +24,7 @@ export interface Todo {
   responsibleId: string;
   due?: string;
   recurrence?: Recurrence;
-  access?: TodoAccess;
+  access?: Access;
   /** Whether the caller may nudge whoever is responsible to do it. */
   nudgeable: boolean;
   /** Which save of the todo this is; a change names the one it was decided on. */
@@ -54,7 +44,7 @@ export interface TodoFields {
 }
 
 /** Where a new todo goes: under a parent, or at the top with who may see it. */
-export type TodoPlacement = { parentId: string } | { access: TodoAccess };
+export type TodoPlacement = { parentId: string } | { access: Access };
 
 export type TodoChange =
   | { type: 'rename'; title: string }
@@ -65,7 +55,7 @@ export type TodoChange =
   | { type: 'unassign' }
   | { type: 'reschedule'; due: string }
   | { type: 'clear-due' }
-  | { type: 'access'; access: TodoAccess }
+  | { type: 'access'; access: Access }
   | { type: 'repeat'; recurrence: Recurrence }
   | { type: 'stop-repeating' };
 

@@ -142,7 +142,7 @@ function openTodo({ id }: Todo) {
   <page-layout title="일정">
     <template #actions>
       <ion-button :disabled="isToday" @click="selected = today">오늘</ion-button>
-      <member-filter-button v-model="member" heading="구성원" :members="members ?? []" :filtering="member !== ''" />
+      <member-filter-button v-model="member" heading="구성원" :members="members ?? []" />
     </template>
 
     <schedule-switch side="calendar" />

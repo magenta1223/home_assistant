@@ -4,11 +4,8 @@ import { IonButton, IonIcon, IonItem, IonItemDivider, IonLabel, IonList, IonPopo
 import { filterCircle, filterCircleOutline } from 'ionicons/icons';
 import type { HouseholdMember } from '../../api/household';
 
-/**
- * A filter menu that chooses one member under [heading], with more filters in the default slot, which can close the menu.
- * The icon fills while [filtering].
- */
-defineProps<{ heading: string; members: HouseholdMember[]; filtering: boolean }>();
+/** A filter menu that chooses one member under [heading]. The icon fills while one is chosen. */
+defineProps<{ heading: string; members: HouseholdMember[] }>();
 /** The chosen member, 'me' for the user; '' for everyone. */
 const member = defineModel<string>({ required: true });
 
@@ -26,7 +23,7 @@ function close() {
 
 <template>
   <ion-button aria-label="필터" @click="openedBy = $event">
-    <ion-icon slot="icon-only" :icon="filtering ? filterCircle : filterCircleOutline" />
+    <ion-icon slot="icon-only" :icon="member !== '' ? filterCircle : filterCircleOutline" />
   </ion-button>
   <ion-popover class="menu" :arrow="false" :is-open="openedBy !== null" :event="openedBy" @did-dismiss="close">
     <ion-list lines="none">
@@ -38,7 +35,6 @@ function close() {
           <ion-radio :value="option.userId">{{ option.name }}</ion-radio>
         </ion-item>
       </ion-radio-group>
-      <slot :close="close" />
     </ion-list>
   </ion-popover>
 </template>

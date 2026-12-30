@@ -9,7 +9,6 @@ import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import TodoBoard from './TodoBoard.vue';
 import TodoTree from './TodoTree.vue';
-import TodoFilterButton from './TodoFilterButton.vue';
 import TodoViewButton from './TodoViewButton.vue';
 import TodoDetailModal from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
@@ -22,6 +21,7 @@ import {
   changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
 import AddButton from '../schedule/AddButton.vue';
+import MemberFilterButton from '../schedule/MemberFilterButton.vue';
 import NotificationOffer from '../schedule/NotificationOffer.vue';
 import ScheduleSwitch from '../schedule/ScheduleSwitch.vue';
 import { accessOf } from '../schedule/accessChoice';
@@ -32,7 +32,7 @@ import type { TodoForm } from './todoForm';
 import { childrenByParent, groupByDue, groupByStatus } from './todoGroups';
 import { recurrenceOf, sameRecurrence } from './todoRepeat';
 import { useTodoView } from './todoView';
-import { BOARD_STATUSES, OPEN_STATUSES, STATUSES } from './todoOptions';
+import { BOARD_STATUSES, OPEN_STATUSES } from './todoOptions';
 
 const TODO_PATH = pathOf('todos');
 
@@ -44,42 +44,31 @@ const chosenView = useTodoView();
 /** The member whose todos are shown, 'me' for the user; '' for everyone's. */
 const assignee = ref('');
 const title = ref('');
-const includeClosed = ref(false);
 /**
- * The todo shown alone with its subtasks, from ?id= in the address; null shows the whole list. Ionic keeps this page while
+ * The todo shown alone with its subtasks, from ?id= in the address; null shows the chosen view. Ionic keeps this page while
  * another tab is open, so it stays as it was until the address is this page's again.
  */
 const focusedId = computed<string | null>((previous) => {
   if (route.path !== TODO_PATH) return previous ?? null;
   return typeof route.query.id === 'string' ? route.query.id : null;
 });
-/** The view on screen: the chosen one, except that a focused todo shows as a list. */
-const view = computed(() => focusedId.value ? 'list' : chosenView.value);
+/** What is on screen: the chosen view, or the focused todo in its place. */
+const view = computed(() => focusedId.value ? 'focused' : chosenView.value);
 /** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
 const openedTodos = ref<Todo[]>([]);
 
-watch([assignee, includeClosed], () => {
+watch(assignee, () => {
   if (focusedId.value) showAll();
 });
 
 const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: active });
 
-/** Only the list offers closed todos: the due view is about open ones, and the board has a column of finished ones. */
-const offersClosed = computed(() => view.value === 'list');
-const showsClosed = computed(() => offersClosed.value && includeClosed.value);
-const filtering = computed(() => assignee.value !== '' || showsClosed.value);
-
 const search = computed<TodoSearch>(() => ({
-  statuses: statusesShown(),
+  statuses: view.value === 'board' ? BOARD_STATUSES : OPEN_STATUSES,
   assignee: assignee.value,
   title: title.value.trim(),
   topLevelOnly: view.value === 'board',
 }));
-
-function statusesShown() {
-  if (view.value === 'board') return BOARD_STATUSES;
-  return showsClosed.value ? STATUSES.map((option) => option.value) : OPEN_STATUSES;
-}
 
 /**
  * The focused todo with its subtasks, or the todos the view and the filters ask for. What is shown stays, dimmed, until
@@ -99,18 +88,18 @@ watch(error, (failure) => {
   if (isOutsideHousehold(failure)) router.replace('/family');
 });
 
-/** Shows [id] alone with its subtasks; going back returns to the list it was opened from. */
+/** Shows [id] alone with its subtasks; going back returns to where it was opened from. */
 function focus(id: string) {
   router.push({ path: TODO_PATH, query: { id } });
 }
 
-/** Shows the whole list in place of the focused todo, so going back does not open that todo again. */
+/** Shows the chosen view in place of the focused todo, so going back does not open that todo again. */
 function showAll() {
   router.replace(TODO_PATH);
 }
 
-/** A todo whose parent is not listed shows at the top, so a filtered-out parent hides none of its subtasks. */
-const tops = computed(() => {
+/** The todos shown without the one they are under: the focused todo alone, when there is one. */
+const roots = computed(() => {
   const ids = new Set(shown.value?.map((todo) => todo.id));
   return (shown.value ?? []).filter((todo) => !todo.parentId || !ids.has(todo.parentId));
 });
@@ -118,7 +107,7 @@ const tops = computed(() => {
 /** The subtasks shown under each todo; the due view shows every todo on its own, by its own due day. */
 const childrenOf = computed(() => childrenByParent(view.value === 'due' ? [] : shown.value ?? []));
 
-const groups = computed(() => view.value === 'due' ? groupByDue(shown.value ?? []) : groupByStatus(tops.value));
+const groups = computed(() => view.value === 'due' ? groupByDue(shown.value ?? []) : groupByStatus(roots.value));
 
 /** The todo on the detail sheet, or null while it is closed. */
 const editedTodo = computed(() => openedTodos.value.at(-1) ?? null);
@@ -223,7 +212,7 @@ async function confirmRemoval() {
 <template>
   <page-layout title="일정">
     <template #actions>
-      <todo-filter-button v-model:assignee="assignee" v-model:include-closed="includeClosed" :members="members ?? []" :offers-closed="offersClosed" :filtering="filtering" />
+      <member-filter-button v-model="assignee" heading="담당자" :members="members ?? []" />
     </template>
 
     <div class="content" :class="{ filled: view === 'board' }">
@@ -299,7 +288,7 @@ async function confirmRemoval() {
 .groups:first-child > :first-child, .list-inset + .groups > :first-child { margin-top: 0; }
 .groups { position: relative; transition: opacity .18s ease; }
 .outdated { opacity: .5; }
-/* A status group fades in and out as a filter shows or hides all of its todos. One that leaves gives up its room at once,
+/* A group fades in and out as a filter shows or hides all of its todos. One that leaves gives up its room at once,
    so the others glide to their places instead of jumping when it is gone. */
 .todo-group-move, .todo-group-enter-active, .todo-group-leave-active { transition: opacity .2s ease, transform .2s ease; }
 .todo-group-enter-from, .todo-group-leave-to { opacity: 0; transform: translateY(8px); }

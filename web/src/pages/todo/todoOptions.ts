@@ -1,6 +1,6 @@
 import type { TodoPriority, TodoStatus } from '../../api/todos';
 
-/** The statuses in the order the list groups them, with their names. */
+/** The statuses in the order they are offered and grouped, with their names. */
 export const STATUSES: { value: TodoStatus; name: string }[] = [
   { value: 'TODO', name: '할 일' },
   { value: 'IN_PROGRESS', name: '진행 중' },
@@ -17,7 +17,7 @@ export const PRIORITIES: { value: TodoPriority; name: string; mark: string }[] =
   { value: 'LOW', name: '낮음', mark: '↓' },
 ];
 
-/** The statuses still open, which the list shows unless closed ones are asked for. */
+/** The statuses still open. */
 export const OPEN_STATUSES: TodoStatus[] = ['TODO', 'IN_PROGRESS'];
 
 /** The statuses the board has a column for, in the order of its columns. */

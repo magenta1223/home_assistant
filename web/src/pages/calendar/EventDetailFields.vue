@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { IonInput, IonItem, IonSelect, IonSelectOption, IonTextarea } from '@ionic/vue';
+import { IonInput, IonItem, IonSelect, IonSelectOption } from '@ionic/vue';
 import type { HouseholdMember } from '../../api/household';
+import DescriptionField from '../schedule/DescriptionField.vue';
 import RepeatFields from '../schedule/RepeatFields.vue';
 import { frequencyOf } from '../schedule/repeatChoice';
 import type { EventForm } from './eventForm';
@@ -40,7 +41,5 @@ function change(changed: Partial<EventForm>) {
   <ion-item v-if="frequencyOf(form.repeat, form.startDay)">
     <ion-input :value="form.until" label="반복 종료일 (선택)" type="date" :min="form.startDay" @ion-input="change({ until: $event.detail.value ?? '' })" />
   </ion-item>
-  <ion-item>
-    <ion-textarea :value="form.memo" label="메모" label-placement="stacked" :maxlength="4000" auto-grow @ion-input="change({ memo: $event.detail.value ?? '' })" />
-  </ion-item>
+  <description-field :model-value="form.memo" label="메모" @update:model-value="change({ memo: $event })" />
 </template>

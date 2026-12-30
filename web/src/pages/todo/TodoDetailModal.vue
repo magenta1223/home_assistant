@@ -6,8 +6,8 @@ import {
 } from '@ionic/vue';
 import { chevronBack } from 'ionicons/icons';
 import AccessFields from '../schedule/AccessFields.vue';
+import DescriptionField from '../schedule/DescriptionField.vue';
 import TitleField from '../schedule/TitleField.vue';
-import TodoDescriptionField from './TodoDescriptionField.vue';
 import TodoPlanFields from './TodoPlanFields.vue';
 import TodoRepeatFields from './TodoRepeatFields.vue';
 import TodoSubtasks from './TodoSubtasks.vue';
@@ -116,7 +116,7 @@ function formOf(todo: Todo): TodoForm {
         <ion-item>
           <title-field v-model="form.title" label="제목 (필수)" label-placement="stacked" />
         </ion-item>
-        <todo-description-field v-model="form.description" />
+        <description-field v-model="form.description" label="설명" />
       </ion-list>
 
       <ion-list inset>

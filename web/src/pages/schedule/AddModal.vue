@@ -14,13 +14,13 @@ import { CALENDAR_EVENTS_KEY } from '../../queries';
 import EventDetailFields from '../calendar/EventDetailFields.vue';
 import EventTimeFields from '../calendar/EventTimeFields.vue';
 import { createEventOf, emptyEventForm, isEventSaveable, MISPLACED_PARTICIPANT, startingAt, type EventForm } from '../calendar/eventForm';
-import TodoDescriptionField from '../todo/TodoDescriptionField.vue';
 import TodoPlanFields from '../todo/TodoPlanFields.vue';
 import TodoRepeatFields from '../todo/TodoRepeatFields.vue';
 import { createTopLevelTodo, MISPLACED_ASSIGNEE } from '../todo/todoAccess';
 import { TODOS_KEY } from '../todo/todoEdit';
 import { emptyForm, fieldsOf, hasValidFields, type TodoForm } from '../todo/todoForm';
 import AccessFields from './AccessFields.vue';
+import DescriptionField from './DescriptionField.vue';
 import TitleField from './TitleField.vue';
 import { isAccessChosen, lastAccessChoice, type AccessChoice } from './accessChoice';
 
@@ -219,7 +219,7 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
         </ion-list>
         <template v-else>
           <ion-list inset>
-            <todo-description-field v-model="draft.todo.description" />
+            <description-field v-model="draft.todo.description" label="설명" />
           </ion-list>
           <ion-list inset>
             <todo-plan-fields

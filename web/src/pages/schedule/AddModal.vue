@@ -27,6 +27,9 @@ import { isAccessChosen, lastAccessChoice, type AccessChoice } from './accessCho
 /** How much of the screen the sheet opens to: enough for the title and the rows after it above an on-screen keyboard. */
 const OPENING_BREAKPOINT = 0.55;
 
+/** The fields an on-screen keyboard rises for; a date or a time has a picker of its own. */
+const TYPED_FIELDS = 'textarea, input:not([type="date"], [type="time"])';
+
 /** What the sheet adds, in the order the user switches between them. */
 const KINDS = [
   { value: 'event', name: '일정', placeholder: '일정 제목', misplaced: MISPLACED_PARTICIPANT },
@@ -38,8 +41,9 @@ type Kind = (typeof KINDS)[number]['value'];
 /**
  * The sheet that adds events and top-level todos, seen by whoever the last one was. It opens for a [kind] on [day], ''
  * for a todo without a due day, and keeps the title, the day and who may see it when the user switches to the other kind.
- * It opens partway, for adding by title alone, and shows the rest of the form once its handle is pulled up or tapped. The
- * 추가 button adds one and closes the sheet; Enter in the title keeps it open, so several can be added in a row.
+ * It opens partway, for adding by title alone, and shows the rest of the form once its handle is pulled up or tapped, or
+ * the user taps a field to type in below the title. The 추가 button adds one and closes the sheet; Enter in the title keeps it
+ * open, so several can be added in a row.
  */
 const props = defineProps<{ open: boolean; kind: Kind; day: string; members: HouseholdMember[] }>();
 
@@ -141,6 +145,15 @@ function focusTitle() {
   requestAnimationFrame(() => titleField.value?.$el.setFocus());
 }
 
+/**
+ * Pulls the sheet all the way up when a typed field below the title gets the focus. Partway up, the lower part of the form
+ * lies below the screen, where the browser cannot scroll it above the keyboard.
+ */
+function raiseForKeyboard({ target }: FocusEvent) {
+  const field = target as HTMLElement;
+  if (field.matches(TYPED_FIELDS) && !titleField.value?.$el.contains(field)) modal.value?.$el.setCurrentBreakpoint(1);
+}
+
 /** Whether the user filled in anything, in either form, besides who may see it, which carries over from the last one. */
 function isFilledIn(): boolean {
   return contentOf(draft) !== contentOf(emptyDraft());
@@ -199,7 +212,7 @@ async function canDismiss(_: unknown, role?: string): Promise<boolean> {
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <form @submit.prevent="addAndContinue">
+      <form @submit.prevent="addAndContinue" @focusin="raiseForKeyboard">
         <ion-segment :value="draft.kind" class="kinds" aria-label="추가할 것" @ion-change="switchTo($event.detail.value as Kind)">
           <ion-segment-button v-for="option in KINDS" :key="option.value" :value="option.value">
             <ion-label>{{ option.name }}</ion-label>

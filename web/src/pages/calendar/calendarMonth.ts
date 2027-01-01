@@ -1,6 +1,7 @@
 import type { Occurrence } from '../../api/calendar';
 import type { Todo } from '../../api/todos';
 import { dateOf, dayOf, weekdayOf } from '../../days';
+import { OPEN_STATUSES } from '../todo/todoOptions';
 
 /** The rows a week has under its day numbers. */
 export const LANES = 3;
@@ -10,6 +11,8 @@ export interface CalendarEntry {
   key: string;
   title: string;
   kind: 'event' | 'todo';
+  /** Whether it is a todo that is done or canceled. */
+  closed: boolean;
   firstDay: string;
   lastDay: string;
 }
@@ -61,12 +64,12 @@ export function entryOfOccurrence({ time, event }: Occurrence): CalendarEntry {
   const [firstDay, lastDay] = time.type === 'all-day'
     ? [time.firstDay, time.lastDay]
     : [time.start.slice(0, 10), dayOf(new Date(new Date(time.end).getTime() - 1))];
-  return { key: `${event.id} ${firstDay}`, title: event.details.title, kind: 'event', firstDay, lastDay };
+  return { key: `${event.id} ${firstDay}`, title: event.details.title, kind: 'event', closed: false, firstDay, lastDay };
 }
 
 /** The entry of a [todo], on the day it is due. */
-export function entryOfTodo({ id, title, due }: Todo & { due: string }): CalendarEntry {
-  return { key: id, title, kind: 'todo', firstDay: due, lastDay: due };
+export function entryOfTodo({ id, title, status, due }: Todo & { due: string }): CalendarEntry {
+  return { key: id, title, kind: 'todo', closed: !OPEN_STATUSES.includes(status), firstDay: due, lastDay: due };
 }
 
 /** Whether [entry] is on [day]. */

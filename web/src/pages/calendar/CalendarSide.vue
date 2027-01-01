@@ -7,7 +7,7 @@ import { chevronDown, chevronUp } from 'ionicons/icons';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import { findEvent, listOccurrences, type Occurrence } from '../../api/calendar';
 import { isOutsideHousehold } from '../../api/household';
-import { listTodos, type Todo } from '../../api/todos';
+import { listTodos, type Todo, type TodoStatus } from '../../api/todos';
 import { dateOf } from '../../days';
 import { failureMessage } from '../../format';
 import { notify } from '../../prompts';
@@ -16,7 +16,7 @@ import NotificationOffer from '../schedule/NotificationOffer.vue';
 import { pathOf } from '../schedule/scheduleSide';
 import TodoRow from '../todo/TodoRow.vue';
 import { TODOS_KEY } from '../todo/todoEdit';
-import { OPEN_STATUSES } from '../todo/todoOptions';
+import { OPEN_STATUSES, STATUSES } from '../todo/todoOptions';
 import CalendarMonth from './CalendarMonth.vue';
 import EventDetailModal, { type OpenedEvent } from './EventDetailModal.vue';
 import OccurrenceRow from './OccurrenceRow.vue';
@@ -54,24 +54,19 @@ const {
 
 const { data: dueTodos, error: todosError, isPlaceholderData: todosOutdated, refetch: reloadTodos } = useQuery({
   queryKey: [...TODOS_KEY, 'calendar', period, () => props.member] as const,
-  queryFn: ({ signal }) => listOpenTodos({ dueFrom: period.value.from, dueBy: period.value.to }, signal),
+  queryFn: ({ signal }) => listDueTodos(STATUSES.map(({ value }) => value), { dueFrom: period.value.from, dueBy: period.value.to }, signal),
   placeholderData: keepPreviousData,
   enabled: () => props.active,
 });
 
 const { data: overdueTodos, error: overdueError, refetch: reloadOverdue } = useQuery({
   queryKey: [...TODOS_KEY, 'overdue', () => props.today, () => props.member] as const,
-  queryFn: ({ signal }) => listOpenTodos({ dueBy: daysAfter(props.today, -1) }, signal),
+  queryFn: ({ signal }) => listDueTodos(OPEN_STATUSES, { dueBy: daysAfter(props.today, -1) }, signal),
   enabled: () => props.active && isToday.value,
 });
 
-function listOpenTodos(due: { dueFrom?: string; dueBy: string }, signal: AbortSignal) {
-  return listTodos({ statuses: OPEN_STATUSES, assignee: props.member, title: '', topLevelOnly: false, ...due }, signal);
-}
-
-/** One that was just completed stays in the answer until it is read again, but not on the calendar. */
-function stillOpen(todos: Todo[] | undefined): Todo[] {
-  return (todos ?? []).filter((todo) => OPEN_STATUSES.includes(todo.status));
+function listDueTodos(statuses: TodoStatus[], due: { dueFrom?: string; dueBy: string }, signal: AbortSignal) {
+  return listTodos({ statuses, assignee: props.member, title: '', topLevelOnly: false, ...due }, signal);
 }
 
 const error = computed(() => membersError.value ?? occurrencesError.value ?? todosError.value ?? overdueError.value);
@@ -90,10 +85,11 @@ function reload() {
 }
 
 /** Only todos due in the period were asked for, so each has a due day; the filter tells the type so. */
-const shownTodos = computed(() => stillOpen(dueTodos.value).filter((todo): todo is Todo & { due: string } => !!todo.due));
+const shownTodos = computed(() => (dueTodos.value ?? []).filter((todo): todo is Todo & { due: string } => !!todo.due));
+/** Closed todos come last, so they do not take the room in a day from those still to do. */
 const entries = computed(() => [
   ...(occurrences.value ?? []).map(entryOfOccurrence),
-  ...shownTodos.value.map(entryOfTodo),
+  ...shownTodos.value.map(entryOfTodo).sort((one, other) => Number(one.closed) - Number(other.closed)),
 ]);
 
 /** Those that last all day first, the others by when they start, as they are read. */
@@ -101,7 +97,8 @@ const occurrencesOfDay = computed(() => (occurrences.value ?? [])
   .filter((occurrence) => isOn(entryOfOccurrence(occurrence), selected.value))
   .sort((one, other) => Number(other.time.type === 'all-day') - Number(one.time.type === 'all-day')));
 const todosOfDay = computed(() => shownTodos.value.filter((todo) => todo.due === selected.value));
-const overdue = computed(() => isToday.value ? stillOpen(overdueTodos.value) : []);
+/** One that was just completed stays in the answer until it is read again, but is no longer overdue. */
+const overdue = computed(() => isToday.value ? (overdueTodos.value ?? []).filter((todo) => OPEN_STATUSES.includes(todo.status)) : []);
 const isDayEmpty = computed(() => occurrencesOfDay.value.length + todosOfDay.value.length + overdue.value.length === 0);
 
 const dayHeading = computed(() => {

@@ -58,7 +58,7 @@ function labelOf(day: string): string {
         v-for="{ entry, lane, column, span } in placed"
         :key="entry.key"
         class="entry"
-        :class="[entry.kind, { continued: entry.firstDay < days[0]!, continues: entry.lastDay > days[6]! }]"
+        :class="[entry.kind, { closed: entry.closed, continued: entry.firstDay < days[0]!, continues: entry.lastDay > days[6]! }]"
         :style="{ gridColumn: `${column + 1} / span ${span}`, gridRow: lane + 2 }"
         aria-hidden="true"
       >{{ entry.title }}</span>
@@ -110,6 +110,7 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .entry { padding: 0 3px; overflow: hidden; border-radius: 4px; white-space: nowrap; }
 .event { background: rgba(var(--ion-color-primary-rgb), .2); }
 .todo { box-shadow: inset 0 0 0 1px var(--ion-color-warning); }
+.closed { color: var(--ion-color-medium); text-decoration: line-through; }
 .continued { margin-left: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
 .continues { margin-right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
 .more { color: var(--ion-color-medium); text-align: center; }

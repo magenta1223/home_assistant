@@ -13,6 +13,7 @@
 
 ## 설계 원칙
 
+- 항상 best practice를 적용한다. 코드와 UI/UX 모두 해당하며, 방식을 직접 고안하지 않는다.
 - 시니어 아키텍트처럼 책임 경계와 의존 방향부터 정한다.
 - Hexagonal: 규칙은 `domain`·`application`, 외부 시스템은 adapter 뒤에 둔다.
 - SRP, KISS, DRY. 추측성 추상화는 만들지 않는다.

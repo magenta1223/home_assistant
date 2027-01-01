@@ -26,29 +26,16 @@ async function sendSubscription(subscription: PushSubscription): Promise<void> {
 }
 
 const UNSUPPORTED = '이 브라우저는 알림을 받을 수 없습니다. iPhone은 Safari 공유 메뉴의 "홈 화면에 추가"로 연 앱에서 켜세요.';
-const SAMSUNG_INSTALLED = 'Samsung 인터넷으로 설치한 앱에서는 알림이 오지 않습니다. 이 앱을 지우고 Chrome에서 이 사이트를 열어 켜세요.';
 const DENIED = '알림이 차단되어 있습니다. 브라우저 설정의 사이트 알림 목록에서 이 사이트를 허용으로 바꾼 뒤 다시 누르세요.';
-const SAMSUNG_DENIED = '알림이 차단되어 있습니다. Samsung 인터넷은 이 사이트를 앱으로 설치하면 알림을 막습니다. 설치한 앱을 지우고 설정 → 사이트 및 다운로드 → 사이트 알림에서 이 사이트를 허용하거나, Chrome에서 켜세요.';
 const DISMISSED = '알림을 허용하지 않고 창이 닫혔습니다. 다시 누르세요. 창이 뜨지 않으면 브라우저 설정의 사이트 알림에서 이 사이트를 허용으로 바꾼 뒤 누르세요.';
 
-// Samsung Internet hands an installed site's notifications to its installed app and drops them there.
-function isSamsungInternet(): boolean {
-  return navigator.userAgent.includes('SamsungBrowser');
-}
-
-function isInstalledApp(): boolean {
-  return matchMedia('(display-mode: standalone)').matches;
-}
-
 /**
- * Asks the user to allow this browser's notifications and settles once they are allowed, through the browser's prompt or
- * in its site settings while the prompt is still unanswered: a browser may show a prompt that does not block the page.
- * Call it inside the tap that asked for them, so that Safari shows its prompt; throws with a message to show when they
- * are not allowed, such as in an app installed by Samsung Internet.
+ * 이 브라우저의 알림을 허용할지 사용자에게 묻고, 허용되면 끝난다. 브라우저에 따라 허용 창이 페이지를 막지 않으므로, 창에 답하기 전에
+ * 사이트 설정에서 허용해도 끝난다. Safari가 허용 창을 띄우도록 사용자가 누른 그 처리 안에서 호출한다. 허용되지 않으면 화면에
+ * 보여 줄 메시지를 담아 throw한다.
  */
 export async function askNotificationPermission(): Promise<void> {
   if (!isSupported()) throw new Error(UNSUPPORTED);
-  if (isSamsungInternet() && isInstalledApp()) throw new Error(SAMSUNG_INSTALLED);
   const answered = new AbortController();
   try {
     await Promise.race([allowedInPrompt(), allowedInSettings(answered.signal)]);
@@ -59,7 +46,7 @@ export async function askNotificationPermission(): Promise<void> {
 
 async function allowedInPrompt(): Promise<void> {
   const permission = await Notification.requestPermission();
-  if (permission === 'denied') throw new Error(isSamsungInternet() ? SAMSUNG_DENIED : DENIED);
+  if (permission === 'denied') throw new Error(DENIED);
   if (permission === 'default') throw new Error(DISMISSED);
 }
 

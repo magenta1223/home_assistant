@@ -43,7 +43,7 @@ async function turnOnPush() {
   <ion-list v-if="receivesPush === false" inset>
     <ion-list-header><ion-label>알림</ion-label></ion-list-header>
     <ion-item lines="none">
-      <ion-note class="ion-text-wrap">일정이 시작하기 30분 전과 종일 일정의 아침 9시, 할 일이 맡겨지거나 완료되거나 누가 재촉했을 때, 마감일과 그다음 날에 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서, Android는 Chrome에서 켜세요.</ion-note>
+      <ion-note class="ion-text-wrap">일정이 시작하기 30분 전과 종일 일정의 아침 9시, 할 일이 맡겨지거나 완료되거나 누가 재촉했을 때, 마감일과 그다음 날에 이 기기로 알려 줍니다. iPhone은 홈 화면에 추가한 앱에서 켜세요.</ion-note>
     </ion-item>
     <ion-item button :disabled="pushStep !== null" @click="turnOnPush">
       <ion-label color="primary" class="ion-text-wrap">{{ pushStep ? PUSH_STEPS[pushStep] : '이 기기에서 알림 받기' }}</ion-label>

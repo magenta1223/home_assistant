@@ -2,11 +2,11 @@
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { keepPreviousData, useQuery } from '@tanstack/vue-query';
-import { IonAccordionGroup, IonLabel, IonSegment, IonSegmentButton } from '@ionic/vue';
-import ListSkeleton from '../../layout/ListSkeleton.vue';
+import { IonAccordionGroup, IonLabel, IonSegment, IonSegmentButton, IonSkeletonText } from '@ionic/vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import MoneyGroup from './MoneyGroup.vue';
+import SpendingSkeleton from './SpendingSkeleton.vue';
 import TransactionRow from './TransactionRow.vue';
 import { failureMessage, money } from '../../format';
 import { isOutsideHousehold } from '../../api/household';
@@ -48,6 +48,9 @@ async function loadMonth(ofScope: SpendingScope, ofView: View, signal: AbortSign
 watch(error, (failure) => {
   if (isOutsideHousehold(failure)) router.replace('/family');
 });
+
+/** 아직 보여 줄 지출이 하나도 없이 처음 불러오는 중인지. */
+const loading = computed(() => !shown.value && !error.value);
 
 const spending = computed(() => shown.value?.spending ?? null);
 const routingFlow = computed(() => shown.value?.routingFlow ?? null);
@@ -147,9 +150,9 @@ function currentMonth(): string {
 <template>
   <page-layout title="지출">
     <div class="summary">
-      <div class="month" :class="{ outdated }">{{ heading }}</div>
-      <div class="total" :class="{ outdated }">{{ total }}</div>
-      <div class="count" :class="{ outdated }">{{ summary }}</div>
+      <div class="month" :class="{ outdated }"><ion-skeleton-text v-if="loading" class="skeleton-line" animated style="width: 35%" /><template v-else>{{ heading }}</template></div>
+      <div class="total" :class="{ outdated }"><ion-skeleton-text v-if="loading" class="skeleton-line" animated style="width: 55%" /><template v-else>{{ total }}</template></div>
+      <div class="count" :class="{ outdated }"><ion-skeleton-text v-if="loading" class="skeleton-line" animated style="width: 25%" /><template v-else>{{ summary }}</template></div>
       <ion-segment v-model="scope" aria-label="누구의 지출">
         <ion-segment-button value="household"><ion-label>가족 전체</ion-label></ion-segment-button>
         <ion-segment-button value="mine"><ion-label>나</ion-label></ion-segment-button>
@@ -161,7 +164,7 @@ function currentMonth(): string {
       </ion-segment>
     </div>
     <load-failure v-if="error && !isOutsideHousehold(error)" :message="failureMessage(error)" @retry="refetch" />
-    <list-skeleton v-else-if="!shown" :rows="5" />
+    <spending-skeleton v-if="loading" />
 
     <transition name="swap" mode="out-in">
       <p v-if="shown && hasNoSpending" :key="`${shown.scope}-${shown.view}-empty`" class="notice" :class="{ outdated }">이번 달 지출이 없습니다.</p>

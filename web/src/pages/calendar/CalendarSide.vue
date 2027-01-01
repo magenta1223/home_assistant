@@ -21,6 +21,7 @@ import TodoRow from '../todo/TodoRow.vue';
 import { TODOS_KEY } from '../todo/todoEdit';
 import { OPEN_STATUSES, STATUSES } from '../todo/todoOptions';
 import CalendarMonth from './CalendarMonth.vue';
+import DaySkeleton from './DaySkeleton.vue';
 import EventDetailModal, { type OpenedEvent } from './EventDetailModal.vue';
 import OccurrenceRow from './OccurrenceRow.vue';
 import { daysAfter, entryOfOccurrence, entryOfTodo, isOn, weeksOfMonth } from './calendarMonth';
@@ -63,9 +64,10 @@ const { data: dueTodos, error: todosError, isPlaceholderData: todosOutdated, ref
   enabled: () => props.active,
 });
 
-const { data: overdueTodos, error: overdueError, refetch: reloadOverdue } = useQuery({
+const { data: overdueTodos, error: overdueError, isPlaceholderData: overdueOutdated, refetch: reloadOverdue } = useQuery({
   queryKey: [...TODOS_KEY, 'overdue', () => props.today, member] as const,
   queryFn: ({ signal }) => listDueTodos(OPEN_STATUSES, { dueBy: daysAfter(props.today, -1) }, signal),
+  placeholderData: keepPreviousData,
   enabled: () => props.active && isToday.value,
 });
 
@@ -74,7 +76,15 @@ function listDueTodos(statuses: TodoStatus[], due: { dueFrom?: string; dueBy: st
 }
 
 const error = computed(() => membersError.value ?? occurrencesError.value ?? todosError.value ?? overdueError.value);
-const loading = computed(() => !occurrences.value || !dueTodos.value || occurrencesOutdated.value || todosOutdated.value);
+/**
+ * 처음 불러오는 중인지. 모두 도착해야 끝나므로 일정과 할 일이 따로따로 튀어나오지 않고 한 번에 나타난다. 하나라도 실패하면
+ * 기다리지 않고 도착한 것을 보여 주고, 실패한 것을 다시 불러오는 동안은 다시 불러오는 중이 된다.
+ */
+const loading = computed(() => !error.value && !(members.value && occurrences.value && dueTodos.value));
+/** 고른 날의 목록을 처음 불러오는 중인지. 오늘 목록에는 지난 할 일도 있어 그 답까지 기다린다. */
+const dayLoading = computed(() => loading.value || (!error.value && isToday.value && !overdueTodos.value));
+/** 다른 달이나 구성원을 골라, 그 답이 올 때까지 앞서 고른 것을 보여 주는 중인지. */
+const outdated = computed(() => occurrencesOutdated.value || todosOutdated.value || (isToday.value && overdueOutdated.value));
 
 // A caller in no household is sent to join one.
 watch(error, (failure) => {
@@ -91,7 +101,7 @@ function reload() {
 /** Only todos due in the period were asked for, so each has a due day; the filter tells the type so. */
 const shownTodos = computed(() => (dueTodos.value ?? []).filter((todo): todo is Todo & { due: string } => !!todo.due));
 /** Closed todos come last, so they do not take the room in a day from those still to do. */
-const entries = computed(() => [
+const entries = computed(() => loading.value ? [] : [
   ...(occurrences.value ?? []).map(entryOfOccurrence),
   ...shownTodos.value.map(entryOfTodo).sort((one, other) => Number(one.closed) - Number(other.closed)),
 ]);
@@ -155,41 +165,44 @@ function openTodo({ id }: Todo) {
     <div class="lists">
       <ion-list inset>
         <ion-list-header><ion-label>{{ dayHeading }}</ion-label></ion-list-header>
-        <occurrence-row
-          v-for="occurrence in occurrencesOfDay"
-          :key="entryOfOccurrence(occurrence).key"
-          :occurrence="occurrence"
-          :day="selected"
-          :members="members ?? []"
-          @open="openOccurrence(occurrence)"
-        />
-        <todo-row
-          v-for="todo in todosOfDay"
-          :key="todo.id"
-          :todo="todo"
-          :members="members ?? []"
-          :parent-title="todo.parentTitle"
-          @open="openTodo(todo)"
-        />
-        <template v-if="overdue.length > 0">
-          <ion-item button lines="none" :detail="false" :aria-label="`지난 할 일 ${overdue.length}개 ${showsOverdue ? '접기' : '펼치기'}`" @click="showsOverdue = !showsOverdue">
-            <ion-label color="danger">지난 할 일 {{ overdue.length }}개</ion-label>
-            <ion-icon slot="end" :icon="showsOverdue ? chevronUp : chevronDown" aria-hidden="true" />
-          </ion-item>
-          <template v-if="showsOverdue">
-            <todo-row
-              v-for="todo in overdue"
-              :key="todo.id"
-              :todo="todo"
-              :members="members ?? []"
-              :parent-title="todo.parentTitle"
-              @open="openTodo(todo)"
-            />
+        <day-skeleton v-if="dayLoading" />
+        <template v-else>
+          <occurrence-row
+            v-for="occurrence in occurrencesOfDay"
+            :key="entryOfOccurrence(occurrence).key"
+            :occurrence="occurrence"
+            :day="selected"
+            :members="members ?? []"
+            @open="openOccurrence(occurrence)"
+          />
+          <todo-row
+            v-for="todo in todosOfDay"
+            :key="todo.id"
+            :todo="todo"
+            :members="members ?? []"
+            :parent-title="todo.parentTitle"
+            @open="openTodo(todo)"
+          />
+          <template v-if="overdue.length > 0">
+            <ion-item button lines="none" :detail="false" :aria-label="`지난 할 일 ${overdue.length}개 ${showsOverdue ? '접기' : '펼치기'}`" @click="showsOverdue = !showsOverdue">
+              <ion-label color="danger">지난 할 일 {{ overdue.length }}개</ion-label>
+              <ion-icon slot="end" :icon="showsOverdue ? chevronUp : chevronDown" aria-hidden="true" />
+            </ion-item>
+            <template v-if="showsOverdue">
+              <todo-row
+                v-for="todo in overdue"
+                :key="todo.id"
+                :todo="todo"
+                :members="members ?? []"
+                :parent-title="todo.parentTitle"
+                @open="openTodo(todo)"
+              />
+            </template>
           </template>
+          <ion-item v-if="isDayEmpty && !error" lines="none">
+            <ion-note>{{ outdated ? '불러오는 중…' : '일정과 할 일이 없습니다.' }}</ion-note>
+          </ion-item>
         </template>
-        <ion-item v-if="isDayEmpty && !error" lines="none">
-          <ion-note>{{ loading ? '불러오는 중…' : '일정과 할 일이 없습니다.' }}</ion-note>
-        </ion-item>
       </ion-list>
       <notification-offer :active="active" />
     </div>

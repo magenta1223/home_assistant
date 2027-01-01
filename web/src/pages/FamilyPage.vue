@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
   IonButton, IonCheckbox, IonChip, IonInput, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonRadio, IonRadioGroup,
+  IonSkeletonText,
 } from '@ionic/vue';
-import ListSkeleton from '../layout/ListSkeleton.vue';
 import LoadFailure from '../layout/LoadFailure.vue';
 import PageLayout from '../layout/PageLayout.vue';
 import { failureMessage } from '../format';
@@ -46,6 +46,10 @@ watch(saved, (loaded, before) => {
   const edited = form.value !== null && JSON.stringify(form.value) !== JSON.stringify(before);
   if (loaded && !edited) form.value = copyOf(loaded);
 }, { immediate: true });
+
+/** 결제수단 설정을 처음 불러오는 중인지. 가족이 있는지 아직 모르는 동안에도 자리를 잡아 둔다. */
+const loadingPayment = computed(() =>
+  !form.value && !membersError.value && !paymentError.value && (!members.value || inHousehold.value));
 
 function copyOf(settings: PaymentSettings): PaymentSettings {
   return { ...settings, methods: settings.methods.map((method) => ({ ...method })) };
@@ -92,10 +96,14 @@ const { mutate: saveSettings, isPending: saving } = useMutation({
 <template>
   <page-layout title="가족">
     <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
-    <list-skeleton v-else-if="!members" :rows="1" />
-    <ion-list v-if="members" inset>
+    <ion-list v-if="members || !membersError" inset>
       <ion-list-header><ion-label>우리 가족</ion-label></ion-list-header>
-      <ion-item v-if="members.length > 0" lines="none">
+      <ion-item v-if="!members" lines="none" role="status" aria-label="불러오는 중">
+        <div class="chips" aria-hidden="true">
+          <ion-skeleton-text v-for="chip in 2" :key="chip" class="chip" animated />
+        </div>
+      </ion-item>
+      <ion-item v-else-if="members.length > 0" lines="none">
         <div class="chips">
           <ion-chip v-for="member in members" :key="member.userId" color="primary">
             {{ member.name }}{{ member.role === 'ADMIN' ? ' (관리자)' : '' }}
@@ -113,14 +121,13 @@ const { mutate: saveSettings, isPending: saving } = useMutation({
     </ion-list>
 
     <load-failure v-if="paymentError" :message="failureMessage(paymentError)" @retry="reloadPaymentSettings" />
-    <list-skeleton v-else-if="inHousehold && !form" :rows="4" />
-    <template v-if="inHousehold && form">
-      <ion-radio-group v-model="form.routingAccount">
-        <ion-list inset>
-          <ion-list-header><ion-label>가족에게 보여 줄 결제수단</ion-label></ion-list-header>
-          <ion-item lines="none">
-            <ion-note class="ion-text-wrap hint">체크한 결제수단의 지출만 가족 지출에 나옵니다. 별칭을 붙이면 결제수단 이름 대신 별칭으로 보입니다. routing으로 고른 계좌 하나의 거래로 이번 달 자금 흐름을 봅니다.</ion-note>
-          </ion-item>
+    <template v-if="loadingPayment || (inHousehold && form)">
+      <ion-list inset>
+        <ion-list-header><ion-label>가족에게 보여 줄 결제수단</ion-label></ion-list-header>
+        <ion-item lines="none">
+          <ion-note class="ion-text-wrap hint">체크한 결제수단의 지출만 가족 지출에 나옵니다. 별칭을 붙이면 결제수단 이름 대신 별칭으로 보입니다. routing으로 고른 계좌 하나의 거래로 이번 달 자금 흐름을 봅니다.</ion-note>
+        </ion-item>
+        <ion-radio-group v-if="form" v-model="form.routingAccount">
           <ion-item v-for="method in form.methods" :key="method.paymentMethod">
             <ion-checkbox slot="start" v-model="method.shared" :aria-label="`${method.paymentMethod} 가족에게 보이기`" />
             <ion-input
@@ -136,9 +143,22 @@ const { mutate: saveSettings, isPending: saving } = useMutation({
           <ion-item v-if="form.methods.length === 0" lines="none">
             <ion-label color="medium">아직 주입된 거래가 없습니다.</ion-label>
           </ion-item>
-        </ion-list>
-      </ion-radio-group>
-      <div v-if="form.methods.length > 0" class="actions">
+        </ion-radio-group>
+        <div v-else role="status" aria-label="불러오는 중">
+          <ion-item v-for="row in 4" :key="row" aria-hidden="true">
+            <ion-skeleton-text slot="start" class="mark" animated />
+            <div class="method">
+              <div class="name"><ion-skeleton-text class="skeleton-line" animated style="width: 60%" /></div>
+              <div><ion-skeleton-text class="skeleton-line" animated style="width: 35%" /></div>
+            </div>
+            <ion-skeleton-text slot="end" class="routing" animated />
+          </ion-item>
+        </div>
+      </ion-list>
+      <div v-if="!form" class="actions">
+        <ion-button expand="block" disabled>저장</ion-button>
+      </div>
+      <div v-else-if="form.methods.length > 0" class="actions">
         <ion-button expand="block" :disabled="saving" @click="saveSettings(copyOf(form))">저장</ion-button>
       </div>
     </template>
@@ -160,6 +180,33 @@ const { mutate: saveSettings, isPending: saving } = useMutation({
   display: flex;
   flex-wrap: wrap;
   padding: 4px 0 8px;
+}
+/* The sizes of a chip and of a payment method's row, so what arrives takes the same room. */
+.chip {
+  width: 84px;
+  height: 32px;
+  margin: 4px;
+  border-radius: 16px;
+}
+.mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.method {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  /* As tall as an ion-input with its label stacked above it. */
+  height: 79px;
+}
+.routing {
+  width: 48px;
+  border-radius: 4px;
+}
+.name {
+  font-size: 12px;
 }
 .hint {
   font-size: 13px;

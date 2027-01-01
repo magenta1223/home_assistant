@@ -2,10 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonSpinner, onIonViewWillEnter } from '@ionic/vue';
+import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonSkeletonText, IonSpinner, onIonViewWillEnter } from '@ionic/vue';
 import { cardOutline, chatbubbleOutline } from 'ionicons/icons';
 import ActionFailure from '../../layout/ActionFailure.vue';
-import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import BanksaladImport from './BanksaladImport.vue';
@@ -122,8 +121,7 @@ function stateOf(job: ImportJob): string {
     </template>
 
     <load-failure v-if="jobsError && !isOutsideHousehold(jobsError)" :message="failureMessage(jobsError)" @retry="reloadJobs" />
-    <list-skeleton v-else-if="!jobs" :rows="3" />
-    <ion-list v-if="jobs" inset>
+    <ion-list v-if="jobs || !jobsError" inset>
       <ion-list-header><ion-label>최근 기록</ion-label></ion-list-header>
       <ion-item v-for="job in jobs" :key="job.jobId">
         <ion-label class="ion-text-wrap">
@@ -133,9 +131,17 @@ function stateOf(job: ImportJob): string {
         </ion-label>
         <ion-label slot="end" :color="job.status === 'FAILED' ? 'danger' : 'medium'">{{ stateOf(job) }}</ion-label>
       </ion-item>
-      <ion-item v-if="jobs.length === 0">
+      <ion-item v-if="jobs?.length === 0">
         <ion-label color="medium">아직 가져온 기록이 없습니다.</ion-label>
       </ion-item>
+      <div v-if="!jobs" role="status" aria-label="불러오는 중">
+        <ion-item v-for="row in 3" :key="row" aria-hidden="true">
+          <ion-label>
+            <h3><ion-skeleton-text class="skeleton-line" animated style="width: 50%" /></h3>
+            <p><ion-skeleton-text class="skeleton-line" animated style="width: 40%" /></p>
+          </ion-label>
+        </ion-item>
+      </div>
     </ion-list>
 
     <kakao-import-modal :open="openModal === 'kakao'" @close="openModal = null" />

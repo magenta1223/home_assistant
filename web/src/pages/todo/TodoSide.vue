@@ -4,9 +4,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { IonButton, IonIcon, IonLabel, IonList, IonListHeader, IonSearchbar } from '@ionic/vue';
 import { chevronBack } from 'ionicons/icons';
-import ListSkeleton from '../../layout/ListSkeleton.vue';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import TodoBoard from './TodoBoard.vue';
+import TodoBoardSkeleton from './TodoBoardSkeleton.vue';
+import TodoListSkeleton from './TodoListSkeleton.vue';
 import TodoTree from './TodoTree.vue';
 import TodoViewButton from './TodoViewButton.vue';
 import TodoDetailModal from './TodoDetailModal.vue';
@@ -233,7 +234,10 @@ async function confirmRemoval() {
 
     <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
     <load-failure v-else-if="error && !isOutsideHousehold(error)" :message="failureMessage(error, { 404: '이 할 일을 볼 수 없습니다.' })" @retry="refetch" />
-    <list-skeleton v-else-if="!shown || !members" :rows="5" />
+    <template v-else-if="!shown || !members">
+      <todo-board-skeleton v-if="view === 'board'" />
+      <todo-list-skeleton v-else />
+    </template>
 
     <todo-board
       v-if="view === 'board' && shown && members"

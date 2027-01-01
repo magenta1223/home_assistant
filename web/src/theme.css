@@ -183,6 +183,15 @@ ion-tab-button.tab-selected ion-icon {
   50% { transform: scale(1.18); }
 }
 
+/* A skeleton bar stands in the middle of a line of text, so that line is as tall as the text that will take its place. */
+ion-skeleton-text.skeleton-line {
+  display: inline-block;
+  height: .7em;
+  margin: 0;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
 /* A page that has nothing to list, or may not list it, says so in the middle. */
 .notice {
   margin: 24px 20px;

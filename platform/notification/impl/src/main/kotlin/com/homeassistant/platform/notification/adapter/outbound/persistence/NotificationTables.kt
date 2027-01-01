@@ -15,22 +15,32 @@ internal object PushSubscriptionTable : Table("push_subscriptions") {
     }
 }
 
-internal object NotificationOutboxTable : Table("notification_outbox") {
+internal object NotificationTable : Table("notifications") {
     val id = long("id").autoIncrement()
     val recipientId = text("recipient_id")
     val title = text("title")
     val body = text("body")
     val path = text("path")
     val createdAt = long("created_at")
-    val nextAttemptAt = long("next_attempt_at")
-    val failedAttempts = integer("failed_attempts").default(0)
-    val lastError = text("last_error").nullable()
-    val deliveredAt = long("delivered_at").nullable()
-    val abandonedAt = long("abandoned_at").nullable()
+    val seenAt = long("seen_at").nullable()
+    val readAt = long("read_at").nullable()
     override val primaryKey = PrimaryKey(id)
 
     init {
-        index(false, deliveredAt, abandonedAt, nextAttemptAt)
+        index(false, recipientId, id)
+    }
+}
+
+internal object NotificationOutboxTable : Table("notification_outbox") {
+    val notificationId = long("notification_id").references(NotificationTable.id)
+    val nextAttemptAt = long("next_attempt_at")
+    val failedAttempts = integer("failed_attempts").default(0)
+    val lastError = text("last_error").nullable()
+    val abandonedAt = long("abandoned_at").nullable()
+    override val primaryKey = PrimaryKey(notificationId)
+
+    init {
+        index(false, abandonedAt, nextAttemptAt)
     }
 }
 

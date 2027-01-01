@@ -11,11 +11,11 @@ interface NotificationOutbox {
     /** Adds [notifications], due at [now], inside the caller's transaction when there is one. */
     fun add(notifications: List<Notification>, now: Instant)
 
-    /** Up to [limit] notifications neither delivered nor given up whose next try is due at [now], oldest first. */
+    /** 포기하지 않은 알림 중 다음 시도 시각이 [now]까지 온 것을 오래된 순으로 최대 [limit]개 돌려준다. */
     fun findWaiting(now: Instant, limit: Int): List<WaitingNotification>
 
-    /** Records that the notification [id] was pushed. */
-    fun markDelivered(id: Long)
+    /** 발송을 마친 알림 [id]를 outbox에서 지운다. */
+    fun remove(id: Long)
 
     /** Records that pushing the notification [id] failed with [error], to be tried again at [retryAt]. */
     fun markFailed(id: Long, error: String, retryAt: Instant)

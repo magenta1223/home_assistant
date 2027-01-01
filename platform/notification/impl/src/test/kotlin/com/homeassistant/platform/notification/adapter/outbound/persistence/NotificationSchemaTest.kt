@@ -20,6 +20,7 @@ class NotificationSchemaTest {
     }
 
     private companion object {
-        val NOTIFICATION_TABLES = arrayOf(PushSubscriptionTable, NotificationOutboxTable, WebPushKeyTable)
+        val NOTIFICATION_TABLES =
+            arrayOf(PushSubscriptionTable, NotificationTable, NotificationOutboxTable, WebPushKeyTable)
     }
 }

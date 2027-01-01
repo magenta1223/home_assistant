@@ -82,7 +82,7 @@ class DeliverNotificationsServiceTest {
                 .map { (id, notification) -> WaitingNotification(id, notification, failedAttempts[id] ?: 0) }
                 .take(limit)
 
-        override fun markDelivered(id: Long) {
+        override fun remove(id: Long) {
             delivered += id
         }
 

@@ -33,7 +33,7 @@ class EnqueueNotificationsServiceTest {
         }
 
         override fun findWaiting(now: Instant, limit: Int): List<WaitingNotification> = emptyList()
-        override fun markDelivered(id: Long) = error("unused")
+        override fun remove(id: Long) = error("unused")
         override fun markFailed(id: Long, error: String, retryAt: Instant) = error("unused")
         override fun markAbandoned(id: Long, error: String) = error("unused")
     }

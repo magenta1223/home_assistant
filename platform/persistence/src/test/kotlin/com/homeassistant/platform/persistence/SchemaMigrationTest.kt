@@ -17,7 +17,7 @@ class SchemaMigrationTest {
         DatabaseFactory.init(dir.resolve("home.sqlite").path)
 
         assertEquals(
-            (1..21).map(Int::toString),
+            (1..22).map(Int::toString),
             query(dir.resolve("home.sqlite"), "SELECT version FROM flyway_schema_history ORDER BY installed_rank"),
         )
         assertFalse(dir.resolve("backups").exists())
@@ -76,7 +76,7 @@ class SchemaMigrationTest {
 
     @Test fun `V16 stores every vector as float32 bytes and keeps the rows, schema, indexes, sequence and foreign keys`() = withDirectory { dir ->
         val file = dir.resolve("home.sqlite")
-        migrateToVersion15(file)
+        migrateTo(file, version = "15")
         execute(file, vectorsOfVersion15(episodeVector = "[1.0]"))
         val schema = schemaButLaterChanges(file)
 
@@ -106,7 +106,7 @@ class SchemaMigrationTest {
 
     @Test fun `a vector V16 cannot convert leaves the database on version 15 with its vectors`() = withDirectory { dir ->
         val file = dir.resolve("home.sqlite")
-        migrateToVersion15(file)
+        migrateTo(file, version = "15")
         execute(file, vectorsOfVersion15(episodeVector = "[0.6, \"x\"]"))
         val schema = query(file, SCHEMA)
 
@@ -119,17 +119,54 @@ class SchemaMigrationTest {
         assertTrue(dir.resolve("backups").listFiles()!!.single().name.startsWith("home-pre-V16-"))
     }
 
+    @Test fun `V22 keeps a waiting notification unread, takes earlier ones as read and drops delivered deliveries`() = withDirectory { dir ->
+        val file = dir.resolve("home.sqlite")
+        migrateTo(file, version = "21")
+        execute(file, listOf(
+            "INSERT INTO notification_outbox VALUES " +
+                "(1, 'al', 'sent', 'b', '/todo?id=1', 100, 100, 0, NULL, 150, NULL), " +
+                "(2, 'al', 'failed', 'b', '/todo?id=2', 200, 200, 5, 'x', NULL, 250), " +
+                "(3, 'bo', 'waiting', 'b', '/todo?id=3', 300, 360, 1, 'x', NULL, NULL)",
+        ))
+
+        DatabaseFactory.init(file.path)
+
+        assertEquals(
+            listOf("1:al:sent:b:/todo?id=1:100", "2:al:failed:b:/todo?id=2:200", "3:bo:waiting:b:/todo?id=3:300"),
+            query(file, "SELECT id || ':' || recipient_id || ':' || title || ':' || " +
+                "body || ':' || path || ':' || created_at " +
+                "FROM notifications ORDER BY id"),
+        )
+        assertEquals(
+            listOf("1:100:100", "2:200:200"),
+            query(file, "SELECT id || ':' || seen_at || ':' || read_at " +
+                "FROM notifications WHERE read_at IS NOT NULL ORDER BY id"),
+        )
+        assertEquals(
+            listOf("2:200:5:x:250", "3:360:1:x:"),
+            query(file, "SELECT notification_id || ':' || next_attempt_at || ':' || " +
+                "failed_attempts || ':' || last_error || ':' || COALESCE(abandoned_at, '') " +
+                "FROM notification_outbox ORDER BY notification_id"),
+        )
+    }
+
     /**
-     * The schema without the todos table, which V17, V18 and V19 change, and the tables V20 and V21 add for knowledge
-     * proposals and calendar events.
+     * 뒤 버전이 바꾸는 부분을 뺀 schema. V17·V18·V19가 바꾸는 todos 테이블, V20·V21이 추가하는 지식 제안과 일정
+     * 테이블, V22가 바꾸는 알림 테이블을 뺀다.
      */
     private fun schemaButLaterChanges(file: File): List<String> =
         query(file, SCHEMA).filterNot {
-            it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it || "calendar_event" in it
+            it.startsWith("table:todos:") || " ON todos " in it || "knowledge_proposals" in it ||
+                "calendar_event" in it || "notification" in it
         }
 
-    private fun migrateToVersion15(file: File) {
-        Flyway.configure().dataSource("jdbc:sqlite:${file.path}", null, null).target("15").load().migrate()
+    private fun migrateTo(file: File, version: String) {
+        Flyway.configure()
+            .dataSource("jdbc:sqlite:${file.path}", null, null)
+            .javaMigrations(StoreEmbeddingVectorsAsFloat32Blobs())
+            .target(version)
+            .load()
+            .migrate()
     }
 
     /**

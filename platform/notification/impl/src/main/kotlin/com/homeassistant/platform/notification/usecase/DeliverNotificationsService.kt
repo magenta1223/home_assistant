@@ -30,7 +30,7 @@ class DeliverNotificationsService(
     private fun deliver(waiting: WaitingNotification) {
         try {
             subscriptions.findOf(waiting.notification.recipient).forEach { push(it, waiting) }
-            outbox.markDelivered(waiting.id)
+            outbox.remove(waiting.id)
         } catch (failure: IllegalStateException) {
             recordFailure(waiting, failure.message ?: failure.javaClass.name)
         }

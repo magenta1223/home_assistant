@@ -1,8 +1,9 @@
-import { QueryClient, queryOptions } from '@tanstack/vue-query';
+import { infiniteQueryOptions, QueryClient, queryOptions } from '@tanstack/vue-query';
 import { findSession } from './api/auth';
 import { HttpError } from './api/http';
 import { listMembers } from './api/household';
 import { findKnowledgeProposals } from './api/knowledge';
+import { findNotifications } from './api/notifications';
 import { findDeployedBundles } from './api/webApp';
 
 /**
@@ -33,6 +34,14 @@ export const IMPORT_JOBS_KEY = ['importJobs'];
 export const knowledgeProposalsQuery = queryOptions({
   queryKey: ['knowledgeProposals'],
   queryFn: ({ signal }) => findKnowledgeProposals(signal),
+});
+
+/** The notifications the user received, newest first, in pages that go back in time until one is empty. */
+export const notificationsQuery = infiniteQueryOptions({
+  queryKey: ['notifications'],
+  queryFn: ({ pageParam, signal }) => findNotifications(pageParam, signal),
+  initialPageParam: null as number | null,
+  getNextPageParam: (lastPage) => lastPage.notifications.at(-1)?.id,
 });
 
 /** The login session of this device, or null when it is not logged in; an admin changing the user's role changes it too. */

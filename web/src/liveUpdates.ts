@@ -1,6 +1,8 @@
 import { computed, onUnmounted, readonly, ref, watch, type Ref } from 'vue';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query';
-import { CALENDAR_EVENTS_KEY, deployedBundlesQuery, IMPORT_JOBS_KEY, membersQuery, SPENDING_KEY } from './queries';
+import {
+  CALENDAR_EVENTS_KEY, deployedBundlesQuery, IMPORT_JOBS_KEY, membersQuery, notificationsQuery, SPENDING_KEY,
+} from './queries';
 import { reloadTodos } from './pages/todo/todoEdit';
 
 const RECONNECT_MILLIS = 5000;
@@ -10,6 +12,7 @@ const RELOADS = new Map<string, (queryClient: QueryClient) => void>([
   ['todos', reloadTodos],
   ['calendar-events', (queryClient) => queryClient.invalidateQueries({ queryKey: CALENDAR_EVENTS_KEY })],
   ['import-jobs', (queryClient) => queryClient.invalidateQueries({ queryKey: IMPORT_JOBS_KEY })],
+  ['notifications', (queryClient) => queryClient.invalidateQueries({ queryKey: notificationsQuery.queryKey })],
   ['spending', (queryClient) => queryClient.invalidateQueries({ queryKey: SPENDING_KEY })],
 ]);
 

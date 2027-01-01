@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { IonButtons, IonContent, IonFooter, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
 import { ref } from 'vue';
+import BellButton from '../notifications/BellButton.vue';
 import AccountButton from './AccountButton.vue';
 
 /**
- * A page with its title in a one-line bar on top, beside the account button. Content goes in the default slot; the
- * actions slot puts the page's own buttons before the account button, and the footer slot stays below the content, such
+ * A page with its title in a one-line bar on top, beside the bell and the account button. Content goes in the default
+ * slot; the actions slot puts the page's own buttons before those two, and the footer slot stays below the content, such
  * as a message composer.
  */
 defineProps<{ title: string }>();
@@ -51,6 +52,7 @@ defineExpose({ scrollToTop, scrollToBottom, followBottom });
         <ion-title>{{ title }}</ion-title>
         <ion-buttons slot="end">
           <slot name="actions" />
+          <bell-button />
           <account-button />
         </ion-buttons>
       </ion-toolbar>

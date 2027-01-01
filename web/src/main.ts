@@ -19,8 +19,8 @@ import './theme.css';
 // A session the server ended starts the app over, which drops what it showed and opens the login page.
 onUnauthorized(() => window.location.reload());
 
-// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The app makes room
-// for an on-screen keyboard itself (keyboardState.ts), so Ionic's own iOS keyboard shims, which move a focused field and
+// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The browser and
+// keyboardState.ts make room for an on-screen keyboard, so Ionic's own iOS keyboard shims, which move a focused field and
 // pad the content, would move the page a second time. The Close Watcher API is how a browser hands Android's back
 // gesture to an open sheet, menu or alert; without it, going back leaves the page they are on.
 const IONIC_CONFIG = {

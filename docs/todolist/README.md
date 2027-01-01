@@ -21,7 +21,7 @@
 - 다음 후보: [Component·Group 병합과 kNN 연결](p1/component-group-merge-and-knn-links.md) — Group 병합 완료, kNN 이웃은 검색 시 계산, Component 분할·병합 보류
 - 별도 구현 후보: 최소 가족 Task 서비스 1개
 - Episode 구조 전환: Component는 중심 벡터와 ACL slice, Group 구성·분할·병합 구현, Component 검색 연결. Component 자체 분할·병합은 보류, UI는 후속 범위
-- 활성 기반 작업: Core 기술 경계 강화 P2 1개
+- 활성 기반 작업: DB 정기 백업과 외부 사본 P0 1개, Core 기술 경계 강화 P2 1개
 - 기술 선택 보류: ONNX 전환과 연계 모듈 분리 3개
 - 제품 결정 보류: Notification·Review 2개, 외부 제품화 2개
 - 사용자 학습 과제 보류: Episode DB 조회 최적화 1개
@@ -37,7 +37,9 @@
 
 ### P0
 
-현재 활성 P0 기반 작업은 없다.
+| 문서 | 목적 |
+|---|---|
+| [database-backup.md](p0/database-backup.md) | 운영 DB를 정기적으로 백업하고 다른 장소에 사본을 둬 디스크 고장에도 SourceRecord를 잃지 않게 함 |
 
 ### P1
 

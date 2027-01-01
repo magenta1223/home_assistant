@@ -29,7 +29,7 @@ class DeliverNotificationsServiceTest {
 
         service.deliverWaiting()
 
-        assertEquals(listOf(PHONE to ASSIGNED, LAPTOP to ASSIGNED), sender.sent)
+        assertEquals(listOf(Triple(PHONE, 1L, ASSIGNED), Triple(LAPTOP, 1L, ASSIGNED)), sender.sent)
         assertEquals(setOf(1L), outbox.delivered)
     }
 
@@ -113,15 +113,15 @@ class DeliverNotificationsServiceTest {
 
     /** Accepts every push except to the endpoints in [gone], or fails every push while [failing]. */
     private class ScriptedSender : PushSender {
-        val sent = mutableListOf<Pair<PushSubscription, Notification>>()
+        val sent = mutableListOf<Triple<PushSubscription, Long, Notification>>()
         val gone = mutableSetOf<String>()
         var failing = false
 
         override fun applicationServerKey(): String = "key"
 
-        override fun send(subscription: PushSubscription, notification: Notification): PushResult {
+        override fun send(subscription: PushSubscription, id: Long, notification: Notification): PushResult {
             check(!failing) { "push service unreachable" }
-            sent += subscription to notification
+            sent += Triple(subscription, id, notification)
             return if (subscription.endpoint in gone) PushResult.SubscriptionGone else PushResult.Accepted
         }
     }

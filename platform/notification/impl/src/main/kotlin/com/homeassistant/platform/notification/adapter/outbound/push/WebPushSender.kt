@@ -29,10 +29,10 @@ class WebPushSender internal constructor(subject: String, vapidKeys: VapidKeys) 
 
     override fun applicationServerKey(): String = applicationServerKey
 
-    override fun send(subscription: PushSubscription, notification: Notification): PushResult {
+    override fun send(subscription: PushSubscription, id: Long, notification: Notification): PushResult {
         val state = try {
             service.send(
-                payload = Json.encodeToString(notification.toPayload()),
+                payload = Json.encodeToString(notification.toPayload(id)),
                 endpoint = subscription.endpoint,
                 p256dh = subscription.p256dh,
                 auth = subscription.auth,
@@ -50,11 +50,11 @@ class WebPushSender internal constructor(subject: String, vapidKeys: VapidKeys) 
         }
     }
 
-    private fun Notification.toPayload() = NotificationPayload(title, body, path)
+    private fun Notification.toPayload(id: Long) = NotificationPayload(id, title, body, path)
 
     /** What the service worker reads from a push to show the notification. */
     @Serializable
-    private data class NotificationPayload(val title: String, val body: String, val path: String)
+    private data class NotificationPayload(val id: Long, val title: String, val body: String, val path: String)
 
     private companion object {
         /** How long a push service keeps a notification for a browser that is offline. */

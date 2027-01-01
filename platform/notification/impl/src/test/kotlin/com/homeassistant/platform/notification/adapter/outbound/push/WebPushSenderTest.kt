@@ -30,7 +30,7 @@ class WebPushSenderTest {
             val phone = PushSubscription(OWNER, endpoint, base64Url(VapidKeys.generate().applicationServerKey), AUTH)
             val sender = WebPushSender("https://example.com", VapidKeys.generate())
 
-            assertEquals(PushResult.Accepted, sender.send(phone, NUDGE))
+            assertEquals(PushResult.Accepted, sender.send(phone, id = 1, NUDGE))
         }
 
         assertEquals(listOf<String?>("high"), urgencies)

@@ -7,9 +7,11 @@ import { chevronDown, chevronUp } from 'ionicons/icons';
 import LoadFailure from '../../layout/LoadFailure.vue';
 import { findEvent, listOccurrences, type Occurrence } from '../../api/calendar';
 import { isOutsideHousehold } from '../../api/household';
+import { isNotFound } from '../../api/http';
 import { listTodos, type Todo, type TodoStatus } from '../../api/todos';
 import { dateOf } from '../../days';
 import { failureMessage } from '../../format';
+import { eventNotificationPath, useMarkOpenItemsRead } from '../../notifications/markOpenItemsRead';
 import { notify } from '../../prompts';
 import { CALENDAR_EVENTS_KEY, membersQuery } from '../../queries';
 import NotificationOffer from '../schedule/NotificationOffer.vue';
@@ -110,15 +112,28 @@ function openOccurrence(occurrence: Occurrence) {
   opened.value = { event: occurrence.event, day: entryOfOccurrence(occurrence).firstDay };
 }
 
+/** The event a notification asked for that can no longer be seen, and its day; null once another is asked for. */
+const gone = ref<{ id: string; day: string } | null>(null);
+
+useMarkOpenItemsRead(() => {
+  if (!props.active) return [];
+  return [
+    ...(opened.value ? [eventNotificationPath(opened.value.event.id, opened.value.day)] : []),
+    ...(gone.value ? [eventNotificationPath(gone.value.id, gone.value.day)] : []),
+  ];
+});
+
 watch(() => route.path === pathOf('calendar') && route.query.event, async (id) => {
   const { day } = route.query;
   if (typeof id !== 'string' || typeof day !== 'string') return;
   selected.value = day;
+  gone.value = null;
   // The address is the calendar's own again, so coming back to the page does not open the event once more.
   router.replace(pathOf('calendar'));
   try {
     opened.value = { event: await findEvent(id), day };
   } catch (failure) {
+    if (isNotFound(failure)) gone.value = { id, day };
     notify(failureMessage(failure, { 404: '이 일정을 볼 수 없습니다. 삭제됐을 수 있습니다.' }), 'danger');
   }
 }, { immediate: true });

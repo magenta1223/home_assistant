@@ -37,7 +37,7 @@ class DeliverNotificationsService(
     }
 
     private fun push(subscription: PushSubscription, waiting: WaitingNotification) {
-        when (sender.send(subscription, waiting.notification)) {
+        when (sender.send(subscription, waiting.id, waiting.notification)) {
             PushResult.Accepted -> Unit
             PushResult.SubscriptionGone -> subscriptions.delete(subscription.owner, subscription.endpoint)
         }

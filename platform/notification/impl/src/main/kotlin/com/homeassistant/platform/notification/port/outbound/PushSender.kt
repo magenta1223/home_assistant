@@ -9,12 +9,11 @@ interface PushSender {
     fun applicationServerKey(): String
 
     /**
-     * Pushes [notification] to the browser of [subscription].
+     * [id]로 보관하는 [notification]을 [subscription]의 브라우저로 보낸다. 브라우저는 이 id로 자신이 띄운 알림을 구분한다.
      *
-     * @throws IllegalStateException when the push service could not be reached or refused the message for a reason
-     *   other than the subscription being gone.
+     * @throws IllegalStateException push 서비스에 연결하지 못했거나, 구독이 없어진 것 외의 이유로 거절됐을 때.
      */
-    fun send(subscription: PushSubscription, notification: Notification): PushResult
+    fun send(subscription: PushSubscription, id: Long, notification: Notification): PushResult
 }
 
 /** How a push service answered a pushed notification. */

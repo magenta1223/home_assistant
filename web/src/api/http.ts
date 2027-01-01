@@ -8,6 +8,11 @@ export class HttpError extends Error {
   }
 }
 
+/** Whether [error] is the answer 404, for something that is gone or that the caller may not see. */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof HttpError && error.status === 404;
+}
+
 /** How long an answer may take, unless a call says otherwise. */
 const ANSWER_TIMEOUT_MILLIS = 30_000;
 

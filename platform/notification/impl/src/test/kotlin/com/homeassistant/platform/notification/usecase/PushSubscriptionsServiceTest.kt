@@ -31,7 +31,8 @@ class PushSubscriptionsServiceTest {
 
     private object UnusedSender : PushSender {
         override fun applicationServerKey(): String = error("unused")
-        override fun send(subscription: PushSubscription, notification: Notification): PushResult = error("unused")
+        override fun send(subscription: PushSubscription, id: Long, notification: Notification): PushResult =
+            error("unused")
     }
 
     private companion object {

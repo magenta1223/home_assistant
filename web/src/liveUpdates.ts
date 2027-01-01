@@ -1,5 +1,6 @@
-import { computed, onUnmounted, readonly, ref, watch, type Ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query';
+import { useDocumentVisible } from './documentVisible';
 import {
   CALENDAR_EVENTS_KEY, deployedBundlesQuery, IMPORT_JOBS_KEY, membersQuery, notificationsQuery, SPENDING_KEY,
 } from './queries';
@@ -52,13 +53,4 @@ export function useLiveUpdates() {
     await reloadMembers();
     reconnections.value++;
   }
-}
-
-/** Whether the app is on screen, rather than in a background tab or behind another app. */
-function useDocumentVisible(): Readonly<Ref<boolean>> {
-  const visible = ref(!document.hidden);
-  const update = () => { visible.value = !document.hidden; };
-  document.addEventListener('visibilitychange', update);
-  onUnmounted(() => document.removeEventListener('visibilitychange', update));
-  return readonly(visible);
 }

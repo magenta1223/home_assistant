@@ -1,4 +1,5 @@
 // Shows each pushed notification, and opens its page when it is tapped. Served at the root so it controls every page.
+// The app closes one by the id in its data once it is read: web/src/api/push.ts.
 
 // A new version takes over at once: an installed app is rarely closed, so waiting for that would keep the old one.
 self.addEventListener('install', function (event) {
@@ -13,7 +14,7 @@ self.addEventListener('push', function (event) {
   event.waitUntil(self.registration.showNotification(message.title, {
     body: message.body,
     icon: '/assets/icons/icon-192.png?v=2',
-    data: { path: message.path }
+    data: { id: message.id, path: message.path }
   }));
 });
 

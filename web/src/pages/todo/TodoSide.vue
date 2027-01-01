@@ -11,10 +11,12 @@ import TodoTree from './TodoTree.vue';
 import TodoViewButton from './TodoViewButton.vue';
 import TodoDetailModal from './TodoDetailModal.vue';
 import { failureMessage } from '../../format';
+import { todoNotificationPath, useMarkOpenItemsRead } from '../../notifications/markOpenItemsRead';
 import { confirmDestructive, notify } from '../../prompts';
 import { membersQuery } from '../../queries';
 import type { Access } from '../../api/access';
 import { isOutsideHousehold } from '../../api/household';
+import { isNotFound } from '../../api/http';
 import {
   changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
@@ -109,6 +111,16 @@ const groups = computed(() => view.value === 'due' ? groupByDue(shown.value ?? [
 
 /** The todo on the detail sheet, or null while it is closed. */
 const editedTodo = computed(() => openedTodos.value.at(-1) ?? null);
+
+/** Whether the focused todo is shown, or the notice that it can no longer be seen. */
+const focusedAnswered = computed(() => (shown.value !== undefined && !outdated.value) || isNotFound(error.value));
+
+/** The todos opened by themselves; a subtask listed under one of them is not. */
+const openTodoIds = computed(() => [
+  ...(focusedId.value && focusedAnswered.value ? [focusedId.value] : []),
+  ...(editedTodo.value ? [editedTodo.value.id] : []),
+]);
+useMarkOpenItemsRead(() => props.active ? openTodoIds.value.map(todoNotificationPath) : []);
 
 /** Only a top-level todo sets who may see it; a subtask follows its top-level todo. */
 const topLevel = computed(() => !editedTodo.value?.parentId);

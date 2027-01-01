@@ -26,6 +26,11 @@ export async function markNotificationsSeen(upTo: number): Promise<void> {
   await request('/api/notifications/seen', jsonRequest('POST', { upTo }));
 }
 
+/** Takes every notification that opens [path] as read. */
+export async function markNotificationsReadByPath(path: string): Promise<void> {
+  await request('/api/notifications/read-by-path', jsonRequest('POST', { path }));
+}
+
 /** Takes the notifications up to the one with the id [upTo] as read. */
 export async function markAllNotificationsRead(upTo: number): Promise<void> {
   await request('/api/notifications/read-all', jsonRequest('POST', { upTo }));

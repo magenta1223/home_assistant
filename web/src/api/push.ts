@@ -96,3 +96,10 @@ function bytesOf(base64Url: string): Uint8Array<ArrayBuffer> {
   const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - base64Url.length % 4) % 4);
   return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
 }
+
+/** Closes the notifications this device shows for [ids], which the service worker keeps in the data of each. */
+export async function closeShownNotifications(ids: number[]): Promise<void> {
+  const registration = await navigator.serviceWorker?.getRegistration('/');
+  const shown = await registration?.getNotifications() ?? [];
+  shown.filter((notification) => ids.includes(notification.data?.id)).forEach((notification) => notification.close());
+}

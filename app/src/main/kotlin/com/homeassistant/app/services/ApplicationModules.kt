@@ -64,8 +64,8 @@ internal class ApplicationModules(
     /** The household finance ledger. */
     val finance = FinanceModule(db, identity.households, liveUpdates)
 
-    /** Notifications pushed to members' browsers. */
-    val notification = NotificationModule(db, webPushSubject)
+    /** 구성원이 받은 알림을 보관하고 브라우저로 발송한다. */
+    val notification = NotificationModule(db, webPushSubject, liveUpdates)
 
     /** The household todos. */
     val todo = TodoModule(

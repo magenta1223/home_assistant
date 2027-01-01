@@ -90,6 +90,7 @@ fun Application.module() {
             todos = modules.todo.todos,
             nudgeTodo = modules.todo.nudgeTodo,
             calendarEvents = modules.calendar.events,
+            notificationCenter = modules.notification.center,
             pushSubscriptions = modules.notification.pushSubscriptions,
             watchLiveUpdates = modules.liveUpdates,
             readiness = { modules.runtimes.isReady },

@@ -43,8 +43,10 @@ import com.homeassistant.feature.todo.port.inbound.NudgeTodo
 import com.homeassistant.platform.liveupdate.adapter.inbound.http.liveUpdateRoutes
 import com.homeassistant.platform.liveupdate.port.inbound.WatchLiveUpdates
 import com.homeassistant.platform.llm.mcp.contextToolServer
+import com.homeassistant.platform.notification.adapter.inbound.http.notificationCenterRoutes
 import com.homeassistant.platform.notification.adapter.inbound.http.pushSubscriptionRoutes
 import com.homeassistant.platform.notification.api.port.inbound.PushSubscriptions
+import com.homeassistant.platform.notification.port.inbound.NotificationCenter
 import com.homeassistant.platform.web.HTTP_AUTHENTICATION_NAMES
 import com.homeassistant.platform.web.configureHttpAuthentication
 import com.homeassistant.sharedkernel.UserId
@@ -114,6 +116,7 @@ fun Application.configureRoutes(
     todos: Todos,
     nudgeTodo: NudgeTodo,
     calendarEvents: CalendarEvents,
+    notificationCenter: NotificationCenter,
     pushSubscriptions: PushSubscriptions,
     watchLiveUpdates: WatchLiveUpdates,
     readiness: () -> Boolean = { true },
@@ -161,6 +164,7 @@ fun Application.configureRoutes(
                 todoRoutes(todos)
                 todoNudgeRoutes(nudgeTodo)
                 calendarRoutes(calendarEvents)
+                notificationCenterRoutes(notificationCenter)
                 pushSubscriptionRoutes(pushSubscriptions)
                 liveUpdateRoutes(watchLiveUpdates)
             }

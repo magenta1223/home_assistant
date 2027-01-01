@@ -1,5 +1,8 @@
 package com.homeassistant.platform.notification.adapter.outbound.persistence
 
+import com.homeassistant.platform.notification.api.domain.Notification
+import com.homeassistant.sharedkernel.UserId
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
 
 internal object PushSubscriptionTable : Table("push_subscriptions") {
@@ -43,6 +46,14 @@ internal object NotificationOutboxTable : Table("notification_outbox") {
         index(false, abandonedAt, nextAttemptAt)
     }
 }
+
+/** [NotificationTable]의 컬럼이 있는 행에서 알림을 읽는다. */
+internal fun ResultRow.toNotification() = Notification(
+    recipient = UserId(this[NotificationTable.recipientId]),
+    title = this[NotificationTable.title],
+    body = this[NotificationTable.body],
+    path = this[NotificationTable.path],
+)
 
 internal object WebPushKeyTable : Table("web_push_keys") {
     val id = integer("id")

@@ -4,7 +4,6 @@ import com.homeassistant.platform.notification.api.domain.Notification
 import com.homeassistant.platform.notification.port.outbound.NotificationOutbox
 import com.homeassistant.platform.notification.port.outbound.WaitingNotification
 import com.homeassistant.platform.persistence.SqliteDatabases
-import com.homeassistant.sharedkernel.UserId
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
@@ -84,12 +83,7 @@ class NotificationOutboxRepository(
 
     private fun ResultRow.toWaiting() = WaitingNotification(
         id = this[NotificationOutboxTable.notificationId],
-        notification = Notification(
-            recipient = UserId(this[NotificationTable.recipientId]),
-            title = this[NotificationTable.title],
-            body = this[NotificationTable.body],
-            path = this[NotificationTable.path],
-        ),
+        notification = toNotification(),
         failedAttempts = this[NotificationOutboxTable.failedAttempts],
     )
 

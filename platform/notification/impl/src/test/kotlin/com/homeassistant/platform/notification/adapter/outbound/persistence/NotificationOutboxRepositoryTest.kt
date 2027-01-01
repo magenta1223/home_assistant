@@ -64,6 +64,27 @@ class NotificationOutboxRepositoryTest {
         assertEquals(listOf(WaitingNotification(2, DUE, 0)), outbox.findWaiting(NOW, limit = 10))
     }
 
+    @Test
+    fun `a notification read before it was pushed leaves no row behind`() = withDatabase { db ->
+        val outbox = NotificationOutboxRepository(db)
+        outbox.add(listOf(ASSIGNED, DUE), NOW)
+
+        NotificationRepositoryImpl(db).saveReadByPath(ASSIGNED.recipient, ASSIGNED.path, NOW)
+
+        assertEquals(listOf(2L), outboxIds(db))
+    }
+
+    @Test
+    fun `a notification given up keeps its error after it was read`() = withDatabase { db ->
+        val outbox = NotificationOutboxRepository(db)
+        outbox.add(listOf(ASSIGNED), NOW)
+        outbox.markAbandoned(1, "push service unreachable")
+
+        NotificationRepositoryImpl(db).saveReadByPath(ASSIGNED.recipient, ASSIGNED.path, NOW)
+
+        assertEquals(listOf(1L), outboxIds(db))
+    }
+
     private fun outboxIds(db: SqliteDatabases): List<Long> =
         db.read { NotificationOutboxTable.selectAll().map { it[NotificationOutboxTable.notificationId] } }
 

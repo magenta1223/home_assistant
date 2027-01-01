@@ -18,10 +18,21 @@ class EnqueueNotificationsServiceTest {
         val addedWhenSignaled = mutableListOf<Int>()
         val delivery = DeliverySignal { addedWhenSignaled += outbox.added.size }
 
-        EnqueueNotificationsService(outbox, delivery, Clock.fixed(NOW, ZoneOffset.UTC)).enqueue(listOf(ASSIGNED))
+        EnqueueNotificationsService(outbox, delivery, {}, CLOCK).enqueue(listOf(ASSIGNED))
 
         assertEquals(listOf(listOf(ASSIGNED) to NOW), outbox.added)
         assertEquals(listOf(1), addedWhenSignaled)
+    }
+
+    @Test
+    fun `the open pages of every recipient are told of the new notifications`() {
+        val told = mutableListOf<Set<UserId>>()
+        val assignedToAnother = ASSIGNED.copy(recipient = UserId("donghoon"))
+
+        EnqueueNotificationsService(RecordingOutbox(), {}, { told += it }, CLOCK)
+            .enqueue(listOf(ASSIGNED, assignedToAnother))
+
+        assertEquals(listOf(setOf(ASSIGNED.recipient, assignedToAnother.recipient)), told)
     }
 
     /** Records what was added; nothing is ever waiting. */
@@ -40,6 +51,7 @@ class EnqueueNotificationsServiceTest {
 
     private companion object {
         val NOW: Instant = Instant.parse("2026-12-12T00:00:00Z")
+        val CLOCK: Clock = Clock.fixed(NOW, ZoneOffset.UTC)
         val ASSIGNED = Notification(UserId("seungmin"), "할 일이 맡겨졌어요", "분리수거", "/todo?id=todo-1")
     }
 }

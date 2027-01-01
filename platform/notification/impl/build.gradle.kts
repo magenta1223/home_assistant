@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":platform:notification:api"))
+    implementation(project(":platform:liveupdate:api"))
     implementation(project(":platform:persistence"))
     implementation(project(":platform:runtime"))
     implementation(project(":platform:web"))
@@ -12,6 +13,9 @@ dependencies {
     implementation(libs.webpush)
     implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(libs.ktor.server.content.negotiation)
+    testImplementation(libs.ktor.serialization.kotlinx.json)
+    testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.exposed.migration.jdbc)
     testImplementation(libs.kotlin.test)
 }

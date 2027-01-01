@@ -112,6 +112,41 @@ ion-popover.menu {
   --background: var(--ion-item-background);
 }
 
+/* A button that lies on the page rather than in a bar is a capsule in the color of a card. It looks 36px tall and takes
+   taps 4px beyond its edges, which makes the 44px Apple asks for. */
+ion-button.capsule {
+  --background: var(--ion-item-background);
+  --border-radius: 18px;
+  --padding-start: 12px;
+  --padding-end: 12px;
+  position: relative;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+ion-button.capsule::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+ion-button.capsule.button-has-icon-only {
+  --padding-start: 0;
+  --padding-end: 0;
+}
+ion-button.capsule ion-icon {
+  font-size: 18px;
+}
+ion-button.capsule ion-icon[slot="end"] {
+  font-size: 14px;
+}
+/* Only the label fades, so the capsule stays as white as those beside it. */
+ion-button.capsule.button-disabled {
+  --color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .3);
+  opacity: 1;
+}
+
 /* A floating action button keeps the 16px inset of Material's FAB guidance, clear of the scrollbar at the edge. */
 ion-fab.fab-horizontal-end {
   right: calc(16px + var(--ion-safe-area-right, 0px));

@@ -7,8 +7,8 @@ import { DAYS_OF_WEEK } from '../schedule/repeatChoice';
 import { firstOfMonth, isInMonthOf, isOn, LANES, layoutWeek, type CalendarEntry } from './calendarMonth';
 
 /**
- * The month of the selected day in [weeks], with the titles of [entries] in its days. Tapping a day selects it, and with it
- * the month it is in.
+ * 선택한 날이 있는 달을 [weeks]로 그리고, 날마다 [entries]의 제목을 보여 준다. 날을 누르면 그날과 그날이 있는 달을 선택한다.
+ * 기본 슬롯은 달을 넘기는 버튼 뒤에 놓인다.
  */
 const props = defineProps<{ today: string; weeks: string[][]; entries: CalendarEntry[] }>();
 const selected = defineModel<string>({ required: true });
@@ -34,9 +34,13 @@ function labelOf(day: string): string {
 <template>
   <section class="month" :style="{ '--lanes': LANES }">
     <header>
-      <ion-button fill="clear" aria-label="이전 달" @click="turn(-1)"><ion-icon slot="icon-only" :icon="chevronBack" /></ion-button>
       <h2 aria-live="polite">{{ heading }}</h2>
-      <ion-button fill="clear" aria-label="다음 달" @click="turn(1)"><ion-icon slot="icon-only" :icon="chevronForward" /></ion-button>
+      <ion-button fill="clear" class="capsule" :disabled="selected === today" @click="selected = today">오늘</ion-button>
+      <div class="turns">
+        <ion-button fill="clear" class="capsule" aria-label="이전 달" @click="turn(-1)"><ion-icon slot="icon-only" :icon="chevronBack" /></ion-button>
+        <ion-button fill="clear" class="capsule" aria-label="다음 달" @click="turn(1)"><ion-icon slot="icon-only" :icon="chevronForward" /></ion-button>
+      </div>
+      <slot />
     </header>
     <div class="weekdays" aria-hidden="true">
       <span v-for="weekday in DAYS_OF_WEEK" :key="weekday.value">{{ weekday.name }}</span>
@@ -75,8 +79,13 @@ function labelOf(day: string): string {
 
 <style scoped>
 .month { margin: 0 8px; }
-header { display: flex; align-items: center; justify-content: space-between; }
-h2 { margin: 0; font-size: 17px; font-weight: 600; }
+header { display: flex; align-items: center; gap: 8px; margin: 8px 8px 10px; }
+/* It shrinks on a screen narrower than 360px, down to 16px at 320px, where a month of two digits would push the buttons out. */
+h2 { flex: 1; margin: 0; font-size: clamp(16px, 15vw - 32px, 22px); font-weight: 700; white-space: nowrap; }
+/* The two buttons share one capsule, so neither takes the taps of the other. */
+.turns { display: flex; border-radius: 18px; background: var(--ion-item-background); }
+.turns ion-button { --background: transparent; width: 44px; }
+.turns ion-button::after { inset-inline: 0; }
 .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); color: var(--ion-color-medium); font-size: 11px; text-align: center; }
 /* The day buttons lie under the entries of their week and take the taps on them. */
 .week {

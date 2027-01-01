@@ -14,6 +14,7 @@ import { failureMessage } from '../../format';
 import { eventNotificationPath, useMarkOpenItemsRead } from '../../notifications/markOpenItemsRead';
 import { notify } from '../../prompts';
 import { CALENDAR_EVENTS_KEY, membersQuery } from '../../queries';
+import MemberFilterButton from '../schedule/MemberFilterButton.vue';
 import NotificationOffer from '../schedule/NotificationOffer.vue';
 import { pathOf } from '../schedule/scheduleSide';
 import TodoRow from '../todo/TodoRow.vue';
@@ -25,16 +26,17 @@ import OccurrenceRow from './OccurrenceRow.vue';
 import { daysAfter, entryOfOccurrence, entryOfTodo, isOn, weeksOfMonth } from './calendarMonth';
 
 /**
- * The events and the due todos of the household in one month, and those of the selected day below it; [member] is whose,
- * 'me' for the user and '' for everyone's. It loads them only while [active]. A notification opens it with the event it
- * tells of, and the day that is on, as ?event= and &day= in the address.
+ * 가족의 한 달 일정과 마감이 있는 할 일, 그리고 그 아래에 선택한 날의 일정과 할 일. [active]일 때만 불러온다. 알림은 주소의
+ * ?event=와 &day=로 알린 일정과 그 날을 연다.
  */
-const props = defineProps<{ active: boolean; today: string; member: string }>();
+const props = defineProps<{ active: boolean; today: string }>();
 /** The day listed under the month, which is the month it is in. */
 const selected = defineModel<string>({ required: true });
 
 const route = useRoute();
 const router = useRouter();
+/** 달력에 일정과 할 일을 보여 줄 구성원. 'me'는 사용자 자신, ''는 모두다. */
+const member = ref('');
 const showsOverdue = ref(false);
 /** The event on the detail sheet, or null while that is closed. */
 const opened = ref<OpenedEvent | null>(null);
@@ -48,27 +50,27 @@ const { data: members, error: membersError, refetch: reloadMembers } = useQuery(
 const {
   data: occurrences, error: occurrencesError, isPlaceholderData: occurrencesOutdated, refetch: reloadOccurrences,
 } = useQuery({
-  queryKey: [...CALENDAR_EVENTS_KEY, period, () => props.member] as const,
-  queryFn: ({ signal }) => listOccurrences({ ...period.value, participant: props.member }, signal),
+  queryKey: [...CALENDAR_EVENTS_KEY, period, member] as const,
+  queryFn: ({ signal }) => listOccurrences({ ...period.value, participant: member.value }, signal),
   placeholderData: keepPreviousData,
   enabled: () => props.active,
 });
 
 const { data: dueTodos, error: todosError, isPlaceholderData: todosOutdated, refetch: reloadTodos } = useQuery({
-  queryKey: [...TODOS_KEY, 'calendar', period, () => props.member] as const,
+  queryKey: [...TODOS_KEY, 'calendar', period, member] as const,
   queryFn: ({ signal }) => listDueTodos(STATUSES.map(({ value }) => value), { dueFrom: period.value.from, dueBy: period.value.to }, signal),
   placeholderData: keepPreviousData,
   enabled: () => props.active,
 });
 
 const { data: overdueTodos, error: overdueError, refetch: reloadOverdue } = useQuery({
-  queryKey: [...TODOS_KEY, 'overdue', () => props.today, () => props.member] as const,
+  queryKey: [...TODOS_KEY, 'overdue', () => props.today, member] as const,
   queryFn: ({ signal }) => listDueTodos(OPEN_STATUSES, { dueBy: daysAfter(props.today, -1) }, signal),
   enabled: () => props.active && isToday.value,
 });
 
 function listDueTodos(statuses: TodoStatus[], due: { dueFrom?: string; dueBy: string }, signal: AbortSignal) {
-  return listTodos({ statuses, assignee: props.member, title: '', topLevelOnly: false, ...due }, signal);
+  return listTodos({ statuses, assignee: member.value, title: '', topLevelOnly: false, ...due }, signal);
 }
 
 const error = computed(() => membersError.value ?? occurrencesError.value ?? todosError.value ?? overdueError.value);
@@ -146,7 +148,9 @@ function openTodo({ id }: Todo) {
 <template>
   <div>
     <load-failure v-if="error && !isOutsideHousehold(error)" :message="failureMessage(error)" @retry="reload" />
-    <calendar-month v-model="selected" :today="today" :weeks="weeks" :entries="entries" />
+    <calendar-month v-model="selected" :today="today" :weeks="weeks" :entries="entries">
+      <member-filter-button v-model="member" heading="구성원" :members="members ?? []" />
+    </calendar-month>
 
     <div class="lists">
       <ion-list inset>

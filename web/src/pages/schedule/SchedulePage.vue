@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useQuery } from '@tanstack/vue-query';
-import { IonButton } from '@ionic/vue';
 import PageLayout from '../../layout/PageLayout.vue';
 import { resendPushSubscription } from '../../api/push';
 import { membersQuery } from '../../queries';
@@ -11,7 +10,6 @@ import { useViewActive } from '../../viewActive';
 import CalendarSide from '../calendar/CalendarSide.vue';
 import TodoSide from '../todo/TodoSide.vue';
 import AddButton from './AddButton.vue';
-import MemberFilterButton from './MemberFilterButton.vue';
 import ScheduleSwitch from './ScheduleSwitch.vue';
 import { lastSide, SIDES, type ScheduleSide } from './scheduleSide';
 
@@ -27,10 +25,6 @@ const side = computed<ScheduleSide>((previous) =>
   SIDES.find((option) => option.path === route.path)?.value ?? previous ?? lastSide());
 /** The day listed under the month of the calendar, which is the month it is in. */
 const selectedDay = ref(today.value);
-/** The member whose events and todos the calendar shows, 'me' for the user; '' for everyone's. */
-const calendarMember = ref('');
-/** The member whose todos the todo side shows, 'me' for the user; '' for everyone's. */
-const todoMember = ref('');
 const layout = ref<InstanceType<typeof PageLayout> | null>(null);
 
 const { data: members } = useQuery({ ...membersQuery, enabled: active });
@@ -42,22 +36,14 @@ onMounted(resendPushSubscription);
 
 <template>
   <page-layout ref="layout" title="일정">
-    <template #actions>
-      <template v-if="side === 'calendar'">
-        <ion-button :disabled="selectedDay === today" @click="selectedDay = today">오늘</ion-button>
-        <member-filter-button v-model="calendarMember" heading="구성원" :members="members ?? []" />
-      </template>
-      <member-filter-button v-else v-model="todoMember" heading="담당자" :members="members ?? []" />
-    </template>
-
     <div class="schedule">
       <schedule-switch :side="side" />
       <div class="shown-sides">
         <transition name="left-side">
-          <calendar-side v-show="side === 'calendar'" v-model="selectedDay" :active="active && side === 'calendar'" :today="today" :member="calendarMember" />
+          <calendar-side v-show="side === 'calendar'" v-model="selectedDay" :active="active && side === 'calendar'" :today="today" />
         </transition>
         <transition name="right-side">
-          <todo-side v-show="side === 'todos'" :active="active && side === 'todos'" :assignee="todoMember" />
+          <todo-side v-show="side === 'todos'" :active="active && side === 'todos'" />
         </transition>
       </div>
     </div>

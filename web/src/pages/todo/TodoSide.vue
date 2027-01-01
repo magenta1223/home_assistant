@@ -20,6 +20,7 @@ import { isNotFound } from '../../api/http';
 import {
   changeTodo, deleteTodo, findTodoTree, listTodos, nudgeTodo, type Todo, type TodoChange, type TodoSearch,
 } from '../../api/todos';
+import MemberFilterButton from '../schedule/MemberFilterButton.vue';
 import NotificationOffer from '../schedule/NotificationOffer.vue';
 import { accessOf } from '../schedule/accessChoice';
 import { pathOf } from '../schedule/scheduleSide';
@@ -32,10 +33,9 @@ import { useTodoView } from './todoView';
 import { BOARD_STATUSES, OPEN_STATUSES } from './todoOptions';
 
 /**
- * The todos of the household as a board or by due day, or one of them alone; [assignee] is whose, 'me' for the user and ''
- * for everyone's. It loads them only while [active].
+ * 가족의 할 일을 보드나 마감일별로 보여 주거나, 그중 하나만 보여 준다. [active]일 때만 불러온다.
  */
-const props = defineProps<{ active: boolean; assignee: string }>();
+const props = defineProps<{ active: boolean }>();
 
 const TODO_PATH = pathOf('todos');
 
@@ -43,6 +43,8 @@ const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
 const chosenView = useTodoView();
+/** 할 일을 보여 줄 담당자. 'me'는 사용자 자신, ''는 모두다. */
+const assignee = ref('');
 const title = ref('');
 /**
  * The todo shown alone with its subtasks, from ?id= in the address; null shows the chosen view. It stays as it was
@@ -57,15 +59,11 @@ const view = computed(() => focusedId.value ? 'focused' : chosenView.value);
 /** The todos opened on the detail sheet, each from the subtasks of the one before; the sheet shows the last. */
 const openedTodos = ref<Todo[]>([]);
 
-watch(() => props.assignee, () => {
-  if (focusedId.value) showAll();
-});
-
 const { data: members, error: membersError, refetch: reloadMembers } = useQuery({ ...membersQuery, enabled: () => props.active });
 
 const search = computed<TodoSearch>(() => ({
   statuses: view.value === 'board' ? BOARD_STATUSES : OPEN_STATUSES,
-  assignee: props.assignee,
+  assignee: assignee.value,
   title: title.value.trim(),
   topLevelOnly: view.value === 'board',
 }));
@@ -230,6 +228,7 @@ async function confirmRemoval() {
     <div v-else class="list-controls">
       <ion-searchbar v-model="title" class="title-search" :debounce="300" placeholder="제목 검색" :maxlength="200" />
       <todo-view-button v-model="chosenView" />
+      <member-filter-button v-model="assignee" heading="담당자" :members="members ?? []" />
     </div>
 
     <load-failure v-if="membersError" :message="failureMessage(membersError)" @retry="reloadMembers" />
@@ -281,8 +280,11 @@ async function confirmRemoval() {
 .content.filled { display: flex; flex-direction: column; }
 .content.filled > .board { flex: 1 0 auto; }
 .leave-focus { margin: 0 8px; }
-.list-controls { display: flex; align-items: center; padding: 0 8px 0 16px; }
-.title-search { flex: 1; min-width: 0; padding: 0; }
+.list-controls { display: flex; align-items: center; gap: 8px; padding: 8px 16px 12px; }
+.title-search { --background: var(--ion-item-background); --border-radius: 18px; flex: 1; min-width: 0; min-height: 36px; padding: 0; }
+/* The icon and the text keep clear of the round end, further in than Ionic puts them in a box with small corners. */
+.title-search :deep(.searchbar-search-icon) { inset-inline-start: 12px; }
+.list-controls .title-search.searchbar-left-aligned :deep(.searchbar-input) { padding-inline-start: 38px; }
 /* The last list scrolls clear of the floating add button, so the button never covers a todo. */
 .groups:not(:empty) { margin-bottom: 88px; }
 /* A list that comes first, or after another list, starts without its own margin, which Ionic and PageLayout drop only from

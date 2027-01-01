@@ -5,9 +5,8 @@ import BellButton from '../notifications/BellButton.vue';
 import AccountButton from './AccountButton.vue';
 
 /**
- * A page with its title in a one-line bar on top, beside the bell and the account button. Content goes in the default
- * slot; the actions slot puts the page's own buttons before those two, and the footer slot stays below the content, such
- * as a message composer.
+ * 맨 위 한 줄짜리 바에 제목과 알림, 계정 버튼을 둔 페이지. 내용은 기본 슬롯에 넣고, footer 슬롯은 메시지 입력창처럼 내용
+ * 아래에 머문다.
  */
 defineProps<{ title: string }>();
 
@@ -51,7 +50,6 @@ defineExpose({ scrollToTop, scrollToBottom, followBottom });
       <ion-toolbar>
         <ion-title>{{ title }}</ion-title>
         <ion-buttons slot="end">
-          <slot name="actions" />
           <bell-button />
           <account-button />
         </ion-buttons>

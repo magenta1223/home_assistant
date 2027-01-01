@@ -16,7 +16,7 @@ function choose(chosen: TodoView) {
 </script>
 
 <template>
-  <ion-button fill="clear" size="small" @click="openedBy = $event">
+  <ion-button fill="clear" class="capsule" @click="openedBy = $event">
     보기: {{ VIEWS.find((option) => option.value === view)?.name }}
     <ion-icon slot="end" :icon="chevronDown" aria-hidden="true" />
   </ion-button>

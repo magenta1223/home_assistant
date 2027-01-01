@@ -7,7 +7,7 @@ import { onUnauthorized } from './api/http';
 import { failureMessage } from './format';
 import { queryClient } from './queries';
 import { router } from './router';
-import { markOnScreenKeyboard } from './keyboardState';
+import { makeRoomForKeyboard } from './keyboardState';
 
 import '@ionic/vue/css/core.css';
 import '@ionic/vue/css/normalize.css';
@@ -19,9 +19,9 @@ import './theme.css';
 // A session the server ended starts the app over, which drops what it showed and opens the login page.
 onUnauthorized(() => window.location.reload());
 
-// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The browser shrinks the page
-// for an on-screen keyboard (interactive-widget in index.html), so Ionic's own iOS keyboard shims, which move a focused
-// field and pad the content, would move the page a second time. The Close Watcher API is how a browser hands Android's back
+// The iOS look on every device, so an Android phone shows the same screens as an iPhone. The app makes room
+// for an on-screen keyboard itself (keyboardState.ts), so Ionic's own iOS keyboard shims, which move a focused field and
+// pad the content, would move the page a second time. The Close Watcher API is how a browser hands Android's back
 // gesture to an open sheet, menu or alert; without it, going back leaves the page they are on.
 const IONIC_CONFIG = {
   mode: 'ios',
@@ -31,7 +31,7 @@ const IONIC_CONFIG = {
   animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
 } as const;
 
-markOnScreenKeyboard();
+makeRoomForKeyboard();
 // Android Chrome may wake a frozen page without telling it is visible again, which the live updates and the queries
 // wait for.
 document.addEventListener('resume', () => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));

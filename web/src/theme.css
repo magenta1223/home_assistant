@@ -101,6 +101,29 @@ html.plt-android ion-tab-bar {
   margin-bottom: calc(6px + var(--ion-safe-area-bottom, 0px));
 }
 
+/* The app ends above an on-screen keyboard that covers the page (see keyboardState.ts). An iPhone is left out: before iOS
+   27.3 it moves the covered page up for the focused field by itself, and since then it shrinks the page. */
+html.keyboard-open:not(.plt-ios) ion-app {
+  bottom: var(--keyboard-overlap);
+}
+
+/* Where Ionic shows a sheet over the whole screen, only its content ends there. The sheet itself goes on behind the rising
+   keyboard, as the page below it is black in dark mode. */
+@media (max-width: 767px), (max-height: 599px) {
+  html.keyboard-open:not(.plt-ios) ion-modal {
+    bottom: calc(-1 * var(--keyboard-overlap));
+  }
+  html.keyboard-open:not(.plt-ios) ion-modal > .ion-page {
+    padding-bottom: var(--keyboard-overlap);
+  }
+}
+
+/* On an iPhone the keyboard carries a bar with arrows and a check mark, which floats over the page since iOS 26 and which a
+   page can neither hide nor measure. A sheet's content ends above the keyboard and that bar, for which 52px is kept. */
+html.plt-ios.keyboard-open ion-modal > .ion-page {
+  padding-bottom: calc(var(--keyboard-overlap) + 52px);
+}
+
 /* A menu shares the white of the rows inside it rather than the grey page behind, as an iOS pull-down menu. */
 ion-popover.menu {
   --background: var(--ion-item-background);

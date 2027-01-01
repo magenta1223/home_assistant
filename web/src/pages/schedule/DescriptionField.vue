@@ -28,6 +28,14 @@ function writeUnlessLink({ target }: MouseEvent) {
   if (!(target as Element).closest('a')) write();
 }
 
+/**
+ * Keeps the focus where it is until the tap itself moves it to the field. Pressing the label, the space around the field or
+ * the formatted text would take it off another field first, and the on-screen keyboard would close and open again.
+ */
+function keepKeyboard(event: MouseEvent) {
+  if (!(event.target instanceof HTMLTextAreaElement)) event.preventDefault();
+}
+
 /** Ends writing once the user moves on to something else in the app; the field keeps the focus while they are in another app. */
 function finishWriting({ target }: FocusEvent) {
   writing.value = document.activeElement === target;
@@ -35,7 +43,7 @@ function finishWriting({ target }: FocusEvent) {
 </script>
 
 <template>
-  <ion-item>
+  <ion-item @mousedown="keepKeyboard">
     <div v-show="showsFormatted" class="formatted" tabindex="0" @click="writeUnlessLink" @keydown.enter.self.prevent="write">
       <div class="label">{{ label }}</div>
       <markdown-text :text="text" />

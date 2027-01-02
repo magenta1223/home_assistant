@@ -1,5 +1,6 @@
 package com.homeassistant.app.http
 
+import com.homeassistant.app.services.HOUSEHOLD_ZONE
 import com.homeassistant.feature.calendar.adapter.inbound.http.calendarRoutes
 import com.homeassistant.feature.calendar.adapter.inbound.mcp.CalendarMcpTools
 import com.homeassistant.feature.calendar.api.port.inbound.CalendarEvents
@@ -128,7 +129,7 @@ fun Application.configureRoutes(
         ROUTE_CONTEXT_TOOLS,
         ChatContextToolAccess(contextAccess),
         listOf(
-            MemoryMcpTools(searchMemory),
+            MemoryMcpTools(searchMemory, HOUSEHOLD_ZONE),
             FinanceMcpTools(findTransactions),
             TodoMcpTools(todos),
             CalendarMcpTools(calendarEvents),

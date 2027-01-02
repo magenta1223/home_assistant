@@ -10,9 +10,10 @@ import com.homeassistant.sharedkernel.UserId
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.buildJsonObject
+import java.time.ZoneId
 
-/** The tool with which an agent searches the household's stored memory with [searchMemory]. */
-class MemoryMcpTools(private val searchMemory: SearchMemory) : McpToolProvider {
+/** agent가 [searchMemory]로 집의 기억을 찾는 도구. Episode가 저장된 시각은 집이 있는 [zone]의 시각으로 알려 준다. */
+class MemoryMcpTools(private val searchMemory: SearchMemory, private val zone: ZoneId) : McpToolProvider {
     /** Registers search_memory on [server], searching the memory [owner] may read as [owner]. */
     override fun register(server: Server, owner: UserId) = with(server) {
         addTool(
@@ -26,7 +27,7 @@ class MemoryMcpTools(private val searchMemory: SearchMemory) : McpToolProvider {
         ) { request ->
             val query = request.stringArgument(QUERY)
                 ?: return@addTool toolError("$QUERY is required")
-            textResult { memoryReference(searchMemory.search(owner, query)) }
+            textResult { memoryReference(searchMemory.search(owner, query), zone) }
         }
     }
 }

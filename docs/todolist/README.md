@@ -82,6 +82,23 @@
 |---|---|
 | [minimal-family-task-service.md](feature/p0/minimal-family-task-service.md) | 기존 HTTP 인증과 작은 웹 화면으로 담당자·완료 여부만 관리하는 최소 가족 Task 서비스 |
 
+2027-01-02에 앱을 직접 써 보고 찾은 개선점이다. 하나하나 따로 진행하는 작업이고, 위에서부터 추천하는 순서다.
+
+| 문서 | 목적 |
+|---|---|
+| [first-screen-today.md](feature/p0/first-screen-today.md) | 앱을 열면 오늘 일정과 내 할 일, 예시 질문이 바로 보임 |
+| [answer-source-and-correction.md](feature/p0/answer-source-and-correction.md) | 대화의 답에서 원래 말을 열어 보고, 틀리면 바로잡음 |
+| [spending-month-compare.md](feature/p0/spending-month-compare.md) | 지출 탭에서 달을 넘기고 전달과 비교함 |
+| [chat-result-card-and-undo.md](feature/p0/chat-result-card-and-undo.md) | 대화로 넣은 일정과 할 일을 카드로 보여 주고 바로 열거나 되돌림 |
+| [calendar-highlight-one-person.md](feature/p0/calendar-highlight-one-person.md) | 달력에서 고른 한 사람의 일정만 파란색으로 보여 줌 |
+| [chat-my-todos-first.md](feature/p0/chat-my-todos-first.md) | "오늘 나 뭐 해야 돼?"에 내 것부터 답함 |
+| [todo-due-label.md](feature/p0/todo-due-label.md) | 할 일 마감을 "3일 지남", "오늘"처럼 씀 |
+| [calendar-open-todo.md](feature/p0/calendar-open-todo.md) | 달력에서 할 일을 그 자리에서 엶 |
+| [added-elsewhere-notice.md](feature/p0/added-elsewhere-notice.md) | 보고 있지 않은 날에 추가하면 알려 주고 그날로 가게 함 |
+| [notification-who-and-time.md](feature/p0/notification-who-and-time.md) | 할 일을 누가 맡겼는지 알림에 쓰고 시각은 분까지만 씀 |
+| [family-invite-from-family-tab.md](feature/p0/family-invite-from-family-tab.md) | 가족 탭에서 초대하고 코드를 바로 공유함 |
+| [household-wording.md](feature/p0/household-wording.md) | 공개 범위를 부르는 말을 "가족 전체"로 통일함 |
+
 ### Feature P1
 
 | 문서 | 목적 |
@@ -89,6 +106,7 @@
 | [family-notification-service.md](feature/p1/family-notification-service.md) | HOLD: 실제 Task 운영 사례와 proactive delivery 채널 결정 후 최소 알림부터 구현 |
 | [periodic-household-review.md](feature/p1/periodic-household-review.md) | HOLD: Task·Notification 운영 결과가 생긴 뒤 정기 브리핑을 재평가 |
 | [finance-context-provider.md](feature/p1/finance-context-provider.md) | HOLD: 대상 금융 API·인증·데이터·접근 범위를 정한 뒤 금융 ContextProvider를 추가 |
+| [routing-wording.md](feature/p1/routing-wording.md) | HOLD: routing 계좌의 개념을 다듬은 뒤, 다른 개선이 모두 끝나고 맨 마지막에 가족이 아는 말로 바꿈 |
 
 ### Feature P2
 

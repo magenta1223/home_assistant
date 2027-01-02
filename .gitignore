@@ -6,6 +6,8 @@ __pycache__/
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+!.claude/rules/
+!.claude/skills/
 *.sqlite
 .worktrees/
 .gradle/

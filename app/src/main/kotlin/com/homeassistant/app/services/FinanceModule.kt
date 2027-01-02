@@ -41,8 +41,12 @@ internal class FinanceModule(db: SqliteDatabases, households: Households, publis
         paymentMethods,
     )
 
-    /** Finds a user's own transactions, which agents look up with the context tools during a turn. */
-    val findTransactions = FindTransactionsService(transactions)
+    /** agent가 답하는 동안 context tool로 찾아보는 사용자나 가족의 거래. */
+    val findTransactions = FindTransactionsService(
+        transactions,
+        householdMembers,
+        paymentMethods,
+    )
 
     /**
      * Keeps which payment methods each user shares with their household, what they call them, and which one is their

@@ -44,7 +44,7 @@ data class SpendingGroup(
     val transactions: List<SpendingTransaction>,
 )
 
-/** An expense with the name its payment method is shown by: the owner's alias for it, or its own name. */
+/** 거래 하나와 그 결제수단을 보여 줄 이름. 주인이 정한 별칭이고, 별칭이 없으면 결제수단의 이름이다. */
 data class SpendingTransaction(
     val transaction: FinanceTransaction,
     val paymentMethodName: String,
